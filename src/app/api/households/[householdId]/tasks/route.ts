@@ -38,7 +38,7 @@ export async function POST(
 
     const householdId = parseInt((await params).householdId);
     const body = await request.json();
-    const { name, area, frequency, assignedDay, season, notes, nextDue, applianceId } = body;
+    const { name, area, frequency, assignedDay, season, notes, extendedNotes, assignedTo, nextDue, applianceId } = body;
 
     if (!name || !area || !frequency) {
       return NextResponse.json(
@@ -57,6 +57,8 @@ export async function POST(
       nextDue: nextDue || null,
       lastCompleted: null,
       applianceId: applianceId || null,
+      extendedNotes: extendedNotes || null,
+      assignedTo: assignedTo || null,
       householdId,
     });
 

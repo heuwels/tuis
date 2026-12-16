@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     if (authError) return authError;
 
     const body = await request.json();
-    const { name, area, frequency, assignedDay, season, notes, nextDue, applianceId } = body;
+    const { name, area, frequency, assignedDay, season, notes, extendedNotes, assignedTo, nextDue, applianceId } = body;
 
     if (!name || !area || !frequency) {
       return NextResponse.json(
@@ -45,6 +45,8 @@ export async function POST(request: Request) {
       nextDue: nextDue || null,
       lastCompleted: null,
       applianceId: applianceId || null,
+      extendedNotes: extendedNotes || null,
+      assignedTo: assignedTo || null,
     });
 
     // Sync to Google Calendar (if connected and task is syncable)

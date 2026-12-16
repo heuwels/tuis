@@ -340,6 +340,31 @@ describe("Household Scoping (nested routes)", () => {
     expect(row.household_id).toBe(1);
   });
 
+  it("new tasks keep the assignee and the extended notes", async () => {
+    sqlite.exec(`INSERT INTO households (name) VALUES ('Home')`);
+    sqlite.exec(`INSERT INTO users (name) VALUES ('Sam')`);
+
+    const res = await nestedTasksRoute.POST(
+      makeRequest("/api/households/1/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Clean gutters",
+          area: "Exterior",
+          frequency: "Quarterly",
+          assignedTo: 1,
+          extendedNotes: "Use the long ladder",
+        }),
+      }),
+      { params: Promise.resolve({ householdId: "1" }) }
+    );
+    expect(res.status).toBe(201);
+
+    const row = sqlite.prepare("SELECT assigned_to, extended_notes FROM tasks WHERE id = 1").get() as { assigned_to: number; extended_notes: string };
+    expect(row.assigned_to).toBe(1);
+    expect(row.extended_notes).toBe("Use the long ladder");
+  });
+
   it("vendors are filtered by household path param", async () => {
     sqlite.exec(`INSERT INTO households (name) VALUES ('Home')`);
     sqlite.exec(`INSERT INTO households (name) VALUES ('Office')`);
