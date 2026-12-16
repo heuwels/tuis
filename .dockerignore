@@ -1,5 +1,13 @@
 # Dependencies
 node_modules
+**/node_modules
+
+# Expo app build output
+apps/mobile/dist
+apps/mobile/.expo
+apps/mobile/ios
+apps/mobile/android
+public/app
 npm-debug.log
 
 # Next.js

@@ -6,13 +6,24 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-# Stage 2: Builder
+# Stage 2: The Expo web app, served at /app
+FROM node:24-alpine AS mobile
+WORKDIR /mobile
+
+COPY apps/mobile/package.json apps/mobile/package-lock.json ./
+RUN npm ci
+
+COPY apps/mobile/ ./
+RUN TUIS_WEB_BASE_URL=/app npx expo export --platform web --output-dir dist
+
+# Stage 3: Builder
 FROM node:20-alpine AS builder
 RUN apk add --no-cache python3 make g++
 WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
+COPY --from=mobile /mobile/dist ./public/app
 
 # Build the application
 RUN npm run build
@@ -20,7 +31,7 @@ RUN npm run build
 # Build the MCP server
 RUN cd mcp-server && npm ci && npm run build
 
-# Stage 3: Runner
+# Stage 4: Runner
 FROM node:20-alpine AS runner
 WORKDIR /app
 

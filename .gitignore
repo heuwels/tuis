@@ -39,6 +39,9 @@
 # uploads
 /uploads
 
+# the Expo web build, copied in by the Dockerfile
+/public/app
+
 # debug
 npm-debug.log*
 yarn-debug.log*

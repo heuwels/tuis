@@ -56,6 +56,14 @@ src/
 - Requests with a token are checked for scope on every route, including `/api/households/*`.
 - Devices pair through `/api/pair`. See "Access control" in the README.
 
+### Expo App (`apps/mobile`)
+- One Expo app for iOS, Android and the web. It is a client for the API. It has its own `package.json`, lint config and tests.
+- The root `tsconfig.json`, ESLint config and Vitest config ignore `apps/`. Run the app checks in `apps/mobile`: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build:web && npm run test:e2e:web`.
+- `src/api/types.ts` records the API contracts. When you change an API route that the app uses, change the type and the demo server in `src/demo/server.ts`.
+- `src/lib/nextDue.ts` and `src/lib/ingredients.ts` are copies of server files. Change both copies together.
+- The Dockerfile builds the web app and serves it at `/app`.
+- Install the app packages on the Mac, not in the VM.
+
 ### User Identity
 - Users are household members identified by localStorage selection. A user is not a login.
 - `UserIdentityProvider` wraps the app in layout.tsx

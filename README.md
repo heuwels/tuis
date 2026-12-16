@@ -107,6 +107,12 @@ npm run seed:demo  # Populate with demo data (optional)
 npm run dev        # Start dev server at http://localhost:3000
 ```
 
+## The Tuis app
+
+The Tuis app runs on iOS, Android and the web. It is in `apps/mobile`. It connects to your server and has Home, Chores, Shopping, Meals and Recipes. See `apps/mobile/README.md`.
+
+The Docker image serves the web app at `/app`. It uses the browser session of the server, so it needs no pairing.
+
 ## Access control
 
 By default, Tuis has no password, and all people on your network have full access. Use this setting only on a private network, or behind a VPN such as Tailscale.
