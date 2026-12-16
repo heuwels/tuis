@@ -49,8 +49,15 @@ src/
 - Table creation and migrations handled in `src/lib/db/index.ts`
 - Lazy initialization via Proxy pattern
 
+### Access Control
+- `src/proxy.ts` is the access boundary for every route. The rules are in `src/lib/auth/gate.ts`.
+- `routeAccess()` in `src/lib/auth/scopes.ts` sets the access for each API route. A new API route is `browser-only` until you add it there.
+- With no `TUIS_PASSWORD`, requests with no token get full access. With `TUIS_PASSWORD`, they need a session cookie from `/login`.
+- Requests with a token are checked for scope on every route, including `/api/households/*`.
+- Devices pair through `/api/pair`. See "Access control" in the README.
+
 ### User Identity
-- No auth - users are household members identified by localStorage selection
+- Users are household members identified by localStorage selection. A user is not a login.
 - `UserIdentityProvider` wraps the app in layout.tsx
 - `useCurrentUser()` hook for accessing current user
 

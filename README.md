@@ -107,6 +107,47 @@ npm run seed:demo  # Populate with demo data (optional)
 npm run dev        # Start dev server at http://localhost:3000
 ```
 
+## Access control
+
+By default, Tuis has no password, and all people on your network have full access. Use this setting only on a private network, or behind a VPN such as Tailscale.
+
+Before you make the server available on the internet, set a password:
+
+```bash
+TUIS_PASSWORD=choose-a-long-password
+```
+
+When `TUIS_PASSWORD` has a value:
+
+- A browser must sign in at `/login`. The session lasts 30 days. If you change the password, all browsers must sign in again.
+- An app or a script must send a token in the `Authorization: Bearer` header.
+- `GET /api/info`, `POST /api/session` and `POST /api/pair` stay public.
+
+### Pair a device
+
+1. Open **Settings** in a browser.
+2. In **Pair a device**, click **Show pairing code**.
+3. In the Tuis app, scan the QR code.
+
+If the device has no camera, type the server address and the code in the app. Each code works one time, for 10 minutes. The app gets a device token with full access. Each device shows in **Personal Access Tokens**. To disconnect a device, delete its token.
+
+The app can also pair with the server password. When the server has no password, the app pairs with no code.
+
+### Tokens and scopes
+
+- A token works only on the routes that its scopes allow. This includes the `/api/households/...` routes and the MCP tools.
+- A token cannot make tokens, make pairing codes or change the Google Calendar connection. Use a browser for these.
+
+### Browser apps on a different address
+
+A browser app on a different address must have permission to call the API. Put its address in `TUIS_ALLOWED_ORIGINS`. Use commas between addresses:
+
+```bash
+TUIS_ALLOWED_ORIGINS=http://localhost:5182
+```
+
+These apps must use a token. A session cookie does not work from a different address.
+
 ## Scripts
 
 | Script | Description |

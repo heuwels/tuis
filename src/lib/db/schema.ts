@@ -320,10 +320,19 @@ export const personalAccessTokens = sqliteTable("personal_access_tokens", {
   createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
 });
 
+export const pairingCodes = sqliteTable("pairing_codes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  codeHash: text("code_hash").notNull().unique(),
+  expiresAt: text("expires_at").notNull(),
+  usedAt: text("used_at"),
+  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+});
+
 export type FuelLog = typeof fuelLogs.$inferSelect;
 export type NewFuelLog = typeof fuelLogs.$inferInsert;
 export type PersonalAccessToken = typeof personalAccessTokens.$inferSelect;
 export type NewPersonalAccessToken = typeof personalAccessTokens.$inferInsert;
+export type PairingCode = typeof pairingCodes.$inferSelect;
 
 export const properties = sqliteTable("properties", {
   id: integer("id").primaryKey({ autoIncrement: true }),

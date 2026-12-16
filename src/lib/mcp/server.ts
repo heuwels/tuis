@@ -1,11 +1,22 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
-export function createMcpServer(baseUrl: string) {
+/**
+ * `credentials` are the caller's Authorization and Cookie headers. Every tool
+ * call sends them on, so a token's scopes apply to MCP tools too.
+ */
+export function createMcpServer(
+  baseUrl: string,
+  credentials: Record<string, string> = {}
+) {
   async function api(path: string, options?: RequestInit) {
     const res = await fetch(`${baseUrl}${path}`, {
       ...options,
-      headers: { "Content-Type": "application/json", ...options?.headers },
+      headers: {
+        "Content-Type": "application/json",
+        ...credentials,
+        ...options?.headers,
+      },
     });
     if (!res.ok) {
       const body = await res.text();

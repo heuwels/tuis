@@ -38,7 +38,8 @@ export function UserIdentityProvider({ children }: { children: ReactNode }) {
   const [isSelecting, setIsSelecting] = useState(false);
   useEffect(() => {
     fetch("/api/users")
-      .then((res) => res.json())
+      // Signed out on a password-protected server: no users to pick from yet.
+      .then((res) => (res.ok ? res.json() : []))
       .then((data: User[]) => {
         setUsers(data);
         const storedId = localStorage.getItem(STORAGE_KEY);

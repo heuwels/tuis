@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { personalAccessTokens } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import { ROUTE_SCOPE_MAP } from "./scopes";
+import { routeAccess } from "./scopes";
 
 function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
@@ -12,15 +12,21 @@ function hashToken(token: string): string {
 export { hashToken };
 
 /**
+ * Set by src/proxy.ts after it has checked the bearer token for this request.
+ * The value is the scope it checked ("*" for any valid token). The proxy
+ * always strips any copy of this header that a client sends.
+ */
+export const TOKEN_VERIFIED_HEADER = "x-tuis-token-verified";
+
+/**
  * Validate a request against PAT auth.
  *
- * Security model: Tuis is a self-hosted household app with no user auth.
- * PATs are a **restriction mechanism** for programmatic/CLI clients, not an
- * access-control boundary. Requests without an Authorization header get full
- * access (same as the web UI). Only requests that present a Bearer token are
- * validated against scopes and expiry.
+ * src/proxy.ts is the access-control boundary: it checks tokens, and the
+ * TUIS_PASSWORD session when a password is set. Routes call this as a second
+ * check, so route handlers stay safe when they are called directly (tests).
  *
- * - No Authorization header → allow (web UI, backward compat)
+ * - No Authorization header → allow (the proxy has already decided)
+ * - Proxy already verified the token for this scope → allow
  * - Bearer token present → validate hash, expiry, scope
  * Returns null if allowed, or a NextResponse error.
  */
@@ -29,8 +35,19 @@ export async function validateRequest(
   requiredScope: string
 ): Promise<NextResponse | null> {
   const authHeader = request.headers.get("authorization");
-  if (!authHeader) return null; // No auth header = web UI, allow
+  if (!authHeader) return null;
+  if (request.headers.get(TOKEN_VERIFIED_HEADER) === requiredScope) return null;
+  return validateBearer(authHeader, requiredScope);
+}
 
+/**
+ * Check an Authorization header value. `requiredScope` null means any valid
+ * token is enough.
+ */
+export async function validateBearer(
+  authHeader: string,
+  requiredScope: string | null
+): Promise<NextResponse | null> {
   if (!authHeader.startsWith("Bearer ")) {
     return NextResponse.json(
       { error: "Invalid authorization header" },
@@ -77,7 +94,7 @@ export async function validateRequest(
       { status: 401 }
     );
   }
-  if (!scopes.includes(requiredScope)) {
+  if (requiredScope && !scopes.includes(requiredScope)) {
     return NextResponse.json(
       { error: "Insufficient scope" },
       { status: 403 }
@@ -96,15 +113,11 @@ export async function validateRequest(
 
 /**
  * Derive the required scope from a request's URL and method.
- * Returns the scope string or null if the route is not protected.
+ * Returns the scope string or null if the route has no scope.
  */
 export function scopeForRoute(pathname: string, method: string): string | null {
-  for (const [prefix, scopes] of Object.entries(ROUTE_SCOPE_MAP)) {
-    if (pathname.startsWith(prefix)) {
-      return method === "GET" ? scopes.read : scopes.write;
-    }
-  }
-  return null;
+  const access = routeAccess(pathname, method);
+  return access.kind === "scope" ? access.scope : null;
 }
 
 /**

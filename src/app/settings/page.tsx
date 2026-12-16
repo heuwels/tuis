@@ -15,6 +15,7 @@ import { User } from "@/types";
 import { Plus, Pencil, Trash2, Users, Home } from "lucide-react";
 import { GoogleCalendarCard } from "@/components/settings/GoogleCalendarCard";
 import { PersonalAccessTokensCard } from "@/components/settings/PersonalAccessTokensCard";
+import { PairDeviceCard } from "@/components/settings/PairDeviceCard";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useCurrentUser } from "@/lib/user-identity";
 import { useCurrentHousehold } from "@/lib/household";
@@ -169,6 +170,7 @@ export default function SettingsPage() {
     <AppLayout title="Settings">
       <div className="space-y-6 max-w-2xl">
         <GoogleCalendarCard />
+        <PairDeviceCard />
         <PersonalAccessTokensCard />
 
         <Card>
