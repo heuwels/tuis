@@ -7,12 +7,11 @@ apps/mobile/dist
 apps/mobile/.expo
 apps/mobile/ios
 apps/mobile/android
-public/app
+web
 npm-debug.log
 
-# Next.js
-.next
-out
+# Tests
+**/__tests__
 
 # Database
 *.db

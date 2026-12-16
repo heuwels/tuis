@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "@/lib/http";
 import { createPairingCode } from "@/lib/auth/pairing";
 
 export const dynamic = "force-dynamic";

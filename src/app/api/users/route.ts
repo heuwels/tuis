@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "@/lib/http";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { validateApiRequest } from "@/lib/auth/validate";

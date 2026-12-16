@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "@/lib/http";
 import { db } from "@/lib/db";
 import { activities } from "@/lib/db/schema";
 import { desc, eq, and, like } from "drizzle-orm";
@@ -71,6 +71,9 @@ export async function POST(request: Request) {
       season,
       priority,
       tags,
+      completedDate,
+      rating,
+      review,
     } = body;
 
     if (!title || !category) {
@@ -93,6 +96,9 @@ export async function POST(request: Request) {
       season: season || null,
       priority: priority || "medium",
       tags: tags ? JSON.stringify(tags) : null,
+      completedDate: completedDate || null,
+      rating: rating || null,
+      review: review || null,
     });
 
     return NextResponse.json(

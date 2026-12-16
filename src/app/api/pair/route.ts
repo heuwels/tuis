@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "@/lib/http";
 import { authPassword, checkPassword } from "@/lib/auth/session";
 import { clientKey, credentialLimiter } from "@/lib/auth/rate-limit";
 import { consumePairingCode, createDeviceToken, normaliseCode } from "@/lib/auth/pairing";

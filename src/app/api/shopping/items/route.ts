@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "@/lib/http";
 import { db } from "@/lib/db";
 import { shoppingItems, itemHistory } from "@/lib/db/schema";
 import { eq, sql } from "drizzle-orm";

@@ -1,10 +1,10 @@
-import Database from "better-sqlite3";
+import { Database, type SQLQueryBindings } from "bun:sqlite";
 import * as fs from "fs";
 import * as path from "path";
 import { format, subDays, addDays, startOfWeek } from "date-fns";
 
 // Use /app/data in Docker, otherwise current directory
-const dataDir = fs.existsSync("/app/data") ? "/app/data" : process.cwd();
+const dataDir = process.env.TUIS_DATA_DIR || (fs.existsSync("/app/data") ? "/app/data" : process.cwd());
 const dbPath = path.join(dataDir, "chore-calendar.db");
 
 function today() {
@@ -28,7 +28,7 @@ function dayOfWeek(offset: number) {
   return format(addDays(monday, offset), "yyyy-MM-dd");
 }
 
-function initTables(sqlite: InstanceType<typeof Database>) {
+function initTables(sqlite: Database) {
   sqlite.exec(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
@@ -149,7 +149,8 @@ async function seedDemo() {
   console.log("Seeding demo data...");
 
   const sqlite = new Database(dbPath);
-  sqlite.pragma("journal_mode = WAL");
+  sqlite.exec("PRAGMA journal_mode = WAL");
+  sqlite.exec("PRAGMA foreign_keys = ON");
   initTables(sqlite);
 
   // ── Users ──
@@ -533,7 +534,7 @@ async function seedDemo() {
       [repairId, "Dishwasher repair", 320, 200, 120, null, "accepted", daysAgo(30), "Replaced drain pump and seal."],
       [null, "Fence repair (3 panels)", 1200, 600, 500, 100, "pending", daysAgo(7), "Storm damage. Waiting on neighbour to split cost."],
       [electricianId, "Switchboard upgrade", 2200, 1400, 700, 100, "archived", daysAgo(90), "Completed Feb 2026. RCD safety switches added."],
-    ].forEach((q) => insertQuote.run(...q));
+    ].forEach((q) => insertQuote.run(...(q as SQLQueryBindings[])));
     console.log("✓ 7 quotes");
   } else {
     console.log(`  Skipping quotes (${existingQuotes} already exist)`);

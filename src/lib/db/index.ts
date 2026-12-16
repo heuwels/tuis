@@ -1,25 +1,34 @@
-import Database from "better-sqlite3";
-import { drizzle, BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
+import { Database, type Changes } from "bun:sqlite";
+import { drizzle } from "drizzle-orm/bun-sqlite";
+import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 import * as schema from "./schema";
 import path from "path";
+import { dataDir } from "@/lib/data-dir";
 import fs from "fs";
 import { parseQuantityString } from "../ingredients";
 
 // Use /app/data in Docker, otherwise current directory
-function getDbPath() {
-  const dataDir = fs.existsSync("/app/data") ? "/app/data" : process.cwd();
-  return path.join(dataDir, "chore-calendar.db");
+export function getDbPath() {
+  return path.join(dataDir(), "chore-calendar.db");
 }
 
 // Lazy initialization - only connect when needed (not at build time)
-let _db: BetterSQLite3Database<typeof schema> | null = null;
+/**
+ * The database. Drizzle types .run() on bun:sqlite as void, but it returns
+ * the Changes of bun:sqlite ({ changes, lastInsertRowid }), as better-sqlite3
+ * did. The handlers use both values, so the type says so.
+ */
+export type Db = BaseSQLiteDatabase<"sync", Changes, typeof schema>;
 
-function initDb(): BetterSQLite3Database<typeof schema> {
+let _db: Db | null = null;
+
+function initDb(): Db {
   if (_db) return _db;
 
   const dbPath = getDbPath();
-  const sqlite = new Database(dbPath);
-  sqlite.pragma("journal_mode = WAL");
+  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  const sqlite = new Database(dbPath, { create: true });
+  configureConnection(sqlite);
 
   // Initialize tables
   sqlite.exec(`
@@ -454,19 +463,19 @@ function initDb(): BetterSQLite3Database<typeof schema> {
   // Backfill: create default household and assign existing data
   migrateToHouseholds(sqlite);
 
-  _db = drizzle(sqlite, { schema });
+  _db = drizzle(sqlite, { schema }) as unknown as Db;
   return _db;
 }
 
 // Export a getter that lazily initializes
-export const db = new Proxy({} as BetterSQLite3Database<typeof schema>, {
+export const db = new Proxy({} as Db, {
   get(_, prop) {
     const realDb = initDb();
     return (realDb as unknown as Record<string | symbol, unknown>)[prop];
   },
 });
 
-function migrateMealPlanSlots(sqlite: Database.Database) {
+function migrateMealPlanSlots(sqlite: Database) {
   // Check if the slot column already exists
   const columns = sqlite
     .prepare(`PRAGMA table_info(meal_plan)`)
@@ -493,7 +502,7 @@ function migrateMealPlanSlots(sqlite: Database.Database) {
   `);
 }
 
-function migrateLegacyQuantities(sqlite: Database.Database) {
+function migrateLegacyQuantities(sqlite: Database) {
   // Only migrate rows that have quantity but no amount
   const rows = sqlite
     .prepare(
@@ -519,7 +528,7 @@ function migrateLegacyQuantities(sqlite: Database.Database) {
   tx();
 }
 
-function migrateCompletionCosts(sqlite: Database.Database) {
+function migrateCompletionCosts(sqlite: Database) {
   const rows = sqlite
     .prepare(
       `SELECT id, cost FROM completions WHERE cost IS NOT NULL AND cost_amount IS NULL`
@@ -544,7 +553,7 @@ function migrateCompletionCosts(sqlite: Database.Database) {
   tx();
 }
 
-function migrateToHouseholds(sqlite: Database.Database) {
+function migrateToHouseholds(sqlite: Database) {
   const householdCount = sqlite
     .prepare(`SELECT COUNT(*) as count FROM households`)
     .get() as { count: number };
@@ -612,6 +621,20 @@ function migrateToHouseholds(sqlite: Database.Database) {
   sqlite.prepare(`UPDATE quotes SET household_id = ? WHERE household_id IS NULL`).run(defaultHousehold.id);
   sqlite.prepare(`UPDATE properties SET household_id = ? WHERE household_id IS NULL`).run(defaultHousehold.id);
   sqlite.prepare(`UPDATE household_expenses SET household_id = ? WHERE household_id IS NULL`).run(defaultHousehold.id);
+}
+
+/**
+ * The connection settings. The server used better-sqlite3 before Bun, which
+ * turns on foreign keys and waits 5 seconds for a lock by default. Keep the
+ * same behaviour: the cascades and the integrity checks depend on it.
+ */
+export function configureConnection(sqlite: Database) {
+  sqlite.exec("PRAGMA journal_mode = WAL");
+  sqlite.exec("PRAGMA foreign_keys = ON");
+  sqlite.exec("PRAGMA busy_timeout = 5000");
+  // Write each commit to disk before it returns. Slower than NORMAL, but a
+  // power cut cannot lose a change that the API reported as saved.
+  sqlite.exec("PRAGMA synchronous = FULL");
 }
 
 export { schema };

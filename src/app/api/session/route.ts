@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "@/lib/http";
 import {
   SESSION_COOKIE,
   authPassword,

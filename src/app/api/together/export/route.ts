@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "@/lib/http";
 import { db } from "@/lib/db";
 import { activities } from "@/lib/db/schema";
 import { desc } from "drizzle-orm";

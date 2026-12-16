@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "@/lib/http";
 import { put } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";

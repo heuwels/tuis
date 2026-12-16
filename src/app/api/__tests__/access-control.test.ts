@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import Database from "better-sqlite3";
-import { drizzle } from "drizzle-orm/better-sqlite3";
+import { Database } from "bun:sqlite";
+import { drizzle } from "drizzle-orm/bun-sqlite";
 import * as schema from "@/lib/db/schema";
 
 let testDb: ReturnType<typeof drizzle>;
-let sqlite: Database.Database;
+let sqlite: Database;
 
 vi.mock("@/lib/db", () => ({
   get db() {
@@ -21,6 +21,7 @@ import { hashToken, validateRequest, TOKEN_VERIFIED_HEADER } from "@/lib/auth/va
 
 beforeEach(() => {
   sqlite = new Database(":memory:");
+  sqlite.exec("PRAGMA foreign_keys = ON");
   testDb = drizzle(sqlite, { schema });
   sqlite.exec(`
     CREATE TABLE personal_access_tokens (
@@ -204,12 +205,11 @@ describe("gate with TUIS_PASSWORD", () => {
     if (result.action === "respond") expect(result.response.status).toBe(401);
   });
 
-  it("sends signed-out browsers to the login page", async () => {
-    expect(await gate(input("/settings"))).toEqual({ action: "login" });
+  it("serves the web app to signed-out browsers, because the app holds no data", async () => {
+    expect(await gate(input("/settings"))).toEqual({ action: "next", verifiedScope: null });
   });
 
-  it("serves the login page and public API routes when signed out", async () => {
-    expect((await gate(input("/login"))).action).toBe("next");
+  it("serves the public API routes when signed out", async () => {
     expect((await gate(input("/api/info"))).action).toBe("next");
     expect((await gate(input("/api/pair", { method: "POST" }))).action).toBe("next");
   });

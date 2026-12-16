@@ -2,73 +2,59 @@
 
 ## Before Raising a PR
 
-All tests must pass locally before opening a pull request. CI will reject PRs with failing tests.
+All the checks must pass locally before you push. CI runs them too.
 
-### 1. Unit Tests
+### 1. The server
 
 ```bash
-npm test
+bun run typecheck
+bun run lint
+bun run test
 ```
 
-All vitest tests must pass with zero failures.
-
-### 2. E2E Tests
+### 2. The app
 
 ```bash
-npm run test:e2e
-```
-
-All Playwright tests must pass. Playwright runs in strict mode — if a locator resolves to multiple elements, the test fails. Fix with `.first()`, `.nth()`, or a more specific selector.
-
-### 3. Lint
-
-```bash
+cd apps/mobile
+npm run typecheck
 npm run lint
+npm test
+npm run build:web && npm run test:e2e:web
 ```
 
-No new lint errors.
-
-### Quick Check (run all three)
-
-```bash
-npm test && npm run lint && npm run test:e2e
-```
+Playwright runs in strict mode. If a locator finds more than one element, the test fails. Use a more specific locator, for example a role in a dialog or a `testID`.
 
 ## Writing Tests
 
-### Unit Tests
+### Server unit tests
 
-- Located in `src/app/api/__tests__/`
-- Use in-memory SQLite with `better-sqlite3`
-- Mock `@/lib/db` with `vi.mock()` to inject the test DB
-- Create tables with raw SQL in `createTables()`, reset per test via `beforeEach`
+- Put them in `src/app/api/__tests__/` (routes) or `src/server/__tests__/` (the server).
+- Use an in-memory `bun:sqlite` database. Turn on foreign keys, as the server does: `sqlite.exec("PRAGMA foreign_keys = ON")`.
+- Mock `@/lib/db` with `vi.mock()` to inject the test DB.
+- Create the tables with raw SQL in `createTables()`. Reset them for each test in `beforeEach`.
 
-### E2E Tests
+### App e2e tests
 
-- Located in `e2e/`
-- Use `test.describe.serial()` for tests that depend on prior state
-- Isolate test data with timestamped names: `` `E2E Test Foo ${Date.now()}` ``
-- Clean up via `cleanupTestData(request, type, pattern)` in `test.afterAll()`
-- Handle user picker with `dismissUserPickerIfVisible(page)`
-- Use `.first()` when a locator might match multiple elements (e.g. task names appear in both badges and card titles)
-- Wait for `networkidle` and loading states before assertions
+- Put them in `apps/mobile/e2e/`. They run against the demo server in the web app, so they need no Tuis server.
+- Start each test with the demo: click **Try the demo**, then choose a person.
+- Each test gets a new page, so the demo data starts again for each test.
 
-## Debugging E2E Failures
+## Find the cause of an e2e failure
 
-When a test fails, default to **live debugging on the page**, not parsing `trace.zip`. The page is the source of truth; the trace is a frozen artefact that takes 5+ steps to query.
+When a test fails, look at the live page first. Do not start with `trace.zip`. The page shows the true state. A trace needs 5 or more steps to read.
 
-### First reach — print and screenshot
+### First: print the page and take a screenshot
 
-Add to the test, right before the failing assertion:
+Add these lines to the test, immediately before the assertion that fails:
 
 ```ts
 console.log(await page.locator("main").innerText());
 await page.screenshot({ path: "debug.png" });
 ```
 
-Re-run the single spec (not the whole suite). 90% of the time the question — "is the data there? is it inside the locator I'm scoping to?" — is answered immediately.
+Run only that spec again. Usually this shows at once if the data is on the page, and if it is inside the locator.
 
-### Second reach — interactive
+### Second: use the interactive tools
 
 ```bash
 npx playwright test e2e/<spec>.spec.ts --debug    # step through with inspector
@@ -76,28 +62,27 @@ npx playwright test e2e/<spec>.spec.ts --ui       # time-travel UI
 npx playwright test e2e/<spec>.spec.ts --headed   # watch the browser run
 ```
 
-### Last reach — trace archaeology
+### Last: read the trace
 
-Only if the failure is CI-only and can't be reproduced locally. Even then, prefer:
+Read the trace only if the failure occurs in CI and you cannot make it occur locally. Then use the trace viewer:
 
 ```bash
 npx playwright show-trace test-results/.../trace.zip
 ```
 
-over unzipping the file and grepping HTML/network resources by hand.
+Do not unzip the trace and search its files by hand.
 
 ### Recurring locator gotchas
 
-These have eaten time more than once. Check before going deep:
+Check these before you look deeper:
 
-- **Tables render desktop and mobile rows side-by-side in the DOM** (Tailwind `hidden md:grid` / `md:hidden`). `getByText("X")` resolves to two elements → strict-mode violation. Use `.first()` or scope to a viewport-specific container.
-- **`CardTitle` is a styled `<div>`, not an `<h*>`.** `getByRole("heading", ...)` will not match it. Use `page.locator("[data-slot='card-title']").filter({ hasText: ... })`.
-- **`<select>` `<option>` text is matched by `getByText`** even when the option isn't visible. When the sidebar shows a household combobox, every household name on the page is also in an `<option>`. Scope to the relevant card or use a more specific element selector.
-- **`dismissUserPickerIfVisible` only handles the user picker.** If the user is in 2+ households with no `tuis-household-id` in localStorage, the household picker is also blocking. Handle it explicitly or seed localStorage before navigating.
-- **Each test gets a fresh `BrowserContext` by default.** Don't rely on localStorage persisting between tests in the same file — `test.describe.serial()` makes tests sequential, not stateful.
+- **The navigation and the screen can show the same word.** The side bar and the phone tab bar have the area names. Scope to `getByRole('navigation')` or `getByRole('tablist')`, or to the main content.
+- **A sheet is a dialog.** Scope a locator to `getByRole('dialog', { name: 'New chore' })`. Otherwise a chip such as "Garden" can match in the sheet and on the screen behind it.
+- **On a computer, a split view shows a name in the list and in the detail.** Scope to the detail, or use the phone project.
+- **Each test gets a new `BrowserContext`.** Do not expect the storage of one test in the next test.
 
 ## Code Style
 
-- No new lint warnings
-- Dark mode: use `dark:` variant for all hardcoded colour classes
-- Prefer editing existing files over creating new ones
+- No new lint warnings.
+- In the app, take colours from `useColors()` in `src/lib/theme.ts`. Do not write a colour value in a component. Dark mode then works.
+- Prefer a change to a file that exists over a new file.

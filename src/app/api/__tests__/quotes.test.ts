@@ -1,13 +1,13 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import Database from "better-sqlite3";
-import { drizzle } from "drizzle-orm/better-sqlite3";
+import { Database, type SQLQueryBindings } from "bun:sqlite";
+import { drizzle } from "drizzle-orm/bun-sqlite";
 import * as schema from "@/lib/db/schema";
 import { format, startOfWeek } from "date-fns";
 
 // ─── In-memory DB wiring ────────────────────────────────────────────────────
 
 let testDb: ReturnType<typeof drizzle>;
-let sqlite: Database.Database;
+let sqlite: Database;
 
 vi.mock("@/lib/db", () => ({
   get db() {
@@ -88,6 +88,7 @@ function createTables() {
 
 beforeEach(() => {
   sqlite = new Database(":memory:");
+  sqlite.exec("PRAGMA foreign_keys = ON");
   testDb = drizzle(sqlite, { schema });
   createTables();
 });
@@ -100,7 +101,7 @@ afterEach(() => {
 
 // Route handlers expect NextRequest but Request works at runtime
 function makeRequest(url: string, init?: RequestInit) {
-  return new Request(`http://localhost${url}`, init) as unknown as import("next/server").NextRequest;
+  return new Request(`http://localhost${url}`, init) as unknown as import("@/lib/http").NextRequest;
 }
 
 function jsonBody(data: Record<string, unknown>): RequestInit {
@@ -140,7 +141,7 @@ function insertVendor(
     .prepare(
       `INSERT INTO vendors (${cols.join(", ")}) VALUES (${placeholders})`
     )
-    .run(...vals);
+    .run(...(vals as SQLQueryBindings[]));
 }
 
 function insertQuote(
@@ -155,7 +156,7 @@ function insertQuote(
     .prepare(
       `INSERT INTO quotes (${cols.join(", ")}) VALUES (${placeholders})`
     )
-    .run(...vals);
+    .run(...(vals as SQLQueryBindings[]));
 }
 
 function insertUser(name: string, color = "#3b82f6") {
@@ -177,7 +178,7 @@ function insertTask(
     .prepare(
       `INSERT INTO tasks (${cols.join(", ")}) VALUES (${placeholders})`
     )
-    .run(...vals);
+    .run(...(vals as SQLQueryBindings[]));
 }
 
 function insertCompletion(
@@ -192,7 +193,7 @@ function insertCompletion(
     .prepare(
       `INSERT INTO completions (${cols.join(", ")}) VALUES (${placeholders})`
     )
-    .run(...vals);
+    .run(...(vals as SQLQueryBindings[]));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -539,7 +540,7 @@ describe("Quotes API", () => {
       const row = sqlite
         .prepare("SELECT * FROM quotes WHERE id = ?")
         .get(id);
-      expect(row).toBeUndefined();
+      expect(row).toBeNull();
     });
 
     it("succeeds even for non-existent quote (idempotent)", async () => {
@@ -572,10 +573,6 @@ describe("Recent Completions API", () => {
     });
 
     it("returns completions from the current week", async () => {
-      const _weekStart = format(
-        startOfWeek(new Date(), { weekStartsOn: 1 }),
-        "yyyy-MM-dd"
-      );
       const today = format(new Date(), "yyyy-MM-dd");
 
       const userResult = insertUser("Alice");

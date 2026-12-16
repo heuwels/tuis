@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "@/lib/http";
 import { db } from "@/lib/db";
 import { mealPlan, recipeIngredients, shoppingItems } from "@/lib/db/schema";
 import { eq, and, gte, lte, inArray } from "drizzle-orm";

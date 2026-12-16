@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import Database from "better-sqlite3";
-import { drizzle } from "drizzle-orm/better-sqlite3";
-import { NextRequest } from "next/server";
+import { Database } from "bun:sqlite";
+import { drizzle } from "drizzle-orm/bun-sqlite";
+import { NextRequest } from "@/lib/http";
 import * as schema from "@/lib/db/schema";
 
 let testDb: ReturnType<typeof drizzle>;
-let sqlite: Database.Database;
+let sqlite: Database;
 
 vi.mock("@/lib/db", () => ({
   get db() {
@@ -25,6 +25,7 @@ import { hashToken } from "@/lib/auth/validate";
 
 beforeEach(() => {
   sqlite = new Database(":memory:");
+  sqlite.exec("PRAGMA foreign_keys = ON");
   testDb = drizzle(sqlite, { schema });
   sqlite.exec(`
     CREATE TABLE users (

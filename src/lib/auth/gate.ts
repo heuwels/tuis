@@ -1,12 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "@/lib/http";
 import { routeAccess } from "./scopes";
 import { validateBearer } from "./validate";
 import { authPassword, verifySessionValue } from "./session";
 
 export type GateResult =
   | { action: "next"; verifiedScope: string | null }
-  | { action: "respond"; response: NextResponse }
-  | { action: "login" };
+  | { action: "respond"; response: NextResponse };
 
 export interface GateInput {
   method: string;
@@ -15,25 +14,16 @@ export interface GateInput {
   sessionCookie: string | undefined;
 }
 
-/** Pages a signed-out browser may load when a password is set. */
-const PUBLIC_PAGES = ["/login"];
-
 /**
- * Decide whether a request may reach its route. Runs in src/proxy.ts for
- * every request except static files.
+ * Decide whether a request may reach an API route. Runs in src/server for
+ * every /api request. The web app itself is public: it holds no data, and it
+ * asks for the password when the API answers 401.
  */
 export async function gate(input: GateInput): Promise<GateResult> {
   const password = authPassword();
   const isApi = input.pathname === "/api" || input.pathname.startsWith("/api/");
 
-  if (!isApi) {
-    if (!password || PUBLIC_PAGES.includes(input.pathname)) {
-      return { action: "next", verifiedScope: null };
-    }
-    return verifySessionValue(input.sessionCookie, password)
-      ? { action: "next", verifiedScope: null }
-      : { action: "login" };
-  }
+  if (!isApi) return { action: "next", verifiedScope: null };
 
   const access = routeAccess(input.pathname, input.method);
   if (access.kind === "public") return { action: "next", verifiedScope: null };

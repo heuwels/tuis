@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "@/lib/http";
 import { syncAllTasks } from "@/lib/calendar";
 
 export async function POST() {

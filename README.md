@@ -2,116 +2,148 @@
 
 *Afrikaans for "at home"*
 
-A household management app for tracking chores, meal planning, shopping lists, appliances, vendors, and quotes. Built with Next.js, SQLite, and Tailwind CSS.
+Tuis is a self-hosted app for a household. It keeps the chores, the meals, the shopping, the recipes and the rest of the house in one place.
+
+Tuis has two parts:
+
+- **The server** keeps the data in one SQLite file and has the API. It runs on [Bun](https://bun.sh).
+- **The app** runs on iOS, Android and the web. It is one Expo app in `apps/mobile`. The server also serves the web version of the app.
 
 ## Screenshots
 
-### Dashboard
-Home hub with stats overview, tonight's meal, shopping progress, recent completions, and task sections.
+The screenshots show the demo of the app. On a computer, the app has a side bar and two columns. On a phone, it has tabs at the bottom. The other areas open from **More**.
 
-![Dashboard](docs/screenshots/01-dashboard.png)
+### Home
+The chores to do now, tonight's meal, the shopping and the chores done this week.
+
+![Home](docs/screenshots/01-dashboard.png)
 
 <details>
-<summary>Mobile view</summary>
+<summary>Phone and dark mode</summary>
 
-![Dashboard Mobile](docs/screenshots/01-dashboard-mobile.png)
+![Home on a phone](docs/screenshots/01-dashboard-mobile.png)
+![Home in dark mode](docs/screenshots/01-dashboard-dark.png)
 </details>
 
 ### Chores
-Track household tasks with area/frequency filters, status grouping (overdue, today, upcoming), completion, and snooze.
+Chores in groups: late, today, this week, later and when needed. Swipe a chore to mark it done or to snooze it.
 
-![Tasks](docs/screenshots/02-tasks.png)
+![Chores](docs/screenshots/02-tasks.png)
 
 <details>
-<summary>Mobile view</summary>
+<summary>Phone</summary>
 
-![Tasks Mobile](docs/screenshots/02-tasks-mobile.png)
+![Chores on a phone](docs/screenshots/02-tasks-mobile.png)
 </details>
 
-### Shopping Lists
-Multiple colour-coded shopping lists with items, quantities, check-off, and autocomplete suggestions.
+### Shopping
+Shopping lists with colours, quantities and suggestions.
 
 ![Shopping](docs/screenshots/03-shopping.png)
 
 <details>
-<summary>Mobile view</summary>
+<summary>Phone</summary>
 
-![Shopping Mobile](docs/screenshots/03-shopping-mobile.png)
+![Shopping on a phone](docs/screenshots/03-shopping-mobile.png)
 </details>
 
-### Meal Planner
-Weekly meal planning with recipe picker, custom meals, servings multiplier, and ingredient aggregation for shopping.
+### Meals and recipes
+A meal plan for the week. Recipes have ingredients in sections, scaling and a cook mode.
 
 ![Meals](docs/screenshots/04-meals.png)
+![Recipes](docs/screenshots/05-recipes.png)
 
 <details>
-<summary>Mobile view</summary>
+<summary>Phone</summary>
 
-![Meals Mobile](docs/screenshots/04-meals-mobile.png)
+![Meals on a phone](docs/screenshots/04-meals-mobile.png)
 </details>
 
-### Recipe Library
-Create and manage recipes with structured ingredients (amount, unit, section), prep/cook times, and scaling.
+### Appliances, vendors and quotes
+Warranties, manuals and the service history of each appliance. Vendors with call, email and website actions. Quotes with a cost breakdown and the Home Maintenance budget from Actual Budget.
 
-| Recipes | Recipe Detail |
-|---------|---------------|
-| ![Recipes](docs/screenshots/05-recipes.png) | ![Recipe Detail](docs/screenshots/05-recipe-detail.png) |
+| Appliances | Vendors |
+|------------|---------|
+| ![Appliances](docs/screenshots/06-appliances.png) | ![Vendors](docs/screenshots/07-vendors.png) |
 
-### Appliances
-Track appliances with brand, model, warranty dates, linked chores, and service history.
+![Quotes](docs/screenshots/08-quotes.png)
 
-| Appliances | Appliance Detail |
-|------------|------------------|
-| ![Appliances](docs/screenshots/06-appliances.png) | ![Appliance Detail](docs/screenshots/06-appliance-detail.png) |
+### Vehicles
+Rego, insurance and warranty dates, a fuel log, fuel economy and services.
 
-### Vendors
-Manage service providers with categories, ratings, contact details, and job history.
+![Vehicles](docs/screenshots/12-vehicles.png)
 
-| Vendors | Vendor Detail |
-|---------|---------------|
-| ![Vendors](docs/screenshots/07-vendors.png) | ![Vendor Detail](docs/screenshots/07-vendor-detail.png) |
+### Finance
+Properties with equity, loan payments, rates, valuations and income. Household expenses by category and month.
 
-### Quotes
-Track vendor quotes with labour/materials breakdown, status management, and Home Maintenance budget from Actual Budget.
-
-| Quotes | Quote Detail |
-|--------|--------------|
-| ![Quotes](docs/screenshots/08-quotes.png) | ![Quote Detail](docs/screenshots/08-quote-detail.png) |
-
-<details>
-<summary>Mobile view</summary>
-
-![Quotes Mobile](docs/screenshots/08-quotes-mobile.png)
-</details>
+![Finance](docs/screenshots/13-finance.png)
 
 ### Together
-Shared activity wishlist for things to do as a couple - locations, restaurants, films, dishes, and activities.
+A shared list of things to do as a couple: places, restaurants, films, dishes and activities.
 
 ![Together](docs/screenshots/09-together.png)
 
 ### Stats
-Task completion analytics with trends, area breakdown, and most completed tasks.
+Chores done each day, by area, by person, and the chores done most.
 
 ![Stats](docs/screenshots/10-stats.png)
 
 ### Settings
-Household member management with colour picker.
+People, households, device pairing, access tokens, Google Calendar and the theme.
 
 ![Settings](docs/screenshots/11-settings.png)
 
+<details>
+<summary>More, on a phone</summary>
+
+![More on a phone](docs/screenshots/14-more-mobile.png)
+</details>
+
 ## Getting Started
 
+Install [Bun](https://bun.sh) 1.3 or later. The app needs Node.js 22.13 or later.
+
 ```bash
-npm install
-npm run seed:demo  # Populate with demo data (optional)
-npm run dev        # Start dev server at http://localhost:3000
+bun install
+bun run seed:demo   # Optional: add sample data
+bun run build:web   # Export the web app into web/
+bun run dev         # Start the server at http://localhost:3000
 ```
 
-## The Tuis app
+The server serves the web app from `web/`. Run `bun run build:web` again after you change the app.
 
-The Tuis app runs on iOS, Android and the web. It is in `apps/mobile`. It connects to your server and has Home, Chores, Shopping, Meals and Recipes. See `apps/mobile/README.md`.
+To work on the app with live reload, run the server and the app together:
 
-The Docker image serves the web app at `/app`. It uses the browser session of the server, so it needs no pairing.
+```bash
+TUIS_ALLOWED_ORIGINS=http://localhost:5182 PORT=3001 bun run dev
+cd apps/mobile && npm install && npm run dev   # http://localhost:5182
+```
+
+Then type `localhost:3001` on the connect screen. See `apps/mobile/README.md` for the iOS and Android builds.
+
+## Your data
+
+All the data is in the data folder: the database `chore-calendar.db` and the `uploads` folder. In Docker, the data folder is `/app/data`. Keep it in a volume. Outside Docker, it is the current folder. `TUIS_DATA_DIR` sets a different folder.
+
+Each time the server starts, it copies the database into `backups/` in the data folder before it changes anything. It keeps the 10 newest copies. `TUIS_BACKUPS` sets the number of copies. Set it to `0` for no copies.
+
+To restore a copy, stop the server. Then replace `chore-calendar.db` with the copy and delete `chore-calendar.db-wal` and `chore-calendar.db-shm`.
+
+### Upgrade from the Next.js version
+
+The Bun server uses the same database file, the same tables and the same data folder as the Next.js version. You do not have to move or convert data.
+
+1. Make a copy of the data volume.
+2. Pull the new image and start it with the same volume.
+3. Open the server in a browser. The old pages now open the app. The old service worker removes itself.
+
+The server makes a backup at the first start too. To go back to the Next.js version, start the previous image with the same volume. Both versions use the same tables.
+
+These settings changed:
+
+- `NEXTAUTH_SECRET` is not necessary now. The server keeps `NEXTAUTH_URL` (or `AUTH_URL`) for the Google sign-in.
+- The Google sign-in address in the Google Cloud console stays `<server address>/api/auth/callback/google`.
+- `NEXT_PUBLIC_SENTRY_DSN` still works. `SENTRY_DSN` works too.
 
 ## Access control
 
@@ -158,18 +190,19 @@ These apps must use a token. A session cookie does not work from a different add
 
 | Script | Description |
 |--------|-------------|
-| `npm run dev` | Start development server |
-| `npm run build` | Production build |
-| `npm run seed` | Seed tasks from CSV |
-| `npm run seed:demo` | Seed all features with demo data |
-| `npm test` | Run unit tests (Vitest) |
-| `npm run test:e2e` | Run end-to-end tests (Playwright) |
-| `npm run test:coverage` | Run tests with coverage report |
+| `bun run dev` | Start the server and restart it when a file changes |
+| `bun run start` | Start the server |
+| `bun run build:web` | Export the web app into `web/` |
+| `bun run seed` | Add the chores from the CSV file |
+| `bun run seed:demo` | Add sample data for all areas |
+| `bun run test` | Run the server tests (Vitest on Bun) |
+| `bun run typecheck` | Check the types |
+| `bun run lint` | Run ESLint |
 
 ## Tech Stack
 
-- **Framework**: Next.js 16 with React 19
-- **Database**: SQLite with Drizzle ORM
-- **UI**: Tailwind CSS + Radix UI (shadcn/ui)
-- **Testing**: Vitest (unit) + Playwright (e2e)
+- **Server**: Bun, with the route handlers in `src/app/api` (file-based routing, as in Next.js)
+- **Database**: SQLite (`bun:sqlite`) with Drizzle ORM
+- **App**: Expo and React Native for iOS, Android and the web, with Expo Router and TanStack Query
+- **Testing**: Vitest (server and app) and Playwright (the web app)
 - **Budget Integration**: Actual Budget API

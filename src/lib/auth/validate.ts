@@ -1,5 +1,5 @@
 import { createHash } from "crypto";
-import { NextResponse } from "next/server";
+import { NextResponse } from "@/lib/http";
 import { db } from "@/lib/db";
 import { personalAccessTokens } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";

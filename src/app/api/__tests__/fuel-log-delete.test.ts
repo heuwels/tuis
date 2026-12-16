@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import Database from "better-sqlite3";
-import { drizzle } from "drizzle-orm/better-sqlite3";
+import { Database } from "bun:sqlite";
+import { drizzle } from "drizzle-orm/bun-sqlite";
 import * as schema from "@/lib/db/schema";
 
 // ─── In-memory DB wiring ────────────────────────────────────────────────────
 
 let testDb: ReturnType<typeof drizzle>;
-let sqlite: Database.Database;
+let sqlite: Database;
 
 vi.mock("@/lib/db", () => ({
   get db() {
@@ -58,6 +58,7 @@ function createTables() {
 
 beforeEach(() => {
   sqlite = new Database(":memory:");
+  sqlite.exec("PRAGMA foreign_keys = ON");
   testDb = drizzle(sqlite, { schema });
   createTables();
 });

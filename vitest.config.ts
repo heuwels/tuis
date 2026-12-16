@@ -8,6 +8,6 @@ export default defineConfig({
     },
   },
   test: {
-    exclude: ["e2e/**", "node_modules/**", "apps/**"],
+    exclude: ["node_modules/**", "apps/**", "cli/**", "mcp-server/**", "web/**"],
   },
 });

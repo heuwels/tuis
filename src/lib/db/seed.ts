@@ -1,9 +1,9 @@
-import Database from "better-sqlite3";
+import { Database } from "bun:sqlite";
 import * as fs from "fs";
 import * as path from "path";
 
 // Use /app/data in Docker, otherwise current directory
-const dataDir = fs.existsSync("/app/data") ? "/app/data" : process.cwd();
+const dataDir = process.env.TUIS_DATA_DIR || (fs.existsSync("/app/data") ? "/app/data" : process.cwd());
 const dbPath = path.join(dataDir, "chore-calendar.db");
 const csvPath = path.join(process.cwd(), "chore-calendar.csv");
 
@@ -57,7 +57,8 @@ async function seed() {
 
   // Initialize database
   const sqlite = new Database(dbPath);
-  sqlite.pragma("journal_mode = WAL");
+  sqlite.exec("PRAGMA journal_mode = WAL");
+  sqlite.exec("PRAGMA foreign_keys = ON");
 
   // Create tables
   sqlite.exec(`

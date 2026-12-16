@@ -40,34 +40,25 @@ echo "  Release $VERSION — running checks"
 echo "═══════════════════════════════════════════════════"
 echo ""
 
-# 1. Lint
-echo "── Lint ──────────────────────────────────────────"
-npm run lint
-echo "✓ Lint passed"
+# 1. The server
+echo "── Server: lint, types, tests ────────────────────"
+bun run lint
+bun run typecheck
+bun run test
+echo "✓ Server checks passed"
 echo ""
 
-# 2. Typecheck
-echo "── Typecheck ─────────────────────────────────────"
-npx tsc --noEmit
-echo "✓ Typecheck passed"
-echo ""
-
-# 3. Build
-echo "── Build ─────────────────────────────────────────"
-npm run build
-echo "✓ Build passed"
-echo ""
-
-# 4. Unit tests
-echo "── Unit Tests ────────────────────────────────────"
-npm test
-echo "✓ Unit tests passed"
-echo ""
-
-# 5. E2E tests
-echo "── E2E Tests ─────────────────────────────────────"
-npx playwright test
-echo "✓ E2E tests passed"
+# 2. The app
+echo "── App: lint, types, tests, web e2e ──────────────"
+(
+  cd apps/mobile
+  npm run lint
+  npm run typecheck
+  npm test
+  npm run build:web
+  npm run test:e2e:web
+)
+echo "✓ App checks passed"
 echo ""
 
 # All checks passed — create the tag

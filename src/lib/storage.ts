@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { dataDir } from "@/lib/data-dir";
 import crypto from "crypto";
 
 const MIME_TYPES: Record<string, string> = {
@@ -14,8 +15,7 @@ const MIME_TYPES: Record<string, string> = {
 const ALLOWED_EXTENSIONS = new Set(Object.keys(MIME_TYPES));
 
 function getUploadRoot(): string {
-  const dataDir = fs.existsSync("/app/data") ? "/app/data" : process.cwd();
-  return path.join(dataDir, "uploads");
+  return path.join(dataDir(), "uploads");
 }
 
 function safePath(key: string): string | null {

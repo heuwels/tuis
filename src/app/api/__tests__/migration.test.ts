@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import Database from "better-sqlite3";
+import { Database } from "bun:sqlite";
 
 // ─── In-memory DB wiring ────────────────────────────────────────────────────
 
-let sqlite: Database.Database;
+let sqlite: Database;
 
 function createTables() {
   sqlite.exec(`
@@ -90,7 +90,7 @@ function createTables() {
 
 // ─── Migration logic (copied from src/lib/db/index.ts migrateToHouseholds) ──
 
-function migrateToHouseholds(db: Database.Database) {
+function migrateToHouseholds(db: Database) {
   const unassigned = db
     .prepare(`SELECT COUNT(*) as count FROM tasks WHERE household_id IS NULL`)
     .get() as { count: number };
@@ -156,6 +156,7 @@ function getAllRows<T = Record<string, unknown>>(table: string): T[] {
 
 beforeEach(() => {
   sqlite = new Database(":memory:");
+  sqlite.exec("PRAGMA foreign_keys = ON");
   createTables();
 });
 

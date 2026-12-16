@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "@/lib/http";
 import { db } from "@/lib/db";
 import {
   tasks,
@@ -20,7 +20,7 @@ import {
   fuelLogs,
   vehicleServices,
 } from "@/lib/db/schema";
-import { like, inArray, eq, sql } from "drizzle-orm";
+import { like, inArray, sql } from "drizzle-orm";
 
 export const dynamic = "force-dynamic";
 

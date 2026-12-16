@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse } from "@/lib/http";
 import { validateApiRequest } from "@/lib/auth/validate";
 import { scrapeRecipe } from "@/lib/recipe-scraper";
 
