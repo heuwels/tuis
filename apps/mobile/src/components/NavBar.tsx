@@ -1,24 +1,18 @@
 import { Ionicons } from '@expo/vector-icons'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { AREAS, GROUP_TITLES, PHONE_TABS, type Area } from '@/lib/areas'
 import { useIdentity } from '@/lib/identity'
 import { fonts, radius, space, useColors, useLayoutClass } from '@/lib/theme'
-import { Avatar, Text, type IconName } from './ui'
+import { Avatar, Text } from './ui'
+
+const MORE: Area = { name: 'more', label: 'More', icon: 'grid-outline', activeIcon: 'grid', group: 'app' }
 
 // The navigation for each layout class:
 //   compact  (< 600 px)       a tab bar at the bottom
 //   medium   (600 to 1023 px) a rail of icons at the left
 //   expanded (>= 1024 px)     a side bar with labels at the left
-
-export const NAV_ITEMS: { name: string; label: string; icon: IconName; activeIcon: IconName }[] = [
-  { name: 'index', label: 'Home', icon: 'home-outline', activeIcon: 'home' },
-  { name: 'chores', label: 'Chores', icon: 'checkmark-circle-outline', activeIcon: 'checkmark-circle' },
-  { name: 'shopping', label: 'Shopping', icon: 'cart-outline', activeIcon: 'cart' },
-  { name: 'meals', label: 'Meals', icon: 'calendar-outline', activeIcon: 'calendar' },
-  { name: 'recipes', label: 'Recipes', icon: 'book-outline', activeIcon: 'book' },
-  { name: 'settings', label: 'Settings', icon: 'settings-outline', activeIcon: 'settings' },
-]
 
 export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
   const c = useColors()
@@ -33,14 +27,15 @@ export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
   }
 
   if (layout === 'compact') {
-    // Settings opens from the avatar in the header on a phone.
-    const items = NAV_ITEMS.filter((i) => i.name !== 'settings')
+    // The other areas open from the More tab on a phone.
+    const items = [...PHONE_TABS, MORE]
+    const onTab = PHONE_TABS.some((a) => a.name === current)
     return (
       <View
         role="tablist"
         style={{ flexDirection: 'row', backgroundColor: c.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line, paddingBottom: Math.max(insets.bottom, space.sm), paddingTop: space.xs }}>
         {items.map((item) => {
-          const active = current === item.name
+          const active = item === MORE ? !onTab : current === item.name
           return (
             <Pressable
               key={item.name}
@@ -87,34 +82,25 @@ export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
           </View>
         )}
       </View>
-      {NAV_ITEMS.map((item) => {
-        const active = current === item.name
-        return (
-          <Pressable
-            key={item.name}
-            role="link"
-            aria-current={active ? 'page' : undefined}
-            accessibilityLabel={item.label}
-            onPress={() => go(item.name)}
-            style={({ hovered }: { hovered?: boolean }) => [
-              {
-                flexDirection: expanded ? 'row' : 'column',
-                alignItems: 'center',
-                gap: expanded ? space.md : 2,
-                paddingVertical: expanded ? space.sm + 2 : space.sm,
-                paddingHorizontal: expanded ? space.md : 0,
-                borderRadius: radius.md,
-                marginTop: item.name === 'settings' ? 'auto' : 0,
-              },
-              active ? { backgroundColor: c.accentSoft } : hovered && { backgroundColor: c.surface2 },
-            ]}>
-            <Ionicons name={active ? item.activeIcon : item.icon} size={expanded ? 20 : 24} color={active ? c.accent : c.textSoft} />
-            <Text variant={expanded ? 'bodyStrong' : 'small'} color={active ? c.accent : c.textSoft} style={!expanded ? { fontSize: 11 } : undefined}>
-              {item.label}
-            </Text>
-          </Pressable>
-        )
-      })}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 2 }} showsVerticalScrollIndicator={false}>
+        {(['daily', 'house'] as const).map((group) => (
+          <View key={group} style={{ gap: 2, marginBottom: space.md }}>
+            {expanded ? (
+              <Text variant="label" color={c.muted} style={{ paddingHorizontal: space.md, paddingBottom: space.xs, textTransform: 'uppercase' }}>
+                {GROUP_TITLES[group]}
+              </Text>
+            ) : (
+              group !== 'daily' && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.line, marginHorizontal: space.sm, marginBottom: space.sm }} />
+            )}
+            {AREAS.filter((a) => a.group === group).map((item) => (
+              <NavLink key={item.name} item={item} active={current === item.name} expanded={expanded} onPress={() => go(item.name)} />
+            ))}
+          </View>
+        ))}
+      </ScrollView>
+      {AREAS.filter((a) => a.group === 'app').map((item) => (
+        <NavLink key={item.name} item={item} active={current === item.name} expanded={expanded} onPress={() => go(item.name)} />
+      ))}
       {expanded && user && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.md, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }}>
           <Avatar name={user.name} color={user.color} size={28} />
@@ -124,5 +110,32 @@ export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
         </View>
       )}
     </View>
+  )
+}
+
+function NavLink({ item, active, expanded, onPress }: { item: Area; active: boolean; expanded: boolean; onPress: () => void }) {
+  const c = useColors()
+  return (
+    <Pressable
+      role="link"
+      aria-current={active ? 'page' : undefined}
+      accessibilityLabel={item.label}
+      onPress={onPress}
+      style={({ hovered }: { hovered?: boolean }) => [
+        {
+          flexDirection: expanded ? 'row' : 'column',
+          alignItems: 'center',
+          gap: expanded ? space.md : 2,
+          paddingVertical: expanded ? space.sm : space.sm,
+          paddingHorizontal: expanded ? space.md : 0,
+          borderRadius: radius.md,
+        },
+        active ? { backgroundColor: c.accentSoft } : hovered && { backgroundColor: c.surface2 },
+      ]}>
+      <Ionicons name={active ? item.activeIcon : item.icon} size={expanded ? 20 : 22} color={active ? c.accent : c.textSoft} />
+      <Text variant={expanded ? 'bodyStrong' : 'small'} color={active ? c.accent : c.textSoft} style={!expanded ? { fontSize: 10 } : undefined} numberOfLines={1}>
+        {item.label}
+      </Text>
+    </Pressable>
   )
 }

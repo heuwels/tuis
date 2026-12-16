@@ -1,6 +1,7 @@
 import { Redirect, useRouter } from 'expo-router'
 import { Tabs } from 'expo-router/js-tabs'
 import { Pressable, View } from 'react-native'
+import { AREAS } from '@/lib/areas'
 import { IdentityGate } from '@/components/IdentityGate'
 import { NavBar } from '@/components/NavBar'
 import { Avatar, Chip, Loading } from '@/components/ui'
@@ -40,12 +41,10 @@ function AppTabs() {
         headerRight: () => <HeaderRight />,
         sceneStyle: { backgroundColor: c.bg },
       }}>
-      <Tabs.Screen name="index" options={{ title: 'Home' }} />
-      <Tabs.Screen name="chores" options={{ title: 'Chores' }} />
-      <Tabs.Screen name="shopping" options={{ title: 'Shopping' }} />
-      <Tabs.Screen name="meals" options={{ title: 'Meals' }} />
-      <Tabs.Screen name="recipes" options={{ title: 'Recipes', headerShown: false }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+      {AREAS.map((a) => (
+        <Tabs.Screen key={a.name} name={a.name} options={{ title: a.label, headerShown: !a.stack }} />
+      ))}
+      <Tabs.Screen name="more" options={{ title: 'More' }} />
     </Tabs>
   )
 }

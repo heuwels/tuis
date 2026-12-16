@@ -1,20 +1,10 @@
 import { Stack } from 'expo-router'
-import { fonts, useColors } from '@/lib/theme'
+import { AreaStack } from '@/components/AreaStack'
 
 export default function RecipesLayout() {
-  const c = useColors()
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: c.bg },
-        headerTintColor: c.accent,
-        headerTitleStyle: { fontFamily: fonts.semibold, color: c.text },
-        headerShadowVisible: false,
-        headerBackButtonDisplayMode: 'minimal',
-        contentStyle: { backgroundColor: c.bg },
-      }}>
-      <Stack.Screen name="index" options={{ title: 'Recipes', headerLargeTitle: true }} />
+    <AreaStack title="Recipes">
       <Stack.Screen name="[id]" options={{ title: '' }} />
-    </Stack>
+    </AreaStack>
   )
 }

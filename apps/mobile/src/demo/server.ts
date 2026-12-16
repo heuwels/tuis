@@ -20,6 +20,7 @@ import type {
 } from '@/api/types'
 import { addDays, todayIso } from '@/lib/dates'
 import { calculateNextDue } from '@/lib/nextDue'
+import { AREA_MODULES, NO_ROUTE } from './areas'
 import { seed } from './seed'
 
 export interface DemoDb {
@@ -34,6 +35,8 @@ export interface DemoDb {
   meals: MealPlanRow[]
   recipes: Recipe[]
   ingredients: RecipeIngredient[]
+  /** The data of each area module in src/demo/areas.ts, by key. */
+  areas: Record<string, unknown>
 }
 
 let nextId = 1000
@@ -367,6 +370,11 @@ export function handle(db: DemoDb, method: Method, url: string, body: any): unkn
       return ok
     case 'POST recipes/import':
       throw new ApiError(422, 'The demo cannot import recipes. Connect to your Tuis server to import a recipe from a web page.')
+  }
+  const req = { method, path: parts.join('/'), parts, route, params, body, today, id, now }
+  for (const area of AREA_MODULES) {
+    const result = area.handle(db.areas[area.key], req, db)
+    if (result !== NO_ROUTE) return result
   }
   throw new ApiError(404, `The demo does not support ${method} ${path}.`)
 }

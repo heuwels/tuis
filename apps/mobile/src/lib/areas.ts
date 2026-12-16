@@ -1,0 +1,41 @@
+import type { IconName } from '@/components/ui'
+
+// Every area of the app. The navigation, the tab routes and the More screen
+// come from this list.
+//   phone: the area has a tab in the bottom bar on a phone. The other areas
+//          open from the More tab.
+//   group: the heading of the area in the side bar and on the More screen.
+
+export type AreaGroup = 'daily' | 'house' | 'app'
+
+export interface Area {
+  name: string
+  label: string
+  icon: IconName
+  activeIcon: IconName
+  group: AreaGroup
+  phone?: boolean
+  /** The area has its own stack (a folder with _layout.tsx). */
+  stack?: boolean
+}
+
+export const AREAS: Area[] = [
+  { name: 'index', label: 'Home', icon: 'home-outline', activeIcon: 'home', group: 'daily', phone: true },
+  { name: 'chores', label: 'Chores', icon: 'checkmark-circle-outline', activeIcon: 'checkmark-circle', group: 'daily', phone: true },
+  { name: 'shopping', label: 'Shopping', icon: 'cart-outline', activeIcon: 'cart', group: 'daily', phone: true },
+  { name: 'meals', label: 'Meals', icon: 'calendar-outline', activeIcon: 'calendar', group: 'daily', phone: true },
+  { name: 'recipes', label: 'Recipes', icon: 'book-outline', activeIcon: 'book', group: 'daily', stack: true },
+  { name: 'together', label: 'Together', icon: 'heart-outline', activeIcon: 'heart', group: 'daily', stack: true },
+  { name: 'vehicles', label: 'Vehicles', icon: 'car-outline', activeIcon: 'car', group: 'house', stack: true },
+  { name: 'appliances', label: 'Appliances', icon: 'tv-outline', activeIcon: 'tv', group: 'house', stack: true },
+  { name: 'vendors', label: 'Vendors', icon: 'construct-outline', activeIcon: 'construct', group: 'house', stack: true },
+  { name: 'quotes', label: 'Quotes', icon: 'document-text-outline', activeIcon: 'document-text', group: 'house', stack: true },
+  { name: 'finance', label: 'Finance', icon: 'wallet-outline', activeIcon: 'wallet', group: 'house', stack: true },
+  { name: 'stats', label: 'Stats', icon: 'stats-chart-outline', activeIcon: 'stats-chart', group: 'house' },
+  { name: 'settings', label: 'Settings', icon: 'settings-outline', activeIcon: 'settings', group: 'app', stack: true },
+]
+
+export const GROUP_TITLES: Record<AreaGroup, string> = { daily: 'Every day', house: 'The house', app: 'App' }
+
+export const PHONE_TABS = AREAS.filter((a) => a.phone)
+export const MORE_AREAS = AREAS.filter((a) => !a.phone)

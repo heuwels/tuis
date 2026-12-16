@@ -2,6 +2,7 @@
 // always has late chores, chores for today and a planned week of meals.
 import type { RecipeIngredient, Task } from '@/api/types'
 import { addDays, todayIso } from '@/lib/dates'
+import { AREA_MODULES } from './areas'
 import type { DemoDb } from './server'
 
 export function seed(): DemoDb {
@@ -150,5 +151,7 @@ export function seed(): DemoDb {
     { id: 5, date: d(3), slot: 'dessert', recipeId: 4, servingsMultiplier: 1, customMeal: null, notes: null, createdAt: stamp },
   ]
 
-  return { users, households, members, tasks, completions, lists, items, history, meals, recipes, ingredients }
+  const core: DemoDb = { users, households, members, tasks, completions, lists, items, history, meals, recipes, ingredients, areas: {} }
+  for (const area of AREA_MODULES) core.areas[area.key] = area.seed(core)
+  return core
 }
