@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 // Frequencies that should sync to Google Calendar
 const SYNCABLE_FREQUENCIES = [
   "Bi-Weekly",
+  "Fortnightly",
   "Monthly",
   "Quarterly",
   "Bi-Annually",

@@ -2,43 +2,10 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { tasks, completions } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import {
-  addDays,
-  addWeeks,
-  addMonths,
-  format,
-} from "date-fns";
+import { format } from "date-fns";
+import { calculateNextDue } from "@/lib/tasks/next-due";
 import { syncTask } from "@/lib/calendar";
 import { validateApiRequest } from "@/lib/auth/validate";
-
-function calculateNextDue(frequency: string, completedDate: Date): string | null {
-  const freq = frequency.toLowerCase();
-
-  if (freq === "daily") {
-    return format(addDays(completedDate, 1), "yyyy-MM-dd");
-  }
-  if (freq === "weekly" || freq.includes("weekly")) {
-    return format(addWeeks(completedDate, 1), "yyyy-MM-dd");
-  }
-  if (freq === "bi-weekly") {
-    return format(addWeeks(completedDate, 2), "yyyy-MM-dd");
-  }
-  if (freq === "monthly") {
-    return format(addMonths(completedDate, 1), "yyyy-MM-dd");
-  }
-  if (freq === "quarterly") {
-    return format(addMonths(completedDate, 3), "yyyy-MM-dd");
-  }
-  if (freq === "bi-annually") {
-    return format(addMonths(completedDate, 6), "yyyy-MM-dd");
-  }
-  if (freq === "annual") {
-    return format(addMonths(completedDate, 12), "yyyy-MM-dd");
-  }
-
-  // For ad-hoc or unknown frequencies, don't set a next due date
-  return null;
-}
 
 export async function POST(
   request: Request,
