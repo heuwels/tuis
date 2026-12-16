@@ -5,10 +5,11 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { useDeleteRecipe, useRecipe } from '@/api/hooks'
 import { RECIPE_DETAIL_SCALE_OPTIONS } from '@/api/types'
+import { storedImageSource } from '@/api/uploads'
 import { confirm } from '@/components/chores/ChoreSheets'
 import { Button, Chip, ErrorState, Loading, Muted, Row, Text } from '@/components/ui'
 import { useConnection } from '@/lib/connection'
-import { imageSource, scaledQuantity, sections, steps, totalTime } from '@/lib/recipes'
+import { scaledQuantity, sections, steps, totalTime } from '@/lib/recipes'
 import { radius, space, useColors } from '@/lib/theme'
 import { RecipeFormSheet } from './RecipeForm'
 
@@ -24,7 +25,7 @@ export function RecipeDetail({ id, onDeleted }: { id: number; onDeleted?: () => 
   if (recipe.isPending) return <Loading />
   if (recipe.isError) return <ErrorState error={recipe.error} onRetry={() => recipe.refetch()} />
   const r = recipe.data
-  const image = imageSource(connection, r.imageUrl)
+  const image = storedImageSource(connection, r.imageUrl)
   const list = steps(r.instructions)
   const servings = r.servings ? r.servings * scale : null
 

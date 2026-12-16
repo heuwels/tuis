@@ -1,12 +1,16 @@
+import { type Href, useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Alert, Platform, View } from 'react-native'
-import { useDeleteTask, useSaveTask, type TaskInput } from '@/api/hooks'
+import { Alert, Platform, Pressable, View } from 'react-native'
+import { useDeleteTask, useSaveTask, type CompletionDetails, type TaskInput } from '@/api/hooks'
+import { useAppliances, useVendors } from '@/api/house'
 import type { SnoozeDuration, Task, User } from '@/api/types'
 import { TASK_AREAS, TASK_FREQUENCIES } from '@/api/types'
 import { addDays, relativeDay, shortDate, todayIso } from '@/lib/dates'
 import { space, useColors } from '@/lib/theme'
-import { Avatar, Button, Chip, Divider, Field, Muted, Row, Sheet, Text } from '../ui'
+import { Avatar, Button, Chip, Divider, Field, Loading, Muted, Row, Sheet, Text } from '../ui'
 import { SNOOZES } from './ChoreRow'
+import { OptionPicker } from './OptionPicker'
+import { completionDateProblem } from './options'
 
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v)
 
@@ -39,23 +43,137 @@ interface DetailProps {
   task: Task | null
   users: User[]
   onClose: () => void
-  onComplete: (task: Task, date?: string) => void
+  onComplete: (task: Task, details?: CompletionDetails) => void
+  /** The current user. The details form uses this person as the default. */
+  userId?: number
   onSnooze: (task: Task, duration: SnoozeDuration) => void
   onEdit: (task: Task) => void
 }
 
-export function ChoreDetailSheet({ task, users, onClose, onComplete, onSnooze, onEdit }: DetailProps) {
+/** Record a completion with a date, a person, a vendor and a cost. */
+function CompletionDetailsForm({ users, userId, onDone, onBack }: { users: User[]; userId?: number; onDone: (details: CompletionDetails) => void; onBack: () => void }) {
   const c = useColors()
+  const vendors = useVendors()
+  const today = todayIso()
+  const [date, setDate] = useState(today)
+  const [by, setBy] = useState<number | null>(userId ?? null)
+  const [vendorId, setVendorId] = useState<number | null>(null)
+  const [cost, setCost] = useState('')
+  const [error, setError] = useState<string | null>(null)
+
+  const submit = () => {
+    const problem = completionDateProblem(date, today)
+    if (problem) {
+      setError(problem)
+      return
+    }
+    onDone({ date: date.trim(), completedBy: by, vendorId, cost: cost.trim() })
+  }
+
+  return (
+    <>
+      <Muted>Record who did the chore. Add a vendor and a cost if necessary.</Muted>
+      <View style={{ gap: space.sm }}>
+        <Text variant="label" color={c.textSoft}>
+          Date done
+        </Text>
+        <Row style={{ flexWrap: 'wrap' }}>
+          <Chip label="Today" selected={date === today} onPress={() => setDate(today)} />
+          <Chip label="Yesterday" selected={date === addDays(today, -1)} onPress={() => setDate(addDays(today, -1))} />
+          <Chip label="2 days ago" selected={date === addDays(today, -2)} onPress={() => setDate(addDays(today, -2))} />
+        </Row>
+        <Field placeholder="yyyy-mm-dd" value={date} onChangeText={setDate} autoCapitalize="none" accessibilityLabel="Date done" testID="completion-date" />
+      </View>
+      {users.length > 0 && (
+        <View style={{ gap: space.sm }}>
+          <Text variant="label" color={c.textSoft}>
+            Done by
+          </Text>
+          <Row style={{ flexWrap: 'wrap' }}>
+            {users.map((u) => (
+              <Chip key={u.id} label={u.name} color={u.color} selected={by === u.id} onPress={() => setBy(u.id)} />
+            ))}
+            <Chip label="Nobody" selected={by === null} onPress={() => setBy(null)} />
+          </Row>
+        </View>
+      )}
+      {vendors.isPending ? (
+        <Loading />
+      ) : vendors.isError ? (
+        <Muted style={{ color: c.error }}>Tuis cannot load the vendors.</Muted>
+      ) : (
+        <OptionPicker
+          label="Vendor (optional)"
+          options={vendors.data.map((v) => ({ id: v.id, label: v.name, hint: v.category }))}
+          value={vendorId}
+          onChange={setVendorId}
+          filterLabel="Find a vendor"
+        />
+      )}
+      <Field label="Cost (optional)" value={cost} onChangeText={setCost} placeholder="150.00" keyboardType="decimal-pad" testID="completion-cost" />
+      {error && (
+        <Muted role="alert" style={{ color: c.error }}>
+          {error}
+        </Muted>
+      )}
+      <Row>
+        <Button label="Back" kind="secondary" icon="arrow-back" style={{ flex: 1 }} onPress={onBack} />
+        <Button label="Save" icon="checkmark" style={{ flex: 1 }} onPress={submit} testID="complete-with-details-save" />
+      </Row>
+    </>
+  )
+}
+
+function ApplianceLink({ id, onOpen }: { id: number; onOpen: (id: number) => void }) {
+  const c = useColors()
+  const appliances = useAppliances()
+  const appliance = appliances.data?.find((a) => a.id === id)
+  const name = appliance ? appliance.name + (appliance.location ? ` (${appliance.location})` : '') : appliances.isPending ? 'Loading' : 'Unknown appliance'
+  return (
+    <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+      <Text variant="small" color={c.muted}>
+        Appliance
+      </Text>
+      <Pressable onPress={() => onOpen(id)} accessibilityRole="link" accessibilityLabel={`Open the appliance ${name}`} testID="chore-appliance" style={{ flex: 1 }}>
+        <Text variant="bodyStrong" color={c.accent} style={{ textAlign: 'right' }}>
+          {name}
+        </Text>
+      </Pressable>
+    </Row>
+  )
+}
+
+export function ChoreDetailSheet({ task, users, userId, onClose, onComplete, onSnooze, onEdit }: DetailProps) {
+  const c = useColors()
+  const router = useRouter()
   const hid = task?.householdId ?? 0
   const remove = useDeleteTask(hid)
   const [other, setOther] = useState('')
+  const [withDetails, setWithDetails] = useState(false)
   if (!task) return <Sheet open={false} onClose={onClose} title="">{null}</Sheet>
 
   const today = todayIso()
   const assignee = users.find((u) => u.id === task.assignedTo)
   const done = (date?: string) => {
-    onComplete(task, date)
+    onComplete(task, date ? { date } : undefined)
     onClose()
+  }
+
+  if (withDetails) {
+    // The same Sheet element, so that the modal stays open when the content changes.
+    return (
+      <Sheet open onClose={onClose} title={task.name}>
+        <CompletionDetailsForm
+          users={users}
+          userId={userId}
+          onBack={() => setWithDetails(false)}
+          onDone={(details) => {
+            onComplete(task, details)
+            onClose()
+          }}
+        />
+      </Sheet>
+    )
   }
 
   return (
@@ -66,6 +184,7 @@ export function ChoreDetailSheet({ task, users, onClose, onComplete, onSnooze, o
       footer={
         <>
           <Button label="Done today" icon="checkmark" onPress={() => done()} testID="complete-today" />
+          <Button label="Done, with details" kind="secondary" icon="list-outline" onPress={() => setWithDetails(true)} testID="complete-with-details" />
           <Row>
             <Button label="Edit" kind="secondary" icon="create-outline" style={{ flex: 1 }} onPress={() => onEdit(task)} />
             <Button
@@ -90,6 +209,15 @@ export function ChoreDetailSheet({ task, users, onClose, onComplete, onSnooze, o
         <Detail label="Last done" value={task.lastCompleted ? shortDate(task.lastCompleted) : 'Never'} />
         <Detail label="Day" value={task.assignedDay} />
         <Detail label="Season" value={task.season} />
+        {task.applianceId ? (
+          <ApplianceLink
+            id={task.applianceId}
+            onOpen={(id) => {
+              onClose()
+              router.push(`/appliances/${id}` as Href)
+            }}
+          />
+        ) : null}
         {assignee && (
           <Row style={{ justifyContent: 'space-between' }}>
             <Text variant="small" color={c.muted}>
@@ -150,11 +278,12 @@ export function ChoreDetailSheet({ task, users, onClose, onComplete, onSnooze, o
   )
 }
 
-const empty: TaskInput = { name: '', area: '', frequency: '', assignedDay: null, season: null, notes: null, extendedNotes: null, assignedTo: null, nextDue: null }
+const empty: TaskInput = { name: '', area: '', frequency: '', assignedDay: null, season: null, notes: null, extendedNotes: null, assignedTo: null, applianceId: null, nextDue: null }
 
 export function ChoreFormSheet({ open, task, householdId, users, onClose }: { open: boolean; task: Task | null; householdId: number; users: User[]; onClose: () => void }) {
   const c = useColors()
   const save = useSaveTask(householdId)
+  const appliances = useAppliances()
   const today = todayIso()
   const [error, setError] = useState<string | null>(null)
   const [form, setForm] = useState<TaskInput>(() =>
@@ -168,6 +297,7 @@ export function ChoreFormSheet({ open, task, householdId, users, onClose }: { op
             notes: task.notes || null,
             extendedNotes: task.extendedNotes || null,
             assignedTo: task.assignedTo,
+            applianceId: task.applianceId ?? null,
             nextDue: task.nextDue || null,
           }
         : { ...empty, nextDue: today },
@@ -241,6 +371,15 @@ export function ChoreFormSheet({ open, task, householdId, users, onClose }: { op
           </Row>
         </View>
       )}
+      {appliances.data && (appliances.data.length > 0 || form.applianceId) ? (
+        <OptionPicker
+          label="Appliance"
+          options={appliances.data.map((a) => ({ id: a.id, label: a.name, hint: a.location }))}
+          value={form.applianceId}
+          onChange={(v) => set('applianceId', v)}
+          filterLabel="Find an appliance"
+        />
+      ) : null}
       <Field label="Short note" value={form.notes ?? ''} onChangeText={(v) => set('notes', v || null)} placeholder="Use the spray under the sink" />
       <Field label="Instructions" value={form.extendedNotes ?? ''} onChangeText={(v) => set('extendedNotes', v || null)} multiline />
       <Row>

@@ -60,6 +60,13 @@ export function seed(): DemoDb {
     { id: 3, taskId: 7, completedAt: d(-1), completedBy: 2 },
     { id: 4, taskId: 8, completedAt: d(-2), completedBy: 1 },
   ]
+  // A month of older completions, so that the stats have a history.
+  for (let day = 3; day < 30; day++) {
+    const count = [1, 2, 0, 1, 3, 1, 2][day % 7]
+    for (let n = 0; n < count; n++) {
+      completions.push({ id: completions.length + 1, taskId: ((day + n * 3) % 6) + 1, completedAt: d(-day), completedBy: ((day + n) % 2) + 1 })
+    }
+  }
 
   const lists = [
     { id: 1, name: 'Groceries', color: '#22c55e', sortOrder: 0, createdAt: stamp, updatedAt: stamp },

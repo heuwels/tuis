@@ -13,7 +13,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { ApiError } from '@/api/http'
 import { ConnectionProvider } from '@/lib/connection'
 import { storageReady } from '@/lib/storage'
-import { fonts, useColors } from '@/lib/theme'
+import { applyStoredThemePreference, fonts, useColorMode, useColors } from '@/lib/theme'
 
 SplashScreen.preventAutoHideAsync().catch(() => {})
 
@@ -35,11 +35,19 @@ if (Platform.OS !== 'web') {
 
 export default function RootLayout() {
   const c = useColors()
+  const mode = useColorMode()
   const [loaded, failed] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold })
   const [stored, setStored] = useState(false)
   useEffect(() => {
-    void storageReady().then(() => setStored(true))
+    void storageReady().then(() => {
+      applyStoredThemePreference()
+      setStored(true)
+    })
   }, [])
+  // On the web, form controls and scroll bars follow the chosen scheme too.
+  useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') document.documentElement.style.colorScheme = mode
+  }, [mode])
   const ready = (loaded || failed) && stored
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {})
@@ -50,7 +58,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.bg }}>
       <QueryClientProvider client={queryClient}>
         <ConnectionProvider>
-          <StatusBar style="auto" />
+          <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
           <Stack
             screenOptions={{
               headerStyle: { backgroundColor: c.bg },

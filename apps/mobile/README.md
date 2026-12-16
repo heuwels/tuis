@@ -2,7 +2,7 @@
 
 The Tuis app for iOS, Android and the web. It is one Expo app. The app is a client for your own Tuis server. It keeps no data of its own.
 
-The first release has these areas: Home, Chores, Shopping, Meals and Recipes. For the other areas, use the web pages of the server.
+The app has all the areas of Tuis: Home, Chores, Shopping, Meals, Recipes, Together, Vehicles, Appliances, Vendors, Quotes, Finance, Stats and Settings. `src/lib/areas.ts` has the list. The navigation comes from it.
 
 ## Run the app
 
@@ -19,7 +19,7 @@ npm run android    # a development build on the Android emulator
 To connect the web app on port 5182 to a local server, start the server with this setting:
 
 ```bash
-TUIS_ALLOWED_ORIGINS=http://localhost:5182 PORT=3001 npm run dev
+TUIS_ALLOWED_ORIGINS=http://localhost:5182 PORT=3001 bun run dev
 ```
 
 Then type `localhost:3001` on the connect screen.
@@ -33,7 +33,7 @@ The app shows the connect screen until it has a server.
 
 If the device has no camera, type the server address. If the server has a password, type the pairing code or the server password. The app keeps the device token in the keychain on iOS and Android.
 
-The server also serves the web app at `/app`. There, the web app uses the browser session and needs no pairing.
+The server also serves the web app at its own address. There, the web app uses the browser session and needs no pairing. If the server has a password, the app asks for it.
 
 **Try the demo** starts the app with sample data and no server. The demo keeps changes only until the app closes. App Review uses the demo.
 
@@ -43,7 +43,7 @@ The app has three layouts:
 
 | Width | Navigation | Content |
 |---|---|---|
-| Less than 600 px | Tabs at the bottom | One column |
+| Less than 600 px | Tabs at the bottom: Home, Chores, Shopping, Meals and More | One column |
 | 600 px to 1023 px | A rail of icons at the left | One column, 720 px maximum |
 | 1024 px or more | A side bar with labels at the left | Two columns. Recipes show the list and the recipe together. The meal week is a grid. |
 
@@ -55,7 +55,7 @@ The app has three layouts:
 |---|---|
 | `src/app/` | The screens. Expo Router makes a route from each file. |
 | `src/api/` | The API types, the endpoints, the HTTP transport and the TanStack Query hooks |
-| `src/demo/` | The demo server and its sample data |
+| `src/demo/` | The demo server and its sample data. `server.ts` has the core routes. Each area module in `areas.ts` adds its own routes. |
 | `src/lib/` | The connection, the identity, the dates, the theme and the storage |
 | `src/components/` | The shared controls and the chore, recipe and navigation components |
 | `tests/` | The unit tests |

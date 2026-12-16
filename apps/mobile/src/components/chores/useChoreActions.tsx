@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { useCompleteTask, useSnoozeTask } from '@/api/hooks'
+import { useCompleteTask, useSnoozeTask, type CompletionDetails } from '@/api/hooks'
 import type { SnoozeDuration, Task, User } from '@/api/types'
 import { useIdentity } from '@/lib/identity'
 import { ChoreDetailSheet, ChoreFormSheet } from './ChoreSheets'
@@ -13,7 +13,7 @@ export function useChoreActions(users: User[]) {
   const [detail, setDetail] = useState<Task | null>(null)
   const [form, setForm] = useState<{ open: boolean; task: Task | null }>({ open: false, task: null })
 
-  const complete = useCallback((task: Task, date?: string) => completeTask.mutate({ task, date }), [completeTask])
+  const complete = useCallback((task: Task, details?: CompletionDetails) => completeTask.mutate({ task, ...details }), [completeTask])
   const snooze = useCallback((task: Task, duration: SnoozeDuration) => snoozeTask.mutate({ task, duration }), [snoozeTask])
   const open = useCallback((task: Task) => setDetail(task), [])
   const create = useCallback(() => setForm({ open: true, task: null }), [])
@@ -24,6 +24,7 @@ export function useChoreActions(users: User[]) {
         key={detail?.id ?? 'none'}
         task={detail}
         users={users}
+        userId={user?.id}
         onClose={() => setDetail(null)}
         onComplete={complete}
         onSnooze={snooze}

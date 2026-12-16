@@ -38,10 +38,10 @@ export function totalTime(r: { prepTime: number | null; cookTime: number | null 
  */
 export function imageSource(connection: Connection | null, keyOrUrl: string | null | undefined): { uri: string; headers?: Record<string, string> } | null {
   if (!keyOrUrl) return null
-  if (/^https?:\/\//.test(keyOrUrl)) return { uri: keyOrUrl }
+  if (/^(https?|data|blob|file):/.test(keyOrUrl)) return { uri: keyOrUrl }
   if (connection?.mode !== 'server') return null
-  return {
-    uri: `${connection.server}/api/uploads/${keyOrUrl}`,
-    headers: connection.token ? { Authorization: `Bearer ${connection.token}` } : undefined,
-  }
+  const headers = connection.token ? { Authorization: `Bearer ${connection.token}` } : undefined
+  // An address on the server, for example /api/uploads/recipes/1.png.
+  if (keyOrUrl.startsWith('/')) return { uri: `${connection.server}${keyOrUrl}`, headers }
+  return { uri: `${connection.server}/api/uploads/${keyOrUrl}`, headers }
 }

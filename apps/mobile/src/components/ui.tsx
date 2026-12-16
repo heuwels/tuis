@@ -19,7 +19,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { fonts, MAX_WIDTH, memberColors, radius, space, type, useColors, useLayoutClass } from '@/lib/theme'
+import { fonts, MAX_WIDTH, personColor, radius, space, type, useColors, useLayoutClass } from '@/lib/theme'
 
 export type IconName = ComponentProps<typeof Ionicons>['name']
 
@@ -146,6 +146,7 @@ export function Button({
       onPress={onPress}
       disabled={off}
       role="button"
+      accessibilityLabel={label}
       aria-disabled={!!off}
       aria-busy={!!busy}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
@@ -154,7 +155,7 @@ export function Button({
         off && { opacity: 0.5 },
         style,
       ]}>
-      {busy ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={18} color={fg} /> : null}
+      {busy ? <ActivityIndicator color={fg} /> : icon ? <Ionicons name={icon} size={18} color={fg} aria-hidden /> : null}
       <Text variant="bodyStrong" color={fg}>
         {label}
       </Text>
@@ -206,7 +207,7 @@ export function Chip({ label, selected, onPress, color, icon }: { label: string;
   const content = (
     <>
       {color && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />}
-      {icon && <Ionicons name={icon} size={14} color={selected ? c.accentInk : c.textSoft} />}
+      {icon && <Ionicons name={icon} size={14} color={selected ? c.accentInk : c.textSoft} aria-hidden />}
       <Text variant="small" color={selected ? c.accentInk : c.textSoft} style={{ fontFamily: fonts.medium }}>
         {label}
       </Text>
@@ -215,7 +216,7 @@ export function Chip({ label, selected, onPress, color, icon }: { label: string;
   const style: ViewStyle = { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 32, paddingHorizontal: space.md, borderRadius: radius.pill, backgroundColor: selected ? c.accent : c.surface2 }
   if (!onPress) return <View style={style}>{content}</View>
   return (
-    <Pressable onPress={onPress} role="button" aria-pressed={!!selected} style={({ pressed }) => [style, pressed && { opacity: 0.8 }]}>
+    <Pressable onPress={onPress} role="button" aria-pressed={!!selected} accessibilityLabel={label} style={({ pressed }) => [style, pressed && { opacity: 0.8 }]}>
       {content}
     </Pressable>
   )
@@ -233,7 +234,7 @@ export function Checkbox({ checked, onPress, label }: { checked: boolean; onPres
 }
 
 export function Avatar({ name, color, size = 32 }: { name: string; color?: string | null; size?: number }) {
-  const bg = (color && memberColors[color]) || '#77716a'
+  const bg = personColor(color)
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={name}>
       <RNText style={{ color: '#fff', fontFamily: fonts.semibold, fontSize: size * 0.42 }}>{name.slice(0, 1).toUpperCase()}</RNText>

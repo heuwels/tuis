@@ -7,6 +7,7 @@ import { together } from './together'
 import { vehicles } from './vehicles'
 import { house } from './house'
 import { finance } from './finance'
+import { settings } from './settings'
 
 export interface DemoRequest {
   method: Method
@@ -37,4 +38,4 @@ export function defineArea<State>(area: DemoArea<State>): DemoArea<State> {
   return area
 }
 
-export const AREA_MODULES: DemoArea<any>[] = [together, vehicles, house, finance]
+export const AREA_MODULES: DemoArea<any>[] = [together, vehicles, house, finance, settings]

@@ -55,6 +55,6 @@ describe('demo server', () => {
   })
 
   it('says when it does not know a route', () => {
-    expect(() => handle(db, 'GET', '/api/vehicles', undefined)).toThrow(/does not support/)
+    expect(() => handle(db, 'GET', '/api/nothing-here', undefined)).toThrow(/does not support/)
   })
 })

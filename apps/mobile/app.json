@@ -47,6 +47,13 @@
       "expo-secure-store",
       "expo-image",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Tuis uses your photo library to add a photo to a recipe.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "Tuis uses the camera to scan the pairing QR code from your Tuis server.",

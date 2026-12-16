@@ -1,4 +1,6 @@
-import { Platform, useColorScheme, useWindowDimensions } from 'react-native'
+import { useSyncExternalStore } from 'react'
+import { Appearance, Platform, useColorScheme, useWindowDimensions } from 'react-native'
+import { getItem, setItem } from './storage'
 
 // Tuis design tokens. Warm paper neutrals, a eucalyptus green brand colour,
 // and terracotta for chores that are late.
@@ -48,8 +50,66 @@ const dark: typeof light = {
 
 export type Colors = typeof light
 
+// ---------------------------------------------------------------- Theme preference
+
+/** Light, dark, or the setting of the device. Saved on the device as "tuis:theme". */
+export type ThemePreference = 'system' | 'light' | 'dark'
+
+const THEME_KEY = 'tuis:theme'
+let themePreference: ThemePreference | null = null
+const themeListeners = new Set<() => void>()
+
+function readThemePreference(): ThemePreference {
+  if (themePreference) return themePreference
+  const stored = getItem(THEME_KEY)
+  return stored === 'light' || stored === 'dark' ? stored : 'system'
+}
+
+// On iOS and Android, the override also changes the native parts: the status
+// bar, alerts and the keyboard. The web has no override, so useColors() reads
+// the preference itself.
+function applyNativeScheme(preference: ThemePreference) {
+  if (Platform.OS === 'web') return
+  try {
+    Appearance.setColorScheme(preference === 'system' ? 'auto' : preference)
+  } catch {
+    // An old native module. The app colours still follow the preference.
+  }
+}
+
+/** Apply the saved preference. Call it once, after the storage is ready. */
+export function applyStoredThemePreference() {
+  applyNativeScheme(readThemePreference())
+}
+
+export function setThemePreference(preference: ThemePreference) {
+  themePreference = preference
+  setItem(THEME_KEY, preference === 'system' ? null : preference)
+  applyNativeScheme(preference)
+  for (const listener of themeListeners) listener()
+}
+
+function subscribeTheme(listener: () => void) {
+  themeListeners.add(listener)
+  return () => {
+    themeListeners.delete(listener)
+  }
+}
+
+export function useThemePreference(): ThemePreference {
+  return useSyncExternalStore(subscribeTheme, readThemePreference, readThemePreference)
+}
+
+/** The colour scheme that the app shows now. */
+export function useColorMode(): 'light' | 'dark' {
+  const system = useColorScheme()
+  const preference = useThemePreference()
+  if (preference !== 'system') return preference
+  return system === 'dark' ? 'dark' : 'light'
+}
+
 export function useColors(): Colors {
-  return useColorScheme() === 'dark' ? dark : light
+  return useColorMode() === 'dark' ? dark : light
 }
 
 export const fonts = {
@@ -71,6 +131,13 @@ export const type = {
 } as const
 
 // Each household member has a colour name. These are the swatches.
+/** The colour of a person. The server stores a hex value. Older data can have a colour name. */
+export function personColor(color: string | null | undefined, fallback = '#77716a'): string {
+  if (!color) return fallback
+  if (color.startsWith('#')) return color
+  return memberColors[color] ?? fallback
+}
+
 export const memberColors: Record<string, string> = {
   blue: '#3b82f6',
   red: '#ef4444',

@@ -1,10 +1,15 @@
+import { useMutation } from '@tanstack/react-query'
+import { Image } from 'expo-image'
+import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useImportRecipe, useSaveRecipe } from '@/api/hooks'
 import type { RecipeCategory, RecipeIngredientInput, RecipeWithIngredients, ScrapedRecipe } from '@/api/types'
 import { INGREDIENT_UNITS } from '@/api/types'
+import { storedImageSource, uploadFile, type PickedFile } from '@/api/uploads'
 import { Button, Chip, Field, IconButton, Muted, Row, Sheet, Text } from '@/components/ui'
-import { space, useColors } from '@/lib/theme'
+import { useConnection } from '@/lib/connection'
+import { radius, space, useColors } from '@/lib/theme'
 
 type Line = { name: string; amount: string; unit: string | null; quantity: string | null; section: string }
 
@@ -49,6 +54,59 @@ function fromScraped(s: ScrapedRecipe): Draft {
     imageUrl: s.imageUrl ?? '',
     ingredients: s.ingredients.map((i) => (i.amount != null && i.unit ? { name: i.name, amount: String(i.amount), unit: i.unit, quantity: null, section: '' } : { name: i.name, amount: '', unit: null, quantity: i.raw, section: '' })),
   }
+}
+
+const isWebAddress = (v: string) => /^https?:\/\//i.test(v.trim())
+
+/** The photo of the recipe: choose a photo to upload, or type the address of an image. */
+function PhotoPicker({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const c = useColors()
+  const { connection } = useConnection()
+  const upload = useMutation({ mutationFn: (file: PickedFile) => uploadFile(connection, file, { category: 'recipes' }) })
+  const [problem, setProblem] = useState<string | null>(null)
+  const preview = storedImageSource(connection, value.trim())
+
+  const choose = async () => {
+    setProblem(null)
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, base64: connection?.mode === 'demo' })
+      if (result.canceled || !result.assets[0]) return
+      const a = result.assets[0]
+      upload.mutate({ uri: a.uri, name: a.fileName, type: a.mimeType, file: a.file, base64: a.base64 }, { onSuccess: (r) => onChange(r.key) })
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : 'Tuis cannot open your photos.')
+    }
+  }
+
+  const error = problem ?? upload.error?.message
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text variant="label" color={c.textSoft}>
+        Photo
+      </Text>
+      {preview ? (
+        <Image source={preview} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg, backgroundColor: c.surface2 }} contentFit="cover" accessibilityLabel="Recipe photo" />
+      ) : null}
+      <Row style={{ flexWrap: 'wrap' }}>
+        <Button label={value ? 'Choose a different photo' : 'Choose a photo'} kind="secondary" icon="image-outline" busy={upload.isPending} onPress={choose} testID="recipe-photo" />
+        {value ? <Button label="Remove the photo" kind="ghost" icon="trash-outline" onPress={() => onChange('')} /> : null}
+      </Row>
+      <Field
+        label="Or type an image address"
+        value={isWebAddress(value) || !value ? value : ''}
+        onChangeText={onChange}
+        autoCapitalize="none"
+        keyboardType="url"
+        placeholder="https://"
+        accessibilityLabel="Image address"
+      />
+      {error ? (
+        <Muted role="alert" style={{ color: c.error }}>
+          {error}
+        </Muted>
+      ) : null}
+    </View>
+  )
 }
 
 const num = (v: string) => (v.trim() && Number.isFinite(Number(v)) ? Number(v) : null)
@@ -155,7 +213,7 @@ export function RecipeFormSheet({ open, recipe, onClose, onSaved }: { open: bool
         <Button label="Add an ingredient" kind="ghost" icon="add" onPress={() => set('ingredients', [...draft.ingredients, line()])} />
       </View>
       <Field label="Method (one step on each line)" value={draft.instructions} onChangeText={(v) => set('instructions', v)} multiline style={{ minHeight: 160 }} />
-      <Field label="Image address" value={draft.imageUrl} onChangeText={(v) => set('imageUrl', v)} autoCapitalize="none" placeholder="https://" />
+      <PhotoPicker value={draft.imageUrl} onChange={(v) => set('imageUrl', v)} />
       {error && <Muted style={{ color: c.error }}>{error}</Muted>}
     </Sheet>
   )

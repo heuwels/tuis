@@ -1,0 +1,57 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// Finance against the demo server.
+
+async function startDemo(page: Page) {
+  await page.goto('/')
+  await page.getByTestId('demo').click()
+  await page.getByRole('button', { name: 'Sam' }).click()
+  await expect(page.getByText(/Good (morning|afternoon|evening), Sam/)).toBeVisible()
+}
+
+test('the overview shows the net equity and the properties', async ({ page }) => {
+  await startDemo(page)
+  await page.goto('/finance')
+  await expect(page.getByTestId('net-equity')).toContainText('$')
+  await expect(page.getByText('14 Wattle Street, Brunswick VIC')).toBeVisible()
+  await expect(page.getByText('3/18 Ocean Parade, Coogee NSW')).toBeVisible()
+})
+
+test('a property shows its equity, chart and records', async ({ page }) => {
+  await startDemo(page)
+  await page.goto('/finance')
+  await page.getByRole('button', { name: /14 Wattle Street/ }).click()
+  await expect(page.getByTestId('metric-value')).toContainText('$935,000')
+  await expect(page.getByText('Equity over time')).toBeVisible()
+  await expect(page.getByText('Mortgage payments')).toBeVisible()
+})
+
+test('a new valuation changes the current value', async ({ page }) => {
+  await startDemo(page)
+  await page.goto('/finance/property/1')
+  await page.getByTestId('add-valuation').click()
+  const sheet = page.getByRole('dialog', { name: 'Add a valuation' })
+  await sheet.getByTestId('valuation-value').fill('990000')
+  await page.getByTestId('save-valuation').click()
+  await expect(page.getByTestId('metric-value')).toContainText('$990,000')
+})
+
+test('an expense can be added, filtered and deleted', async ({ page }) => {
+  await startDemo(page)
+  await page.goto('/finance/expenses')
+  await page.getByTestId('add-expense').click()
+  const sheet = page.getByRole('dialog', { name: 'Add an expense' })
+  await sheet.getByTestId('expense-description').fill('E2E pool pump')
+  await sheet.getByTestId('expense-amount').fill('640')
+  await sheet.getByTestId('expense-category').fill('Pool')
+  await page.getByTestId('save-expense').click()
+  await expect(page.getByText('E2E pool pump').first()).toBeVisible()
+
+  await page.getByRole('button', { name: 'Pool', exact: true }).first().click()
+  await expect(page.getByTestId('expenses-total')).toHaveText('Total $640.00')
+
+  page.on('dialog', (d) => d.accept())
+  await page.getByRole('button', { name: /E2E pool pump/ }).first().click()
+  await page.getByRole('dialog', { name: 'Edit expense' }).getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByText('E2E pool pump')).toHaveCount(0)
+})

@@ -77,19 +77,33 @@ function useOptimisticTask(hid: number) {
   }
 }
 
+/** The optional details of a completion. A missing completedBy means the current user. */
+export type CompletionDetails = {
+  date?: string
+  completedBy?: number | null
+  vendorId?: number | null
+  cost?: string
+}
+
 export function useCompleteTask(hid: number, userId: number | undefined) {
   const api = useApi()
   const optimistic = useOptimisticTask(hid)
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: ({ task, date, cost }: { task: Task; date?: string; cost?: string }) =>
-      api.tasks.complete(hid, task.id, { completedBy: userId ?? null, completedDate: date, cost: cost || null }),
+    mutationFn: ({ task, date, cost, completedBy, vendorId }: { task: Task } & CompletionDetails) =>
+      api.tasks.complete(hid, task.id, {
+        completedBy: completedBy === undefined ? (userId ?? null) : completedBy,
+        completedDate: date,
+        vendorId: vendorId ?? null,
+        cost: cost?.trim() || null,
+      }),
     onMutate: ({ task, date }) => {
       const today = todayIso()
       return optimistic.apply(task.id, (t) => ({ ...t, lastCompleted: date ?? today, nextDue: calculateNextDue(t.frequency, today) }))
     },
     onError: (_e, _v, previous) => optimistic.restore(previous),
-    onSettled: () => invalidate(keys.tasks(hid), keys.stats(hid), keys.recent(hid)),
+    // A completion shows in the service history of the appliance and the job history of the vendor.
+    onSettled: () => invalidate(keys.tasks(hid), keys.stats(hid), keys.recent(hid), ['appliances'], ['vendors']),
   })
 }
 
@@ -119,6 +133,7 @@ export type TaskInput = {
   notes: string | null
   extendedNotes: string | null
   assignedTo: number | null
+  applianceId: number | null
   nextDue: string | null
 }
 

@@ -28,7 +28,7 @@ export interface DemoDb {
   households: Household[]
   members: { householdId: number; userId: number; role: string }[]
   tasks: Task[]
-  completions: { id: number; taskId: number; completedAt: string; completedBy: number | null }[]
+  completions: { id: number; taskId: number; completedAt: string; completedBy: number | null; vendorId?: number | null; cost?: string | null }[]
   lists: ShoppingList[]
   items: ShoppingItem[]
   history: Map<string, number>
@@ -59,6 +59,11 @@ function stats(db: DemoDb, hid: number, today: string): StatsResponse {
   const notDaily = tasks.filter((t) => t.frequency !== 'Daily' && t.nextDue)
   const byArea = new Map<string, number>()
   const byTask = new Map<number, number>()
+  const byDay = (list: typeof completions) => {
+    const days = new Map<string, number>()
+    for (const c of list) days.set(c.completedAt, (days.get(c.completedAt) ?? 0) + 1)
+    return days
+  }
   for (const c of completions.filter((c) => c.completedAt >= monthStart)) {
     const task = tasks.find((t) => t.id === c.taskId)!
     byArea.set(task.area, (byArea.get(task.area) ?? 0) + 1)
@@ -70,7 +75,10 @@ function stats(db: DemoDb, hid: number, today: string): StatsResponse {
     tasksDueSoon: notDaily.filter((t) => t.nextDue! >= today && t.nextDue! <= addDays(today, 7)).length,
     completionsThisWeek: completions.filter((c) => c.completedAt >= weekStart).length,
     completionsThisMonth: completions.filter((c) => c.completedAt >= monthStart).length,
-    completionsByDay: [],
+    // Like the server: the last 30 days, grouped by the completedAt text, oldest first.
+    completionsByDay: [...byDay(completions.filter((c) => c.completedAt >= addDays(today, -30)))]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([date, count]) => ({ date, count })),
     completionsByArea: [...byArea].map(([area, count]) => ({ area, count })),
     mostCompletedTasks: [...byTask]
       .map(([taskId, count]) => {
@@ -185,7 +193,7 @@ export function handle(db: DemoDb, method: Method, url: string, body: any): unkn
         notes: body.notes || null,
         extendedNotes: body.extendedNotes || null,
         assignedTo: body.assignedTo || null,
-        applianceId: null,
+        applianceId: body.applianceId || null,
         householdId: n(1),
         lastCompleted: null,
         nextDue: body.nextDue || null,
@@ -214,7 +222,7 @@ export function handle(db: DemoDb, method: Method, url: string, body: any): unkn
       }
       if (parts[4] === 'complete') {
         const completedAt = body?.completedDate || today
-        db.completions.push({ id: id(), taskId: task.id, completedAt, completedBy: body?.completedBy ?? null })
+        db.completions.push({ id: id(), taskId: task.id, completedAt, completedBy: body?.completedBy || null, vendorId: body?.vendorId || null, cost: body?.cost || null })
         task.lastCompleted = completedAt
         task.nextDue = calculateNextDue(task.frequency, today)
         return { success: true, lastCompleted: completedAt, nextDue: task.nextDue }
