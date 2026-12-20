@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useEquity, useIncome, usePayments, useProperty, useRates, useValuations, type EquitySummary, type MortgagePayment, type Property, type PropertyIncome, type PropertyValuation } from '@/api/finance'
-import { BarChart, ChartKey, LineChart } from '@/components/charts'
+import { BarChart, ChartKey, LineChart, StackedBarChart } from '@/components/charts'
 import { Button, Card, Divider, ErrorState, Loading, Muted, Row, Text } from '@/components/ui'
 import { space, useColors, useLayoutClass } from '@/lib/theme'
-import { equityShares, longDate, money, monthLabel, paymentTotals, percent, shortDay, signedMoney, totalOf } from './calc'
+import { equityShares, longDate, lvrHistory, money, monthLabel, paymentHistory, paymentTotals, percent, shortDay, signedMoney, thousands, totalOf, valueHistory } from './calc'
 import { Dot, Ledger, Metric, MetricGrid, Section, SplitBar } from './parts'
 import { incomeCategoryLabel, IncomeSheet, PaymentSheet, PropertySheet, RateSheet, ValuationSheet } from './PropertySheets'
 
@@ -27,7 +27,74 @@ function SummaryLine({ label, value, tone }: { label: string; value: string; ton
   )
 }
 
-function EquityPanel({ equity }: { equity: EquitySummary }) {
+/**
+ * The mortgage charts: the home value, the loan to value ratio, and each
+ * payment split into interest and principal. A tap on a chart shows the
+ * figures for that point.
+ */
+function MortgageCharts({ hid, property, equity }: { hid: number; property: Property; equity: EquitySummary }) {
+  const c = useColors()
+  const payments = usePayments(hid, property.id)
+  const valuations = useValuations(hid, property.id)
+  const values = valuations.data ? valueHistory(property, valuations.data) : []
+  const lvr = lvrHistory(equity.monthlyTimeline).filter((t) => t.lvr !== null)
+  const paid = payments.data ? paymentHistory(payments.data) : []
+  const monthOf = (date: string) => monthLabel(date.slice(0, 7))
+  return (
+    <>
+      {values.length >= 2 && (
+        <Card>
+          <Text variant="bodyStrong">Home value</Text>
+          <LineChart
+            labels={values.map((v) => monthOf(v.date))}
+            series={[{ name: 'Value', color: c.today, values: values.map((v) => v.value) }]}
+            format={thousands}
+            height={200}
+            detail={(i) => `${longDate(values[i].date)}: ${money(values[i].value)}`}
+            accessibilityLabel={`Home value from ${money(values[0].value)} in ${monthOf(values[0].date)} to ${money(values[values.length - 1].value)} in ${monthOf(values[values.length - 1].date)}.`}
+          />
+        </Card>
+      )}
+      {lvr.length >= 2 && (
+        <Card>
+          <Text variant="bodyStrong">Loan to value</Text>
+          <LineChart
+            labels={lvr.map((t) => monthLabel(t.month))}
+            series={[{ name: 'Loan to value', color: c.accent, values: lvr.map((t) => t.lvr) }]}
+            format={(n) => percent(n, 0)}
+            height={180}
+            detail={(i) => `${monthLabel(lvr[i].month)}: ${percent(lvr[i].lvr)}`}
+            accessibilityLabel={`Loan to value from ${percent(lvr[0].lvr)} in ${monthLabel(lvr[0].month)} to ${percent(lvr[lvr.length - 1].lvr)} in ${monthLabel(lvr[lvr.length - 1].month)}.`}
+          />
+        </Card>
+      )}
+      {paid.length >= 2 && (
+        <Card>
+          <Text variant="bodyStrong">Payments</Text>
+          <StackedBarChart
+            labels={paid.map((p) => monthOf(p.date))}
+            series={[
+              { name: 'Interest', color: c.chartInterest, values: paid.map((p) => p.interest) },
+              { name: 'Principal', color: c.chartPrincipal, values: paid.map((p) => p.principal) },
+            ]}
+            format={thousands}
+            height={200}
+            detail={(i) => `${longDate(paid[i].date)}: paid ${money(paid[i].total, true)}, interest ${money(paid[i].interest, true)}, principal ${money(paid[i].principal, true)}`}
+            accessibilityLabel={`Payments from ${monthOf(paid[0].date)} to ${monthOf(paid[paid.length - 1].date)}, split into interest and principal.`}
+          />
+          <ChartKey
+            items={[
+              { name: 'Interest', color: c.chartInterest },
+              { name: 'Principal', color: c.chartPrincipal },
+            ]}
+          />
+        </Card>
+      )}
+    </>
+  )
+}
+
+function EquityPanel({ hid, property, equity }: { hid: number; property: Property; equity: EquitySummary }) {
   const c = useColors()
   const tones = useFinanceTones()
   const shares = equityShares(equity)
@@ -85,6 +152,8 @@ function EquityPanel({ equity }: { equity: EquitySummary }) {
           />
         </Card>
       )}
+
+      <MortgageCharts hid={hid} property={property} equity={equity} />
 
       {hasIncome && timeline.length >= 2 && (
         <Card>
@@ -267,7 +336,7 @@ export function PropertyView({ hid, id }: { hid: number; id: number }) {
   ) : equity.isError ? (
     <ErrorState error={equity.error} onRetry={() => equity.refetch()} />
   ) : (
-    <EquityPanel equity={equity.data} />
+    <EquityPanel hid={hid} property={p} equity={equity.data} />
   )
 
   const records = [<PaymentsSection key="p" hid={hid} property={p} />, <RatesSection key="r" hid={hid} property={p} />, <ValuationsSection key="v" hid={hid} property={p} />, <IncomeSection key="i" hid={hid} property={p} />]

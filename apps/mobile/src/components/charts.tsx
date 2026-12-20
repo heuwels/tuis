@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { View, type LayoutChangeEvent } from 'react-native'
+import { Pressable, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native'
 import Svg, { Circle, G, Line, Path, Polyline, Rect, Text as SvgText } from 'react-native-svg'
-import { Text } from '@/components/ui'
+import { Muted, Text } from '@/components/ui'
 import { timelineBars } from '@/lib/projects'
 import { fonts, useColors, type Colors } from '@/lib/theme'
 
@@ -83,10 +83,49 @@ export interface LineSeries {
   values: (number | null)[]
 }
 
-/** A line chart. Each series has one value for each label. A null value makes a gap. */
-export function LineChart({ labels, series, height = 180, accessibilityLabel, minZero = false }: { labels: string[]; series: LineSeries[]; height?: number; accessibilityLabel: string; minZero?: boolean }) {
+/**
+ * Where a tap is, from the left edge of the chart. On the web, locationX is
+ * relative to the SVG part under the pointer, so measure from the chart box.
+ */
+function localX(e: GestureResponderEvent): number {
+  const n = e.nativeEvent as { locationX?: number; clientX?: number }
+  const box = (e.currentTarget as unknown as { getBoundingClientRect?: () => { left: number } }).getBoundingClientRect?.()
+  if (box && typeof n.clientX === 'number') return n.clientX - box.left
+  return n.locationX ?? 0
+}
+
+/** A tap target for each point, and the caption under the chart for the chosen point. */
+function useSelection(count: number) {
+  const [chosen, setChosen] = useState<number | null>(null)
+  const index = chosen !== null && chosen < count ? chosen : count - 1
+  return [index, setChosen] as const
+}
+
+/**
+ * A line chart. Each series has one value for each label. A null value makes a gap.
+ * With detail, a tap on the chart chooses a point, and the caption under the chart
+ * describes it. The last point is chosen at first.
+ */
+export function LineChart({
+  labels,
+  series,
+  height = 180,
+  accessibilityLabel,
+  minZero = false,
+  format = shortNumber,
+  detail,
+}: {
+  labels: string[]
+  series: LineSeries[]
+  height?: number
+  accessibilityLabel: string
+  minZero?: boolean
+  format?: (value: number) => string
+  detail?: (index: number) => string
+}) {
   const c = useColors()
   const [width, onLayout] = useWidth()
+  const [chosen, choose] = useSelection(labels.length)
   const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null))
   const rawMin = all.length ? Math.min(...all) : 0
   const rawMax = all.length ? Math.max(...all) : 1
@@ -97,17 +136,19 @@ export function LineChart({ labels, series, height = 180, accessibilityLabel, mi
   const x = (i: number) => AXIS + (labels.length <= 1 ? plotW / 2 : (i / (labels.length - 1)) * plotW)
   const y = (v: number) => 8 + plotH - ((v - min) / (max - min)) * plotH
   const step = labelStep(labels.length, plotW)
-  return (
+  const slot = labels.length > 1 ? plotW / (labels.length - 1) : plotW
+  const chart = (
     <View onLayout={onLayout} style={{ height }} accessibilityLabel={accessibilityLabel} role="img">
       {width > 0 && (
         <Svg width={width} height={height}>
           <SvgText x={AXIS - 6} y={14} fontSize={10} fill={c.muted} textAnchor="end" fontFamily={fonts.regular}>
-            {shortNumber(max)}
+            {format(max)}
           </SvgText>
           <SvgText x={AXIS - 6} y={plotH + 8} fontSize={10} fill={c.muted} textAnchor="end" fontFamily={fonts.regular}>
-            {shortNumber(min)}
+            {format(min)}
           </SvgText>
           <Line x1={AXIS} x2={width} y1={plotH + 8} y2={plotH + 8} stroke={c.line} strokeWidth={1} />
+          {detail && labels.length > 0 && <Line x1={x(chosen)} x2={x(chosen)} y1={8} y2={plotH + 8} stroke={c.line} strokeWidth={1} />}
           {series.map((s, si) => {
             const segments: string[][] = [[]]
             s.values.forEach((v, i) => {
@@ -121,6 +162,7 @@ export function LineChart({ labels, series, height = 180, accessibilityLabel, mi
                   <Polyline key={pi} points={p.join(' ')} fill="none" stroke={stroke} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
                 ))}
                 {s.values.map((v, i) => (v === null ? null : <Circle key={i} cx={x(i)} cy={y(v)} r={labels.length > 30 ? 1.5 : 3} fill={stroke} />))}
+                {detail && s.values[chosen] != null && <Circle cx={x(chosen)} cy={y(s.values[chosen]!)} r={5} fill={stroke} stroke={c.surface} strokeWidth={2} />}
               </G>
             )
           })}
@@ -133,6 +175,106 @@ export function LineChart({ labels, series, height = 180, accessibilityLabel, mi
           )}
         </Svg>
       )}
+    </View>
+  )
+  if (!detail || !labels.length) return chart
+  const onPress = (e: GestureResponderEvent) => choose(Math.max(0, Math.min(labels.length - 1, Math.round((localX(e) - AXIS) / slot))))
+  return (
+    <View>
+      <Pressable onPress={onPress} accessible={false}>
+        {chart}
+      </Pressable>
+      <Muted testID="chart-detail">{detail(chosen)}</Muted>
+    </View>
+  )
+}
+
+/** A bar with rounded top corners, so that the data end is round and the base is square. */
+function topRounded(x: number, y: number, w: number, h: number, r: number): string {
+  const k = Math.min(r, w / 2, h)
+  return `M ${x} ${y + h} L ${x} ${y + k} Q ${x} ${y} ${x + k} ${y} L ${x + w - k} ${y} Q ${x + w} ${y} ${x + w} ${y + k} L ${x + w} ${y + h} Z`
+}
+
+/**
+ * Stacked bars: the series stack from the bottom up, with a 2 px gap between
+ * the parts. A tap on a bar chooses it, and the caption under the chart
+ * describes it. The last bar is chosen at first.
+ */
+export function StackedBarChart({
+  labels,
+  series,
+  height = 180,
+  accessibilityLabel,
+  format = shortNumber,
+  detail,
+}: {
+  labels: string[]
+  series: { name: string; color: string; values: number[] }[]
+  height?: number
+  accessibilityLabel: string
+  format?: (value: number) => string
+  detail?: (index: number) => string
+}) {
+  const c = useColors()
+  const [width, onLayout] = useWidth()
+  const [chosen, choose] = useSelection(labels.length)
+  const totals = labels.map((_, i) => series.reduce((sum, s) => sum + Math.max(0, s.values[i] ?? 0), 0))
+  const max = niceMax(Math.max(0, ...totals))
+  const plotW = Math.max(0, width - AXIS)
+  const plotH = height - LABEL_HEIGHT
+  const slot = labels.length ? plotW / labels.length : 0
+  const barW = Math.max(3, Math.min(28, slot * 0.6))
+  const step = labelStep(labels.length, plotW)
+  const scale = (v: number) => (v / max) * (plotH - 6)
+  const chart = (
+    <View onLayout={onLayout} style={{ height }} accessibilityLabel={accessibilityLabel} role="img">
+      {width > 0 && (
+        <Svg width={width} height={height}>
+          <SvgText x={AXIS - 6} y={10} fontSize={10} fill={c.muted} textAnchor="end" fontFamily={fonts.regular}>
+            {format(max)}
+          </SvgText>
+          <SvgText x={AXIS - 6} y={plotH} fontSize={10} fill={c.muted} textAnchor="end" fontFamily={fonts.regular}>
+            0
+          </SvgText>
+          <Line x1={AXIS} x2={width} y1={plotH} y2={plotH} stroke={c.line} strokeWidth={1} />
+          {detail && labels.length > 0 && <Rect x={AXIS + chosen * slot} y={0} width={slot} height={plotH} rx={4} fill={c.line} opacity={0.9} />}
+          {labels.map((_, i) => {
+            const x = AXIS + i * slot + (slot - barW) / 2
+            let top = plotH
+            const parts = series.map((s) => ({ color: s.color, h: scale(Math.max(0, s.values[i] ?? 0)) })).filter((part) => part.h > 0)
+            return (
+              <G key={i}>
+                {parts.map((part, pi) => {
+                  const last = pi === parts.length - 1
+                  // A 2 px gap above each part but the last one.
+                  const h = Math.max(1, last ? part.h : part.h - 2)
+                  const y = top - part.h
+                  top = y
+                  return last ? <Path key={pi} d={topRounded(x, y, barW, h, 3)} fill={part.color} /> : <Rect key={pi} x={x} y={y + 2} width={barW} height={h} fill={part.color} />
+                })}
+              </G>
+            )
+          })}
+          {labels.map((l, i) =>
+            i % step === 0 ? (
+              // A label at the right edge ends at the edge, so that it is not cut off.
+              <SvgText key={`l${i}`} x={Math.min(AXIS + i * slot + slot / 2, width - 24)} y={height - 4} fontSize={10} fill={c.muted} textAnchor="middle" fontFamily={fonts.regular}>
+                {l}
+              </SvgText>
+            ) : null,
+          )}
+        </Svg>
+      )}
+    </View>
+  )
+  if (!detail || !labels.length) return chart
+  const onPress = (e: GestureResponderEvent) => choose(Math.max(0, Math.min(labels.length - 1, Math.floor((localX(e) - AXIS) / slot))))
+  return (
+    <View>
+      <Pressable onPress={onPress} accessible={false}>
+        {chart}
+      </Pressable>
+      <Muted testID="chart-detail">{detail(chosen)}</Muted>
     </View>
   )
 }

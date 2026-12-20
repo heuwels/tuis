@@ -26,6 +26,21 @@ test('a property shows its equity, chart and records', async ({ page }) => {
   await expect(page.getByText('Mortgage payments')).toBeVisible()
 })
 
+test('a property shows the home value, the loan to value and the payments, and a tap shows the figures', async ({ page }) => {
+  await startDemo(page)
+  await page.goto('/finance')
+  await page.getByRole('button', { name: /14 Wattle Street/ }).click()
+  await expect(page.getByText('Home value', { exact: true })).toBeVisible()
+  await expect(page.getByText('Loan to value', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('Payments', { exact: true })).toBeVisible()
+  const payments = page.getByRole('img', { name: /^Payments from/ })
+  const caption = page.getByTestId('chart-detail').last()
+  await expect(caption).toContainText(/paid \$[\d,]+\.\d\d, interest \$[\d,]+\.\d\d, principal \$[\d,]+\.\d\d/)
+  const before = await caption.textContent()
+  await payments.click({ position: { x: 40, y: 100 } })
+  await expect(caption).not.toHaveText(before!)
+})
+
 test('a new valuation changes the current value', async ({ page }) => {
   await startDemo(page)
   await page.goto('/finance/property/1')

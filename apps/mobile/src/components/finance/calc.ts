@@ -236,3 +236,28 @@ export function windowStart(today: string, months: number): string {
 }
 
 export const EXPENSE_CATEGORIES = ['Insurance', 'Rates', 'Utilities', 'Repairs', 'Garden', 'Cleaning', 'Internet', 'Other']
+
+/** The points of the home value chart: the purchase price first, then each valuation by date. */
+export function valueHistory(property: Pick<Property, 'purchaseDate' | 'purchasePrice'>, valuations: PropertyValuation[]): { date: string; value: number }[] {
+  const points = [...valuations].sort((a, b) => a.date.localeCompare(b.date)).map((v) => ({ date: v.date, value: v.estimatedValue }))
+  if (!points.length || property.purchaseDate < points[0].date) points.unshift({ date: property.purchaseDate, value: property.purchasePrice })
+  return points
+}
+
+/** The loan to value ratio for each month of the timeline. Null where the value is not known. */
+export function lvrHistory(timeline: TimelineEntry[]): { month: string; lvr: number | null }[] {
+  return timeline.map((t) => ({ month: t.month, lvr: t.estimatedValue > 0 ? t.loanBalance / t.estimatedValue : null }))
+}
+
+/** The payments in date order, for the chart of interest and principal. */
+export function paymentHistory(payments: MortgagePayment[]): { date: string; interest: number; principal: number; total: number }[] {
+  return [...payments]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((p) => ({ date: p.date, interest: p.interestAmount, principal: p.principalAmount, total: p.paymentAmount }))
+}
+
+/** "$412k" or "$2.5k": the axis of a money chart. */
+export function thousands(value: number): string {
+  const k = value / 1000
+  return `$${k >= 10 || Number.isInteger(k) ? Math.round(k) : k.toFixed(1)}k`
+}

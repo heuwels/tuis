@@ -17,6 +17,9 @@ const light = {
   accentInk: '#ffffff',
   accentSoft: '#e2ede5',
   late: '#b4532a',
+  // The two parts of a mortgage payment in a chart. Checked for colour blindness on the surface.
+  chartInterest: '#c4572a',
+  chartPrincipal: '#2e8a5a',
   lateSoft: '#f8e6dc',
   today: '#a86a12',
   todaySoft: '#f7ecd6',
@@ -39,6 +42,8 @@ const dark: typeof light = {
   accentInk: '#10201a',
   accentSoft: '#1f3329',
   late: '#ec9a74',
+  chartInterest: '#e2794a',
+  chartPrincipal: '#3fae7a',
   lateSoft: '#3a2219',
   today: '#e8b85c',
   todaySoft: '#352812',

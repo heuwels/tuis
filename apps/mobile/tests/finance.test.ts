@@ -8,16 +8,20 @@ import {
   filterExpenses,
   isIsoDate,
   longDate,
+  lvrHistory,
   money,
   monthLabel,
   monthsBetween,
   parseAmount,
+  paymentHistory,
   paymentTotals,
   percent,
   portfolio,
   signedMoney,
+  thousands,
   totalsByCategory,
   totalsByMonth,
+  valueHistory,
   windowStart,
 } from '@/components/finance/calc'
 import { handle, type DemoDb } from '@/demo/server'
@@ -217,5 +221,39 @@ describe('finance demo routes', () => {
     handle(db, 'DELETE', `${base}/expenses/${id}`, undefined)
     expect(() => handle(db, 'GET', `${base}/expenses/${id}`, undefined)).toThrow(/Expense not found/)
     expect(() => handle(db, 'DELETE', '/api/households/2/finance/expenses/' + list[0].id, undefined)).toThrow(/Expense not found/)
+  })
+})
+
+describe('mortgage chart data', () => {
+  it('starts the value history with the purchase, then the valuations by date', () => {
+    const points = valueHistory({ purchaseDate: '2025-09-01', purchasePrice: 392500 }, [valuation('2025-12-01', 394000), valuation('2025-11-01', 397000)])
+    expect(points).toEqual([
+      { date: '2025-09-01', value: 392500 },
+      { date: '2025-11-01', value: 397000 },
+      { date: '2025-12-01', value: 394000 },
+    ])
+  })
+
+  it('leaves out the purchase when a valuation is on or before its date', () => {
+    expect(valueHistory({ purchaseDate: '2025-09-01', purchasePrice: 1 }, [valuation('2025-09-01', 2)])).toEqual([{ date: '2025-09-01', value: 2 }])
+  })
+
+  it('gives the loan to value of each month, and null with no value', () => {
+    const t = (month: string, estimatedValue: number, loanBalance: number) => ({ month, estimatedValue, loanBalance, cumulativePrincipal: 0, equity: 0, income: 0, netCashflow: 0 })
+    const lvr = lvrHistory([t('2025-09', 392500, 371853.25), t('2025-10', 0, 371500)])
+    expect(lvr[0].lvr).toBeCloseTo(0.9474, 4)
+    expect(lvr[1].lvr).toBeNull()
+  })
+
+  it('puts the payments in date order with their interest and principal', () => {
+    const rows = paymentHistory([payment('2025-10-29', 2461, 2108.55, 352.45), payment('2025-09-29', 2461, 2176.91, 284.09)])
+    expect(rows.map((r) => r.date)).toEqual(['2025-09-29', '2025-10-29'])
+    expect(rows[0]).toEqual({ date: '2025-09-29', interest: 2176.91, principal: 284.09, total: 2461 })
+  })
+
+  it('writes the axis in thousands', () => {
+    expect(thousands(412000)).toBe('$412k')
+    expect(thousands(2500)).toBe('$2.5k')
+    expect(thousands(4000)).toBe('$4k')
   })
 })
