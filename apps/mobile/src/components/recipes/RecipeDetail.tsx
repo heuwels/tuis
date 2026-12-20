@@ -10,6 +10,7 @@ import { confirm } from '@/components/chores/ChoreSheets'
 import { Button, Chip, ErrorState, Loading, Muted, Row, Text } from '@/components/ui'
 import { useConnection } from '@/lib/connection'
 import { scaledQuantity, sections, steps, totalTime } from '@/lib/recipes'
+import { describeStep } from '@/lib/prepSteps'
 import { radius, space, useColors } from '@/lib/theme'
 import { RecipeFormSheet } from './RecipeForm'
 
@@ -88,6 +89,21 @@ export function RecipeDetail({ id, onDeleted }: { id: number; onDeleted?: () => 
           </View>
         ))}
       </View>
+
+      {(r.reminders?.length ?? 0) > 0 && (
+        <View style={{ gap: space.sm }} testID="recipe-prep-reminders">
+          <Text variant="heading">Prep reminders</Text>
+          {r.reminders!.map((step) => (
+            <Row key={step.id} style={{ alignItems: 'flex-start' }}>
+              <Ionicons name="alarm-outline" size={18} color={c.accent} style={{ marginTop: 2 }} />
+              <View style={{ flex: 1 }}>
+                <Text>{step.text}</Text>
+                <Muted>{describeStep(step)}</Muted>
+              </View>
+            </Row>
+          ))}
+        </View>
+      )}
 
       {list.length > 0 && (
         <View style={{ gap: space.md }}>

@@ -150,6 +150,13 @@ export function seed(): DemoDb {
     ing(4, 'Cream', 200, 'mL'),
   ]
 
+  // Prep steps, so the demo shows meal reminders for the meals this week.
+  const reminders = [
+    { id: 1, recipeId: 1, text: 'Take the mince out of the freezer', daysBefore: 1, time: '18:00' },
+    { id: 2, recipeId: 2, text: 'Take the chicken out of the freezer', daysBefore: 1, time: '18:00' },
+    { id: 3, recipeId: 4, text: 'Make the pastry and chill it', daysBefore: 1, time: '19:30' },
+  ]
+
   const meals = [
     { id: 1, date: d(0), slot: 'main', recipeId: 1, servingsMultiplier: 1, customMeal: null, notes: null, createdAt: stamp },
     { id: 2, date: d(0), slot: 'side', recipeId: 3, servingsMultiplier: 1, customMeal: null, notes: null, createdAt: stamp },
@@ -158,7 +165,7 @@ export function seed(): DemoDb {
     { id: 5, date: d(3), slot: 'dessert', recipeId: 4, servingsMultiplier: 1, customMeal: null, notes: null, createdAt: stamp },
   ]
 
-  const core: DemoDb = { users, households, members, tasks, completions, lists, items, history, meals, recipes, ingredients, areas: {} }
+  const core: DemoDb = { users, households, members, tasks, completions, lists, items, history, meals, recipes, ingredients, reminders, areas: {} }
   for (const area of AREA_MODULES) core.areas[area.key] = area.seed(core)
   return core
 }

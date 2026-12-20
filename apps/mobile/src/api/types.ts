@@ -521,6 +521,24 @@ export interface RecipeIngredient {
 }
 export interface RecipeWithIngredients extends Recipe {
   ingredients: RecipeIngredient[];
+  /** The prep steps. A server older than December 2026 sends none. */
+  reminders?: RecipeReminder[];
+}
+/**
+ * A prep step of a recipe ("Take the beef out of the freezer"). When the
+ * recipe is on the meal plan, the app reminds the household daysBefore days
+ * before the meal, at time (HH:MM, the time of the device).
+ */
+export interface RecipeReminder {
+  id: number;
+  text: string;
+  daysBefore: number; // 0 to 14
+  time: string; // HH:MM, 24-hour
+}
+export interface RecipeReminderInput {
+  text: string;
+  daysBefore: number;
+  time: string;
 }
 export interface RecipeIngredientInput {
   name: string;
@@ -539,6 +557,8 @@ export interface RecipeWriteRequest {
   category?: RecipeCategory;
   imageUrl?: string | null; // upload key or http(s) URL
   ingredients?: RecipeIngredientInput[];
+  /** Omitted -> the saved steps stay. Present -> they replace the saved steps. Max 10. */
+  reminders?: RecipeReminderInput[];
 }
 export interface ImportRecipeRequest { url: string }
 export interface ScrapedIngredient {
@@ -628,3 +648,46 @@ export type IngredientUnit = (typeof INGREDIENT_UNITS)[number];
 export const MEAL_PLAN_SCALE_OPTIONS = [0.5, 1, 1.5, 2] as const;
 /** RecipeDetail view-only scaling (not saved). */
 export const RECIPE_DETAIL_SCALE_OPTIONS = [0.25, 0.5, 1, 1.25, 1.5, 2] as const;
+
+// ════════════════════════════════════════════════════════════════════════════
+// reminders  (household)
+// ════════════════════════════════════════════════════════════════════════════
+/**
+ * GET /api/households/:id/reminders?from=YYYY-MM-DD&days=14   any token
+ *   The facts that the app turns into notifications on the device. Each area
+ *   that the token cannot read is null. from = the date on the device; days 1..60.
+ *   mealPrep: the steps whose time is in [from, to], sorted by `at`.
+ *   chores: every chore of the household with nextDue <= to (the late ones too).
+ *   houseDates: rego, insurance and warranty dates in [from, to + 90 days].
+ *   200 Upcoming | 400 bad from/days | 404 on a server older than December 2026
+ */
+export interface MealPrepReminder {
+  id: string;
+  mealDate: string;
+  slot: string;
+  recipeId: number;
+  recipeName: string;
+  text: string;
+  at: string; // YYYY-MM-DDTHH:MM, local time
+}
+export interface ChoreDue {
+  id: number;
+  name: string;
+  area: string;
+  nextDue: string;
+  assignedTo: number | null;
+}
+export type HouseDateKind = "rego" | "insurance" | "vehicle-warranty" | "appliance-warranty";
+export interface HouseDate {
+  id: string;
+  kind: HouseDateKind;
+  title: string;
+  date: string;
+}
+export interface Upcoming {
+  from: string;
+  to: string;
+  mealPrep: MealPrepReminder[] | null;
+  chores: ChoreDue[] | null;
+  houseDates: HouseDate[] | null;
+}

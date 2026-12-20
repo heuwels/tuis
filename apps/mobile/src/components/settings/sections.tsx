@@ -2,13 +2,15 @@ import type { ComponentType } from 'react'
 import type { IconName } from '@/components/ui'
 import { AboutSection } from './AboutSection'
 import { AppearanceSection } from './AppearanceSection'
+import { CalendarFeedSection } from './CalendarFeedSection'
 import { CalendarSection } from './CalendarSection'
 import { HouseholdsSection } from './HouseholdsSection'
 import { PairSection } from './PairSection'
 import { PeopleSection } from './PeopleSection'
+import { RemindersSection } from './RemindersSection'
 import { TokensSection } from './TokensSection'
 
-export type SectionKey = 'people' | 'households' | 'pair' | 'tokens' | 'calendar' | 'appearance' | 'about'
+export type SectionKey = 'people' | 'households' | 'pair' | 'tokens' | 'calendar' | 'feed' | 'reminders' | 'appearance' | 'about'
 
 export interface SettingsSection {
   key: SectionKey
@@ -26,6 +28,8 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { key: 'pair', label: 'Pair a device', icon: 'qr-code-outline', group: 'access', browserOnly: true, Component: PairSection },
   { key: 'tokens', label: 'Access tokens', icon: 'key-outline', group: 'access', browserOnly: true, Component: TokensSection },
   { key: 'calendar', label: 'Google Calendar', icon: 'calendar-outline', group: 'access', browserOnly: true, Component: CalendarSection },
+  { key: 'feed', label: 'Calendar feed', icon: 'calendar-number-outline', group: 'access', Component: CalendarFeedSection },
+  { key: 'reminders', label: 'Reminders', icon: 'notifications-outline', group: 'app', Component: RemindersSection },
   { key: 'appearance', label: 'Appearance', icon: 'contrast-outline', group: 'app', Component: AppearanceSection },
   { key: 'about', label: 'Server and app', icon: 'information-circle-outline', group: 'app', Component: AboutSection },
 ]

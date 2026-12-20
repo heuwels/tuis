@@ -47,6 +47,14 @@
       "expo-secure-store",
       "expo-image",
       [
+        "expo-notifications",
+        {
+          "color": "#2f5d46",
+          "icon": "./assets/android-icon-monochrome.png"
+        }
+      ],
+      "expo-background-task",
+      [
         "expo-image-picker",
         {
           "photosPermission": "Tuis uses your photo library to add a photo to a recipe.",

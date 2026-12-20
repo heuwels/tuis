@@ -28,6 +28,7 @@ import type {
   UpdateShoppingListRequest,
   UpdateTaskRequest,
   UpsertMealRequest,
+  Upcoming,
   User,
 } from './types'
 
@@ -57,6 +58,9 @@ export function endpoints(t: Transport) {
       remove: (householdId: number, id: number) => t<SuccessBody>('DELETE', `${h(householdId)}/tasks/${id}`),
       complete: (householdId: number, id: number, body: CompleteTaskRequest) => t<CompleteTaskResponse>('POST', `${h(householdId)}/tasks/${id}/complete`, body),
       snooze: (householdId: number, id: number, duration: SnoozeDuration) => t<SnoozeTaskResponse>('POST', `${h(householdId)}/tasks/${id}/snooze`, { duration }),
+    },
+    reminders: {
+      upcoming: (householdId: number, from: string, days: number) => t<Upcoming>('GET', `${h(householdId)}/reminders${q({ from, days })}`),
     },
     stats: {
       summary: (householdId: number) => t<StatsResponse>('GET', `${h(householdId)}/stats`),

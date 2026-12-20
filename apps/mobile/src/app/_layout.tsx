@@ -12,6 +12,8 @@ import { AppState, Platform } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { ApiError } from '@/api/http'
 import { ConnectionProvider } from '@/lib/connection'
+// Defines the background task of the reminders. It must load at the start.
+import '@/lib/reminders/background'
 import { storageReady } from '@/lib/storage'
 import { applyStoredThemePreference, fonts, useColorMode, useColors } from '@/lib/theme'
 

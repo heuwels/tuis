@@ -17,7 +17,7 @@ const EXPIRY_CHOICES = [
   { label: '1 year', days: 365 },
 ] as const
 
-function copyText(text: string): Promise<boolean> {
+export function copyText(text: string): Promise<boolean> {
   if (Platform.OS === 'web') {
     return navigator.clipboard
       .writeText(text)

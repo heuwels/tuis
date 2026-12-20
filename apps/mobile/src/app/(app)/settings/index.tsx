@@ -8,6 +8,8 @@ import { PersonBadge, useBrowserAccess } from '@/components/settings/shared'
 import { Card, Muted, Row, Screen, Text } from '@/components/ui'
 import { useConnection } from '@/lib/connection'
 import { useIdentity } from '@/lib/identity'
+import { remindersSupported } from '@/lib/reminders/device'
+import { useReminderPrefs } from '@/lib/reminders/prefs'
 import { radius, space, useColors, useLayoutClass, useThemePreference } from '@/lib/theme'
 
 function useSummaries(): Record<SectionKey, string> {
@@ -15,6 +17,8 @@ function useSummaries(): Record<SectionKey, string> {
   const { connection } = useConnection()
   const access = useBrowserAccess()
   const theme = useThemePreference()
+  const prefs = useReminderPrefs()
+  const reminderSummary = !remindersSupported ? 'In the app for phones' : prefs.enabled ? 'On' : 'Off'
   const browser = access.allowed ? '' : 'Needs a browser on the server'
   let host = 'Demo'
   if (connection?.mode === 'server') {
@@ -30,6 +34,8 @@ function useSummaries(): Record<SectionKey, string> {
     pair: browser || 'Show a code for the app',
     tokens: browser || 'For the CLI and paired devices',
     calendar: browser || 'Put chores in a calendar',
+    feed: 'Meals, chores and dates in any calendar',
+    reminders: reminderSummary,
     appearance: THEME_LABELS[theme],
     about: host,
   }

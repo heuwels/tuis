@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Platform } from 'react-native'
 import { httpTransport, fetchServerInfo, type Transport } from '@/api/http'
 import { demoTransport } from '@/demo/server'
+import { resetReminders } from './reminders/sync'
 import { getItem, getSecret, setItem, setSecret } from './storage'
 
 export type Connection =
@@ -84,6 +85,8 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
   const connect = useCallback(
     async (next: Connection) => {
       queryClient.clear()
+      // The reminders were for the old server.
+      await resetReminders().catch(() => {})
       setItem(KEY_USER, null)
       setItem(KEY_HOUSEHOLD, null)
       setItem(KEY_MODE, next.mode)
@@ -101,6 +104,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
 
   const disconnect = useCallback(async () => {
     queryClient.clear()
+    await resetReminders().catch(() => {})
     for (const key of [KEY_MODE, KEY_SERVER, KEY_USER, KEY_HOUSEHOLD]) setItem(key, null)
     await setSecret(KEY_TOKEN, null)
     setConnection(null)
@@ -116,4 +120,4 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
   return <ConnectionContext.Provider value={value}>{children}</ConnectionContext.Provider>
 }
 
-export const storageKeys = { user: KEY_USER, household: KEY_HOUSEHOLD }
+export const storageKeys = { user: KEY_USER, household: KEY_HOUSEHOLD, mode: KEY_MODE, server: KEY_SERVER, token: KEY_TOKEN }

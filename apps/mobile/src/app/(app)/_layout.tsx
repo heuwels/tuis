@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native'
 import { AREAS } from '@/lib/areas'
 import { IdentityGate } from '@/components/IdentityGate'
 import { NavBar } from '@/components/NavBar'
+import { ReminderSync } from '@/components/ReminderSync'
 import { Avatar, Chip, Loading } from '@/components/ui'
 import { useConnection } from '@/lib/connection'
 import { IdentityProvider, useIdentity } from '@/lib/identity'
@@ -56,6 +57,7 @@ export default function AppLayout() {
   return (
     <IdentityProvider>
       <IdentityGate>
+        <ReminderSync />
         <AppTabs />
       </IdentityGate>
     </IdentityProvider>

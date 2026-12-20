@@ -35,6 +35,18 @@ If the device has no camera, type the server address. If the server has a passwo
 
 The server also serves the web app at its own address. There, the web app uses the browser session and needs no pairing. If the server has a password, the app asks for it.
 
+## Reminders
+
+The app schedules the reminders on the device with `expo-notifications`. Nothing goes through a push service.
+
+- `src/lib/reminders/plan.ts` turns the facts from `GET /api/households/:id/reminders` into notifications. It is pure, so the tests call it with a fixed time.
+- `src/lib/reminders/sync.ts` gets the facts, makes the plan and schedules it. It schedules again only when the plan changes.
+- `src/components/ReminderSync.tsx` runs the sync when the app opens, when it comes to the front, and after each saved change.
+- `src/lib/reminders/background.native.ts` asks iOS and Android to run the sync in the background.
+- The web app has no reminders. A browser cannot show a notification at a set time.
+
+The reminders need a development build or a store build. Expo Go does not run the background task.
+
 **Try the demo** starts the app with sample data and no server. The demo keeps changes only until the app closes. App Review uses the demo.
 
 ## Layout

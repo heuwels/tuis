@@ -12,6 +12,8 @@ export default function SettingsLayout() {
       <Stack.Screen name="pair" options={{ title: '' }} />
       <Stack.Screen name="tokens" options={{ title: '' }} />
       <Stack.Screen name="calendar" options={{ title: '' }} />
+      <Stack.Screen name="feed" options={{ title: '' }} />
+      <Stack.Screen name="reminders" options={{ title: '' }} />
       <Stack.Screen name="appearance" options={{ title: '' }} />
       <Stack.Screen name="about" options={{ title: '' }} />
     </AreaStack>

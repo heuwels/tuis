@@ -10,6 +10,7 @@ import type {
   MealPlanRow,
   Recipe,
   RecipeIngredient,
+  RecipeReminder,
   RecipeWriteRequest,
   RecentCompletion,
   ShoppingItem,
@@ -20,6 +21,7 @@ import type {
 } from '@/api/types'
 import { addDays, todayIso } from '@/lib/dates'
 import { calculateNextDue } from '@/lib/nextDue'
+import { upcomingFrom, type UpcomingSource } from '@/lib/upcoming'
 import { AREA_MODULES, NO_ROUTE } from './areas'
 import { seed } from './seed'
 
@@ -35,6 +37,7 @@ export interface DemoDb {
   meals: MealPlanRow[]
   recipes: Recipe[]
   ingredients: RecipeIngredient[]
+  reminders: (RecipeReminder & { recipeId: number })[]
   /** The data of each area module in src/demo/areas.ts, by key. */
   areas: Record<string, unknown>
 }
@@ -107,6 +110,28 @@ function recent(db: DemoDb, hid: number, today: string): RecentCompletion[] {
       completedBy: c.completedBy,
       completedByName: db.users.find((u) => u.id === c.completedBy)?.name ?? null,
     }))
+}
+
+/** The same checks as parseReminders() on the server. Throws 400 for a bad step. */
+function checkReminders(input: unknown): RecipeWriteRequest['reminders'] {
+  if (input === undefined) return undefined
+  if (!Array.isArray(input)) throw new ApiError(400, 'reminders must be a list')
+  const out = input
+    .filter((r) => typeof r?.text === 'string' && r.text.trim())
+    .map((r) => ({ text: String(r.text).trim(), daysBefore: r.daysBefore ?? 1, time: r.time ?? '18:00' }))
+  for (const r of out) {
+    if (r.text.length > 200) throw new ApiError(400, 'A reminder can have 200 characters at most')
+    if (!Number.isInteger(r.daysBefore) || r.daysBefore < 0 || r.daysBefore > 14) throw new ApiError(400, 'daysBefore must be a whole number from 0 to 14')
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time)) throw new ApiError(400, 'time must be HH:MM (24-hour)')
+  }
+  if (out.length > 10) throw new ApiError(400, 'A recipe can have 10 reminders at most')
+  return out
+}
+
+function writeReminders(db: DemoDb, recipeId: number, reminders: RecipeWriteRequest['reminders']) {
+  if (!reminders) return
+  db.reminders = db.reminders.filter((r) => r.recipeId !== recipeId)
+  for (const r of reminders) db.reminders.push({ id: id(), recipeId, ...r })
 }
 
 function writeRecipe(db: DemoDb, recipeId: number, body: RecipeWriteRequest) {
@@ -231,6 +256,15 @@ export function handle(db: DemoDb, method: Method, url: string, body: any): unkn
       task.nextDue = addDays(today, days)
       return { success: true, nextDue: task.nextDue }
     }
+    case 'GET households/:id/reminders': {
+      const from = params.get('from') ?? today
+      const days = Number(params.get('days') ?? 14)
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) throw new ApiError(400, 'from must be a date (YYYY-MM-DD)')
+      if (!Number.isInteger(days) || days < 1 || days > 60) throw new ApiError(400, 'days must be from 1 to 60')
+      const vehicles = (db.areas.vehicles as { vehicles: UpcomingSource['vehicles'] } | undefined)?.vehicles ?? []
+      const appliances = (db.areas.house as { appliances: UpcomingSource['appliances'] } | undefined)?.appliances ?? []
+      return upcomingFrom({ meals: db.meals, recipes: db.recipes, reminders: db.reminders, tasks: db.tasks, vehicles, appliances }, n(1), from, days)
+    }
     case 'GET households/:id/stats':
       return stats(db, n(1), today)
     case 'GET households/:id/stats/recent-completions':
@@ -333,6 +367,7 @@ export function handle(db: DemoDb, method: Method, url: string, body: any): unkn
     }
     case 'POST recipes': {
       if (!body?.name) throw new ApiError(400, 'Name is required')
+      const reminders = checkReminders(body.reminders)
       const recipe: Recipe = {
         id: id(),
         name: body.name,
@@ -348,14 +383,20 @@ export function handle(db: DemoDb, method: Method, url: string, body: any): unkn
       }
       db.recipes.push(recipe)
       writeRecipe(db, recipe.id, body)
+      writeReminders(db, recipe.id, reminders)
       return created(recipe.id)
     }
     case 'GET recipes/:id': {
       const recipe = db.recipes.find((r) => r.id === n(1)) ?? notFound('Recipe')
-      return { ...recipe, ingredients: db.ingredients.filter((i) => i.recipeId === recipe.id).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)) }
+      return {
+        ...recipe,
+        ingredients: db.ingredients.filter((i) => i.recipeId === recipe.id).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)),
+        reminders: db.reminders.filter((r) => r.recipeId === recipe.id).map(({ id: rid, text, daysBefore, time }) => ({ id: rid, text, daysBefore, time })),
+      }
     }
     case 'PUT recipes/:id': {
       const recipe = db.recipes.find((r) => r.id === n(1)) ?? notFound('Recipe')
+      const reminders = checkReminders(body?.reminders)
       Object.assign(recipe, {
         name: body?.name ?? recipe.name,
         description: body?.description || null,
@@ -368,12 +409,14 @@ export function handle(db: DemoDb, method: Method, url: string, body: any): unkn
         updatedAt: now(),
       })
       writeRecipe(db, recipe.id, body ?? {})
+      writeReminders(db, recipe.id, reminders)
       return ok
     }
     case 'DELETE recipes/:id':
       if (!db.recipes.some((r) => r.id === n(1))) notFound('Recipe')
       db.recipes = db.recipes.filter((r) => r.id !== n(1))
       db.ingredients = db.ingredients.filter((i) => i.recipeId !== n(1))
+      db.reminders = db.reminders.filter((r) => r.recipeId !== n(1))
       for (const m of db.meals) if (m.recipeId === n(1)) m.recipeId = null
       return ok
     case 'POST recipes/import':

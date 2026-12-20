@@ -9,6 +9,7 @@ import { INGREDIENT_UNITS } from '@/api/types'
 import { storedImageSource, uploadFile, type PickedFile } from '@/api/uploads'
 import { Button, Chip, Field, IconButton, Muted, Row, Sheet, Text } from '@/components/ui'
 import { useConnection } from '@/lib/connection'
+import { blankStep, dayLabel, PREP_DAY_CHOICES, stepsToSend, type StepDraft } from '@/lib/prepSteps'
 import { radius, space, useColors } from '@/lib/theme'
 
 type Line = { name: string; amount: string; unit: string | null; quantity: string | null; section: string }
@@ -23,9 +24,10 @@ interface Draft {
   category: RecipeCategory
   imageUrl: string
   ingredients: Line[]
+  steps: StepDraft[]
 }
 
-const blank: Draft = { name: '', description: '', instructions: '', prepTime: '', cookTime: '', servings: '', category: 'main', imageUrl: '', ingredients: [] }
+const blank: Draft = { name: '', description: '', instructions: '', prepTime: '', cookTime: '', servings: '', category: 'main', imageUrl: '', ingredients: [], steps: [] }
 const line = (): Line => ({ name: '', amount: '', unit: null, quantity: null, section: '' })
 
 function fromRecipe(r: RecipeWithIngredients): Draft {
@@ -39,6 +41,7 @@ function fromRecipe(r: RecipeWithIngredients): Draft {
     category: (r.category as RecipeCategory) ?? 'main',
     imageUrl: r.imageUrl ?? '',
     ingredients: r.ingredients.map((i) => ({ name: i.name, amount: i.amount == null ? '' : String(i.amount), unit: i.unit, quantity: i.amount == null ? i.quantity : null, section: i.section ?? '' })),
+    steps: (r.reminders ?? []).map((s) => ({ text: s.text, daysBefore: s.daysBefore, time: s.time })),
   }
 }
 
@@ -109,6 +112,39 @@ function PhotoPicker({ value, onChange }: { value: string; onChange: (value: str
   )
 }
 
+/** The prep steps: each one becomes a reminder when the recipe is on the meal plan. */
+function PrepSteps({ steps, onChange }: { steps: StepDraft[]; onChange: (steps: StepDraft[]) => void }) {
+  const c = useColors()
+  const setStep = (i: number, change: Partial<StepDraft>) => onChange(steps.map((s, j) => (j === i ? { ...s, ...change } : s)))
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text variant="label" color={c.textSoft}>
+        Prep reminders
+      </Text>
+      <Muted>When this recipe is on the meal plan, the Tuis app reminds you of each step. For example: take the beef out of the freezer, the day before at 18:00.</Muted>
+      {steps.map((s, i) => (
+        <View key={i} style={{ gap: space.xs, paddingBottom: space.sm, borderBottomWidth: 1, borderBottomColor: c.line }}>
+          <Row>
+            <View style={{ flex: 1 }}>
+              <Field placeholder="Take the beef out of the freezer" value={s.text} onChangeText={(v) => setStep(i, { text: v })} accessibilityLabel={`Prep step ${i + 1}`} maxLength={200} testID={`prep-step-${i}`} />
+            </View>
+            <View style={{ width: 84 }}>
+              <Field placeholder="18:00" value={s.time} onChangeText={(v) => setStep(i, { time: v })} keyboardType="numbers-and-punctuation" accessibilityLabel={`Time of prep step ${i + 1}`} maxLength={5} testID={`prep-time-${i}`} />
+            </View>
+            <IconButton icon="close" label={`Remove prep step ${i + 1}`} onPress={() => onChange(steps.filter((_, j) => j !== i))} />
+          </Row>
+          <Row gap={space.xs} style={{ flexWrap: 'wrap' }}>
+            {PREP_DAY_CHOICES.map((d) => (
+              <Chip key={d} label={dayLabel(d)} selected={s.daysBefore === d} onPress={() => setStep(i, { daysBefore: d })} />
+            ))}
+          </Row>
+        </View>
+      ))}
+      {steps.length < 10 && <Button label="Add a prep step" kind="ghost" icon="alarm-outline" onPress={() => onChange([...steps, blankStep()])} testID="add-prep-step" />}
+    </View>
+  )
+}
+
 const num = (v: string) => (v.trim() && Number.isFinite(Number(v)) ? Number(v) : null)
 
 export function RecipeFormSheet({ open, recipe, onClose, onSaved }: { open: boolean; recipe?: RecipeWithIngredients; onClose: () => void; onSaved?: (id: number) => void }) {
@@ -127,6 +163,15 @@ export function RecipeFormSheet({ open, recipe, onClose, onSaved }: { open: bool
       setError('Type a name for the recipe.')
       return
     }
+    const prep = stepsToSend(draft.steps)
+    if ('error' in prep) {
+      setError(prep.error)
+      return
+    }
+    // A recipe from a server older than the prep steps has no steps to keep
+    // or replace. Send steps only when the server sent them, or when the
+    // person added some.
+    const sendSteps = !recipe || recipe.reminders !== undefined || prep.reminders.length > 0
     const ingredients: RecipeIngredientInput[] = draft.ingredients
       .filter((l) => l.name.trim())
       .map((l) => ({ name: l.name.trim(), amount: num(l.amount), unit: (num(l.amount) !== null ? l.unit : null) as RecipeIngredientInput['unit'], quantity: l.quantity, section: l.section.trim() || null }))
@@ -143,6 +188,7 @@ export function RecipeFormSheet({ open, recipe, onClose, onSaved }: { open: bool
           category: draft.category,
           imageUrl: draft.imageUrl.trim() || null,
           ingredients,
+          ...(sendSteps ? { reminders: prep.reminders } : {}),
         },
       },
       {
@@ -212,6 +258,7 @@ export function RecipeFormSheet({ open, recipe, onClose, onSaved }: { open: bool
         ))}
         <Button label="Add an ingredient" kind="ghost" icon="add" onPress={() => set('ingredients', [...draft.ingredients, line()])} />
       </View>
+      <PrepSteps steps={draft.steps} onChange={(steps) => set('steps', steps)} />
       <Field label="Method (one step on each line)" value={draft.instructions} onChangeText={(v) => set('instructions', v)} multiline style={{ minHeight: 160 }} />
       <PhotoPicker value={draft.imageUrl} onChange={(v) => set('imageUrl', v)} />
       {error && <Muted style={{ color: c.error }}>{error}</Muted>}
