@@ -334,7 +334,14 @@ export function renderSite(features: Feature[], o: RenderOptions = {}): { svg: s
       `<image href="${esc(b.href)}" x="${n(b.x)}" y="${n(b.y)}" width="${n(b.widthPx * b.mmPerPx)}" height="${n(b.heightPx * b.mmPerPx)}" opacity="${b.opacity}" transform="rotate(${n(b.rotation)} ${n(b.x)} ${n(b.y)})" preserveAspectRatio="none"/>`
     );
   }
-  for (const f of sortByOrder(features)) {
+  // Leave out a feature that is wholly outside the frame, for example far
+  // from the focus. resvg fails on a group with opacity that draws nothing.
+  const margin = 30 * u;
+  const inView = (f: Feature) => {
+    const box = bounds([f.geometry]);
+    return !box || (box.maxX >= vx - margin && box.minX <= vx + vw + margin && box.maxY >= vy - margin && box.minY <= vy + vh + margin);
+  };
+  for (const f of sortByOrder(features).filter(inView)) {
     if (removed.has(f.key)) {
       parts.push(`<g opacity="0.85">${drawFeature(f, hosts, u, { ...o, labels: false }, { fill: REMOVED, stroke: REMOVED, dash: `${4 * u} ${3 * u}`, opacity: 0.06 })}</g>`);
       continue;
@@ -343,7 +350,7 @@ export function renderSite(features: Feature[], o: RenderOptions = {}): { svg: s
     else if (o.outline) parts.push(drawFeature(f, hosts, u, o, { fill: "none", stroke: OUTLINE, width: Math.max(1.5 * u, Math.min(styleOf(f, u).width, 2.5 * u)) }));
     else parts.push(`<g${proposal ? ` opacity="${0.75}"` : ""}>${drawFeature(f, hosts, u, o)}</g>`);
   }
-  for (const f of sortByOrder(proposal?.add ?? [])) {
+  for (const f of sortByOrder(proposal?.add ?? []).filter(inView)) {
     parts.push(drawFeature(f, hosts, u, o, { stroke: PROPOSAL, width: Math.max(2 * u, styleOf(f, u).width), dash: `${6 * u} ${3 * u}`, ...(f.geometry.type === "polygon" ? { opacity: 0.6 } : {}) }));
   }
 

@@ -134,6 +134,14 @@ describe("site drawing", () => {
     expect(viewBox(renderSite(features, { backdrop: photo }).svg)[2]).toBe(all[2]);
   });
 
+  it("makes a PNG with focus and a proposal, when other features are far outside the frame", async () => {
+    const far = parseFeature({ key: "gum", kind: "tree", geometry: { at: [14000, 39000], radius: 1500 } }, "f");
+    const { svg } = renderSite([...features, far], { focus: "shed", proposal: { add: [], remove: [] } });
+    expect(svg).not.toContain('cx="14000"');
+    const png = await svgToPng(svg, 600);
+    expect(imageSize(png)).toMatchObject({ width: 600, type: "png" });
+  });
+
   it("makes a PNG from the SVG", async () => {
     const png = await svgToPng(renderSite(features, { name: "Home" }).svg, 600);
     expect(imageSize(png)).toMatchObject({ width: 600, type: "png" });
