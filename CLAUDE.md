@@ -105,4 +105,4 @@ bun run lint         # ESLint
 ## Deployment
 - The Dockerfile builds the web app, then runs `bun src/server/index.ts` as user 1001. The data volume is `/app/data`.
 - `.github/workflows/docker.yml` pushes the image to `ghcr.io/heuwels/tuis` for each push to master, with the tag `latest`.
-- Runs on the home server at chores.home.lukeboyle.com.
+- Runs on the home server at tuis.home.lukeboyle.com.
