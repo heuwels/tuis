@@ -75,7 +75,7 @@ describe("site drawing", () => {
   const features = [
     parseFeature({ key: "block", kind: "boundary", geometry: { points: [[0, 0], [15000, 0], [15000, 40000], [0, 40000]] } }, "f"),
     parseFeature({ key: "house", kind: "building", name: "House", geometry: { points: [[2000, 6000], [13000, 6000], [13000, 20000], [2000, 20000]] } }, "f"),
-    parseFeature({ key: "shed", kind: "building", name: "Shed & tools", geometry: { points: [[1000, 30000], [3400, 30000], [3400, 31800], [1000, 31800]] } }, "f"),
+    parseFeature({ key: "shed", kind: "building", name: "Shed & tools", geometry: { points: [[1000, 26000], [9000, 26000], [9000, 30000], [1000, 30000]] } }, "f"),
   ];
 
   it("draws an SVG with sizes, and escapes names", () => {
@@ -95,6 +95,24 @@ describe("site drawing", () => {
     expect(svg).toContain("#2f7a4f");
     expect(svg).toContain("#b4532a");
     expect(svg).toContain("Patio");
+  });
+
+  it("leaves out labels that do not fit, and the label of a building with rooms", () => {
+    const tiny = parseFeature({ key: "wc", kind: "room", name: "Toilet next to the laundry", parent: "house", geometry: { points: [[2000, 6000], [2900, 6000], [2900, 7500], [2000, 7500]] } }, "f");
+    const { svg } = renderSite([...features, tiny]);
+    expect(svg).not.toContain("Toilet next to the laundry");
+    expect(svg).not.toContain(">House<");
+    expect(svg).toContain("Shed &amp; tools");
+  });
+
+  it("zooms to one feature with focus, and frames the features, not the photo", () => {
+    const viewBox = (svg: string) => svg.match(/viewBox="([^"]+)"/)![1].split(" ").map(Number);
+    const all = viewBox(renderSite(features).svg);
+    const shed = viewBox(renderSite(features, { focus: "shed" }).svg);
+    expect(shed[2]).toBeLessThan(all[2] * 0.75);
+    expect(shed[3]).toBeLessThan(all[3] / 3);
+    const photo = { href: "data:image/png;base64,AAAA", x: -50_000, y: -50_000, mmPerPx: 100, widthPx: 1000, heightPx: 1000, rotation: 0, opacity: 0.5 };
+    expect(viewBox(renderSite(features, { backdrop: photo }).svg)[2]).toBe(all[2]);
   });
 
   it("makes a PNG from the SVG", async () => {

@@ -41,6 +41,10 @@ export interface RenderOptions {
   sizes?: boolean;
   /** Keys to draw in a strong colour, for example the features of a project. */
   highlight?: string[];
+  /** The key of a feature to zoom to, for example "house". */
+  focus?: string | null;
+  /** Set by renderSite: the features that other features name as parent. */
+  parents?: Set<string>;
 }
 
 const SURFACE_FILLS: Record<string, string> = {
@@ -174,10 +178,18 @@ function drawFeature(f: Feature, hosts: Map<string, Geometry>, u: number, o: Ren
   switch (g.type) {
     case "polygon": {
       out.push(`<polygon points="${pts(g.points)}" ${attrs(s)}/>`);
-      if (label && f.kind !== "boundary" && (f.name || sizes)) {
+      // A building with rooms in it: the rooms carry the labels.
+      if (label && f.kind !== "boundary" && !o.parents?.has(f.key) && (f.name || sizes)) {
         const m = metricsOf(g);
-        const lines = [f.name, sizes && f.kind !== "zone" && m.area ? `${m.area} m²` : null].filter((x): x is string => !!x);
-        if (lines.length) out.push(textAt(centroid(g.points), lines, u, override?.stroke ?? "#2b2721"));
+        const full = [f.name, sizes && f.kind !== "zone" && m.area ? `${m.area} m²` : null].filter((x): x is string => !!x);
+        // A label that does not fit in its shape is left out, so that small
+        // rooms on a large site do not cover each other. Zoom in to see them.
+        const box = bounds([g])!;
+        const fs = 11 * u;
+        const fits = (lines: string[]) =>
+          Math.max(...lines.map((l) => l.length)) * fs * 0.58 <= (box.maxX - box.minX) * 0.95 && lines.length * fs * 1.25 <= (box.maxY - box.minY) * 0.95;
+        const lines = [full, full.slice(0, 1)].find((l) => l.length > 0 && fits(l));
+        if (lines) out.push(textAt(centroid(g.points), lines, u, override?.stroke ?? "#2b2721"));
       }
       if (f.kind === "boundary" && sizes) {
         g.points.forEach((p, i) => {
@@ -267,7 +279,14 @@ export function renderSite(features: Feature[], o: RenderOptions = {}): { svg: s
     ].map(([x, y]) => [b.x + x * Math.cos(rad) - y * Math.sin(rad), b.y + x * Math.sin(rad) + y * Math.cos(rad)]);
     backdropGeoms.push({ type: "polygon", points: corners });
   }
-  const box = bounds([...geoms, ...backdropGeoms]) ?? { minX: 0, minY: 0, maxX: 10_000, maxY: 10_000 };
+  // Frame the features: the photo can be much larger than the block. With
+  // focus, frame one feature. With no features, frame the photo.
+  const focused = o.focus ? [...features, ...(proposal?.add ?? [])].find((f) => f.key === o.focus) : undefined;
+  let box = (focused ? bounds([focused.geometry]) : null) ?? bounds(geoms) ?? bounds(backdropGeoms) ?? { minX: 0, minY: 0, maxX: 10_000, maxY: 10_000 };
+  if (focused) {
+    const grow = Math.max(1500, Math.max(box.maxX - box.minX, box.maxY - box.minY) * 0.15);
+    box = { minX: box.minX - grow, minY: box.minY - grow, maxX: box.maxX + grow, maxY: box.maxY + grow };
+  }
   const spanX = Math.max(box.maxX - box.minX, 1000);
   const spanY = Math.max(box.maxY - box.minY, 1000);
   const pad = Math.max(spanX, spanY) * 0.08;
@@ -283,6 +302,7 @@ export function renderSite(features: Feature[], o: RenderOptions = {}): { svg: s
   for (const f of proposal?.add ?? []) hosts.set(f.key, f.geometry);
   const removed = new Set([...(proposal?.remove ?? []), ...(proposal?.add ?? []).filter((f) => all.has(f.key)).map((f) => f.key)]);
   const highlight = new Set(o.highlight ?? []);
+  o = { ...o, parents: new Set([...features, ...(proposal?.add ?? [])].map((f) => f.parent).filter((k): k is string => !!k)) };
 
   const parts: string[] = [];
   parts.push(`<rect x="${n(vx)}" y="${n(vy)}" width="${n(vw)}" height="${n(vh)}" fill="#ffffff"/>`);
@@ -303,7 +323,12 @@ export function renderSite(features: Feature[], o: RenderOptions = {}): { svg: s
     parts.push(drawFeature(f, hosts, u, o, { stroke: PROPOSAL, width: Math.max(2 * u, styleOf(f, u).width), dash: `${6 * u} ${3 * u}`, ...(f.geometry.type === "polygon" ? { opacity: 0.6 } : {}) }));
   }
 
-  // The name, the north arrow and the scale bar.
+  // The name, the north arrow and the scale bar. With focus, the features
+  // around the frame reach into the margins, so clear the margins first.
+  if (focused) {
+    parts.push(`<rect x="${n(vx)}" y="${n(vy)}" width="${n(vw)}" height="${n(header + pad * 0.5)}" fill="#ffffff" fill-opacity="0.85"/>`);
+    parts.push(`<rect x="${n(vx)}" y="${n(vy + vh - 16 * u)}" width="${n(vw)}" height="${n(16 * u)}" fill="#ffffff" fill-opacity="0.85"/>`);
+  }
   if (o.name) parts.push(`<text x="${n(vx + pad * 0.6)}" y="${n(vy + pad * 0.4 + 14 * u)}" font-size="${n(14 * u)}" font-family="${FONT}" fill="#2b2721">${esc(o.name)}</text>`);
   if (o.northDeg !== null && o.northDeg !== undefined) {
     const cx = vx + vw - pad * 0.6 - 8 * u;

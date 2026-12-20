@@ -746,13 +746,15 @@ Set accuracy: 'measured' (from a tape or a plan), 'traced' (from a photo) or 'gu
       siteId: z.number(),
       backdrop: z.boolean().optional().describe("Draw the photo under the drawing"),
       project: z.number().optional().describe("A project ID: draw its changes"),
+      focus: z.string().optional().describe("A feature key to zoom to, e.g. 'house'. Small rooms show their labels only when you zoom in."),
       labels: z.boolean().optional(),
       sizes: z.boolean().optional(),
       width: z.number().optional().describe("Pixels, 200 to 3000. Default 1200."),
     },
-    async ({ householdId, siteId, backdrop, project, labels, sizes, width }) => {
+    async ({ householdId, siteId, backdrop, project, focus, labels, sizes, width }) => {
       const q = new URLSearchParams({ format: "png" });
       if (backdrop) q.set("backdrop", "1");
+      if (focus) q.set("focus", focus);
       if (project) q.set("project", String(project));
       if (labels === false) q.set("labels", "0");
       if (sizes === false) q.set("sizes", "0");
@@ -963,7 +965,8 @@ The drawing:
 - Units are millimetres. The origin is a corner of the block. y goes down.
 - Start with the boundary, then the house, the other buildings, the surfaces, the fences, the trees and the fixtures. Give each feature a short key.
 - Mark what you trace from the photo as accuracy 'traced'.
-- After each change, site_render with backdrop and compare the drawing with the photo. Correct the shapes until they match.
+- After each change, site_render with backdrop and compare the drawing with the photo. Correct the shapes until they match. Use focus to zoom to a building and check its rooms.
+- If I give you a floor plan with room sizes, take the sizes from it. Place the house from the site plan.
 - Ask me for one long length that I measured, for example the back fence. Then site_calibrate with it.
 - Ask me about what the photo cannot show: the services under the ground (water, sewer, stormwater, gas, power), the taps, the meters and the slope.
 

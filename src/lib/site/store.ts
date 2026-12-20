@@ -541,6 +541,7 @@ export interface RenderQuery {
   backdrop?: boolean;
   labels?: boolean;
   sizes?: boolean;
+  focus?: string | null;
 }
 
 export function renderQuery(url: URL): RenderQuery {
@@ -549,7 +550,13 @@ export function renderQuery(url: URL): RenderQuery {
     return v === null ? fallback : v !== "0" && v !== "false";
   };
   const project = url.searchParams.get("project");
-  return { projectId: project ? parseInt(project) : null, backdrop: flag("backdrop", false), labels: flag("labels", true), sizes: flag("sizes", true) };
+  return {
+    projectId: project ? parseInt(project) : null,
+    backdrop: flag("backdrop", false),
+    labels: flag("labels", true),
+    sizes: flag("sizes", true),
+    focus: url.searchParams.get("focus"),
+  };
 }
 
 export function render(householdId: number, siteId: number, q: RenderQuery): Result<{ svg: string; width: number; height: number }> {
@@ -563,6 +570,7 @@ export function render(householdId: number, siteId: number, q: RenderQuery): Res
     // After the changes are in the site, the site shows them.
     if (p && p.siteId === siteId && !project.proposalAppliedAt) proposal = { add: p.add, remove: p.remove };
   }
+  if (q.focus && !isKey(q.focus)) return { error: "focus must be a feature key" };
   const meta = json<BackdropMeta | null>(site.backdrop, null);
   const href = q.backdrop && meta ? backdropHref(meta) : null;
   return {
@@ -573,6 +581,7 @@ export function render(householdId: number, siteId: number, q: RenderQuery): Res
       proposal,
       labels: q.labels,
       sizes: q.sizes,
+      focus: q.focus,
     }),
   };
 }
