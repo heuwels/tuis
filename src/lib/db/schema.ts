@@ -344,6 +344,88 @@ export const pairingCodes = sqliteTable("pairing_codes", {
   createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
 });
 
+// A project, for example "Move the shed and lay a patio". Claude pushes the
+// plan (src/lib/projects.ts). The household ticks it off in the app.
+// `edited` holds the names of the fields that the household changed: a new
+// push does not overwrite them.
+export const projects = sqliteTable("projects", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  householdId: integer("household_id")
+    .notNull()
+    .references(() => households.id, { onDelete: "cascade" }),
+  title: text("title").notNull(),
+  summary: text("summary"),
+  status: text("status").notNull().default("planning"),
+  budget: real("budget"),
+  targetDate: text("target_date"),
+  notes: text("notes"),
+  edited: text("edited").notNull().default("[]"),
+  version: integer("version").notNull().default(0),
+  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+});
+
+// The materials, the equipment, the steps and the open questions of a
+// project, in one table. `key` matches an item to the same item in the next
+// push. `origin` is 'claude' (from a push) or 'user' (added in the app).
+export const projectItems = sqliteTable("project_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  projectId: integer("project_id")
+    .notNull()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(), // material, equipment, step, question
+  key: text("key"),
+  origin: text("origin").notNull().default("claude"),
+  section: text("section"),
+  name: text("name").notNull(),
+  body: text("body"),
+  quantity: real("quantity"),
+  unit: text("unit"),
+  unitPrice: real("unit_price"),
+  supplier: text("supplier"),
+  url: text("url"),
+  priceDate: text("price_date"),
+  source: text("source"), // equipment: owned, buy, hire, borrow
+  diagramKey: text("diagram_key"),
+  duration: text("duration"),
+  vendorId: integer("vendor_id").references(() => vendors.id, { onDelete: "set null" }),
+  edited: text("edited").notNull().default("[]"),
+  done: integer("done", { mode: "boolean" }).notNull().default(false),
+  doneAt: text("done_at"),
+  doneBy: integer("done_by").references(() => users.id, { onDelete: "set null" }),
+  droppedAt: text("dropped_at"),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const projectDiagrams = sqliteTable("project_diagrams", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  projectId: integer("project_id")
+    .notNull()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  key: text("key").notNull(),
+  title: text("title").notNull(),
+  kind: text("kind").notNull(), // svg, chart
+  source: text("source").notNull(),
+  caption: text("caption"),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+// Each push, as Claude sent it.
+export const projectVersions = sqliteTable("project_versions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  projectId: integer("project_id")
+    .notNull()
+    .references(() => projects.id, { onDelete: "cascade" }),
+  version: integer("version").notNull(),
+  note: text("note"),
+  payload: text("payload").notNull(),
+  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+});
+
+export type Project = typeof projects.$inferSelect;
+export type ProjectItem = typeof projectItems.$inferSelect;
+export type ProjectDiagram = typeof projectDiagrams.$inferSelect;
+
 export type FuelLog = typeof fuelLogs.$inferSelect;
 export type NewFuelLog = typeof fuelLogs.$inferInsert;
 export type PersonalAccessToken = typeof personalAccessTokens.$inferSelect;

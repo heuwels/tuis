@@ -557,5 +557,143 @@ export function createMcpServer(
     async ({ householdId, id }) => text(await api(`/api/households/${householdId}/vendors/${id}`, { method: "DELETE" }))
   );
 
+  // ─── Projects ────────────────────────────────────────────────────────────────
+
+  const material = z.object({
+    key: z.string().optional().describe("Stable ID, e.g. 'pavers'. Keep it the same in later pushes, so the household's ticks and edits stay on the item."),
+    section: z.string().optional().describe("Group, e.g. 'Base', 'Paving', 'Edging'"),
+    name: z.string(),
+    quantity: z.number().optional(),
+    unit: z.string().optional().describe("e.g. 'm²', 'bag', 'each', 'tonne'"),
+    unitPrice: z.number().optional().describe("Price for one unit, in dollars"),
+    supplier: z.string().optional(),
+    url: z.string().optional(),
+    priceDate: z.string().optional().describe("Date the price was checked, YYYY-MM-DD"),
+    vendorId: z.number().optional().describe("A vendor of the household"),
+    notes: z.string().optional(),
+  });
+  const equipment = material.omit({ vendorId: true }).extend({
+    source: z.enum(["owned", "buy", "hire", "borrow"]).optional().describe("Owned and borrowed cost nothing"),
+  });
+  const step = z.object({
+    key: z.string().optional(),
+    phase: z.string().optional().describe("Group of steps, e.g. 'Day 1: prepare the site'"),
+    title: z.string(),
+    body: z.string().optional().describe("Markdown: paragraphs, '- ' lists, **bold**"),
+    diagram: z.string().optional().describe("Key of a diagram to show with the step"),
+    duration: z.string().optional().describe("e.g. '2 h', 'half a day'"),
+  });
+  const question = z.object({
+    key: z.string().optional(),
+    text: z.string(),
+    answer: z.string().optional(),
+    resolved: z.boolean().optional(),
+  });
+  const diagram = z.object({
+    key: z.string(),
+    title: z.string(),
+    caption: z.string().optional(),
+    svg: z.string().optional().describe("Plain SVG with a viewBox. No scripts, no external links or images, no foreignObject."),
+    chart: z
+      .object({
+        type: z.enum(["bar", "pie", "timeline"]),
+        unit: z.string().optional(),
+        data: z.array(z.object({ label: z.string(), value: z.number() })).optional().describe("bar and pie"),
+        items: z.array(z.object({ label: z.string(), start: z.string(), end: z.string() })).optional().describe("timeline, dates as YYYY-MM-DD"),
+      })
+      .optional(),
+  });
+
+  server.tool(
+    "list_projects",
+    "List the household's projects with status, budget and cost totals.",
+    { householdId: z.number().describe("Household ID") },
+    async ({ householdId }) => text(await api(`/api/households/${householdId}/projects`))
+  );
+
+  server.tool(
+    "get_project",
+    "Get a project with its materials, equipment, steps, open questions, diagrams, totals and version list. Items have 'edited' (fields the household changed), 'done', 'dropped' and 'origin' ('user' items were added in the app).",
+    { householdId: z.number().describe("Household ID"), id: z.number().describe("Project ID") },
+    async ({ householdId, id }) => text(await api(`/api/households/${householdId}/projects/${id}`))
+  );
+
+  server.tool(
+    "push_project",
+    "Create a project plan (no id) or push a new version of one (with id). A list you leave out stays as it is; an empty list clears it. Items match the last push by key. Fields the household edited in the app are kept, and the result lists them in 'kept'. Items you leave out are deleted, unless the household ticked or edited them: then they stay as 'dropped'. Diagrams are replaced as a whole when you send them.",
+    {
+      householdId: z.number().describe("Household ID"),
+      id: z.number().optional().describe("Project ID, to push a new version"),
+      title: z.string().optional().describe("Required when creating"),
+      summary: z.string().optional().describe("Markdown overview: the goal, the scope, the main decisions"),
+      status: z.enum(["planning", "ready", "in_progress", "on_hold", "done", "cancelled"]).optional(),
+      budget: z.number().optional().describe("Budget in dollars"),
+      targetDate: z.string().optional().describe("YYYY-MM-DD"),
+      note: z.string().optional().describe("What changed in this push"),
+      materials: z.array(material).optional(),
+      equipment: z.array(equipment).optional(),
+      steps: z.array(step).optional(),
+      questions: z.array(question).optional().describe("What is still open, e.g. a permit to check with the council"),
+      diagrams: z.array(diagram).optional(),
+    },
+    async ({ householdId, id, ...plan }) =>
+      text(
+        await api(`/api/households/${householdId}/projects${id ? `/${id}` : ""}`, {
+          method: id ? "PUT" : "POST",
+          body: JSON.stringify(plan),
+        })
+      )
+  );
+
+  server.tool(
+    "get_project_version",
+    "Get one earlier push of a project plan, as it was sent.",
+    { householdId: z.number().describe("Household ID"), id: z.number().describe("Project ID"), version: z.number() },
+    async ({ householdId, id, version }) => text(await api(`/api/households/${householdId}/projects/${id}/versions/${version}`))
+  );
+
+  server.registerPrompt(
+    "plan-project",
+    {
+      title: "Plan a house project",
+      description: "Interview the household about a project, then push a full plan to Tuis.",
+      argsSchema: {
+        idea: z.string().describe("The project, e.g. 'Move the garden shed and lay a patio in the backyard'"),
+        householdId: z.string().optional().describe("Household ID, if you know it"),
+      },
+    },
+    ({ idea, householdId }) => ({
+      messages: [{ role: "user", content: { type: "text", text: planProjectPrompt(idea, householdId) } }],
+    })
+  );
+
   return server;
+}
+
+export function planProjectPrompt(idea: string, householdId?: string): string {
+  return `I want to plan this house project with you: ${idea}
+
+Interview me, then push the plan to Tuis with push_project.
+
+Before you ask anything:
+- ${householdId ? `Use household ${householdId}.` : "Find my household (list_users, or ask me)."}
+- Read what Tuis already knows: list_projects (a similar project can exist), list_appliances, list_vendors.
+
+The interview:
+- Ask one question at a time. Wait for my answer before the next question.
+- Do not ask what Tuis already knows. Do not ask what you can work out.
+- Cover the site (sizes, slope, ground, drainage, sun, access), the services below the ground, the rules, the materials and the finish, the budget, the dates, and which work I do and which work a tradie does.
+- Give me a recommendation with each question, and say why.
+- Flag each permit, setback and boundary rule as a question for me to check with the council. Do not state a local rule as a fact.
+- When the work digs, include a Before You Dig Australia enquiry in the plan.
+
+The plan:
+- Materials with a quantity, a unit, a unit price, the supplier and priceDate. Prices are estimates: say so in the summary. Group them with section.
+- Equipment with source: owned, buy, hire or borrow.
+- Steps in order, grouped with phase. Each step body explains how, in plain words.
+- Diagrams where a picture helps: an SVG plan or cross-section with sizes in millimetres, a bar or pie chart of the costs, a timeline of the work. Link a diagram to its step with diagram.
+- Questions for everything that is still open.
+- Give each item a short key, and keep the keys the same when you push again.
+
+Push the plan when no important question is open. Push the open questions with it. Then tell me the total cost, the open questions and what to do first.`;
 }

@@ -15,6 +15,7 @@ export const SCOPE_GROUPS = {
     scopes: ["activities:read", "activities:write"],
   },
   finance: { label: "Finance", scopes: ["finance:read", "finance:write"] },
+  projects: { label: "Projects", scopes: ["projects:read", "projects:write"] },
   users: { label: "Users", scopes: ["users:read", "users:write"] },
   stats: { label: "Stats", scopes: ["stats:read"] },
 } as const;
@@ -74,6 +75,7 @@ const HOUSEHOLD_AREA_SCOPES: Record<string, { read: string; write: string }> = {
   quotes: ROUTE_SCOPE_MAP["/api/quotes"],
   finance: ROUTE_SCOPE_MAP["/api/finance"],
   members: ROUTE_SCOPE_MAP["/api/users"],
+  projects: { read: "projects:read", write: "projects:write" },
 };
 
 const HOUSEHOLD_MIXED_AREAS = ["reminders", "calendar.ics"];

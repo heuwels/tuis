@@ -71,6 +71,8 @@ describe("routeAccess", () => {
     expect(routeAccess("/api/households/1/tasks/5/complete", "POST")).toEqual({ kind: "scope", scope: "tasks:write" });
     expect(routeAccess("/api/households/1/stats/recent-completions", "GET")).toEqual({ kind: "scope", scope: "stats:read" });
     expect(routeAccess("/api/households/1/members", "POST")).toEqual({ kind: "scope", scope: "users:write" });
+    expect(routeAccess("/api/households/1/projects/2/items/3", "PATCH")).toEqual({ kind: "scope", scope: "projects:write" });
+    expect(routeAccess("/api/households/1/projects", "GET")).toEqual({ kind: "scope", scope: "projects:read" });
     expect(routeAccess("/api/households", "GET")).toEqual({ kind: "scope", scope: "users:read" });
     expect(routeAccess("/api/households/1", "DELETE")).toEqual({ kind: "scope", scope: "users:write" });
   });

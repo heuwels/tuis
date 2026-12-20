@@ -296,6 +296,70 @@ function initDb(): Db {
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS projects (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      household_id INTEGER NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+      title TEXT NOT NULL,
+      summary TEXT,
+      status TEXT NOT NULL DEFAULT 'planning',
+      budget REAL,
+      target_date TEXT,
+      notes TEXT,
+      edited TEXT NOT NULL DEFAULT '[]',
+      version INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS project_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL,
+      key TEXT,
+      origin TEXT NOT NULL DEFAULT 'claude',
+      section TEXT,
+      name TEXT NOT NULL,
+      body TEXT,
+      quantity REAL,
+      unit TEXT,
+      unit_price REAL,
+      supplier TEXT,
+      url TEXT,
+      price_date TEXT,
+      source TEXT,
+      diagram_key TEXT,
+      duration TEXT,
+      vendor_id INTEGER REFERENCES vendors(id) ON DELETE SET NULL,
+      edited TEXT NOT NULL DEFAULT '[]',
+      done INTEGER NOT NULL DEFAULT 0,
+      done_at TEXT,
+      done_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      dropped_at TEXT,
+      sort_order INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE INDEX IF NOT EXISTS project_items_project ON project_items(project_id, kind);
+
+    CREATE TABLE IF NOT EXISTS project_diagrams (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      key TEXT NOT NULL,
+      title TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      source TEXT NOT NULL,
+      caption TEXT,
+      sort_order INTEGER NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS project_versions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      version INTEGER NOT NULL,
+      note TEXT,
+      payload TEXT NOT NULL,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS pairing_codes (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       code_hash TEXT NOT NULL UNIQUE,
@@ -473,6 +537,10 @@ function initDb(): Db {
   // Backfill: create default household and assign existing data
   migrateToHouseholds(sqlite);
 
+  // A paired device has full access. Give the device tokens the scopes of
+  // the areas that came after the pairing. Safe to run again.
+  grantDeviceScopes(sqlite, ["projects:read", "projects:write"]);
+
   _db = drizzle(sqlite, { schema }) as unknown as Db;
   return _db;
 }
@@ -638,6 +706,24 @@ function migrateToHouseholds(sqlite: Database) {
  * turns on foreign keys and waits 5 seconds for a lock by default. Keep the
  * same behaviour: the cascades and the integrity checks depend on it.
  */
+export function grantDeviceScopes(sqlite: Database, scopes: string[]) {
+  const rows = sqlite
+    .query(`SELECT id, scopes FROM personal_access_tokens WHERE name LIKE 'Device: %'`)
+    .all() as { id: number; scopes: string }[];
+  const update = sqlite.query(`UPDATE personal_access_tokens SET scopes = ? WHERE id = ?`);
+  for (const row of rows) {
+    let current: unknown;
+    try {
+      current = JSON.parse(row.scopes);
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(current)) continue;
+    const missing = scopes.filter((s) => !current.includes(s));
+    if (missing.length > 0) update.run(JSON.stringify([...current, ...missing]), row.id);
+  }
+}
+
 export function configureConnection(sqlite: Database) {
   sqlite.exec("PRAGMA journal_mode = WAL");
   sqlite.exec("PRAGMA foreign_keys = ON");
