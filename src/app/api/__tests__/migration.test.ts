@@ -54,6 +54,8 @@ function createTables() {
       warranty_doc_url TEXT,
       household_id INTEGER REFERENCES households(id),
       notes TEXT,
+      site_id INTEGER,
+      feature_key TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT DEFAULT CURRENT_TIMESTAMP
     );

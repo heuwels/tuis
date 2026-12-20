@@ -69,7 +69,10 @@ Warranties, manuals and the service history of each appliance. Vendors with call
 ![Quotes](docs/screenshots/08-quotes.png)
 
 ### Projects
-Jobs around the house, planned with Claude. Each project has a price list, the equipment, the method in steps, diagrams, charts and the open questions. Tick off what you buy and what you do. See "Plan a project with Claude" below.
+Jobs around the house, planned with Claude. Each project has a price list, the equipment, the method in steps, diagrams, charts and the open questions. Tick off what you buy and what you do. Make chores from the steps. See "Plan a project with Claude" below.
+
+### Site plan and inventory
+A drawing of the block and the house with real sizes, which Claude draws from a photo. The inventory lists your tools and gear, and the room or the building that each thing is in. See "Draw the site plan with Claude" below.
 
 ### Vehicles
 Rego, insurance and warranty dates, a fuel log, fuel economy and services.
@@ -215,6 +218,24 @@ Claude can push a new version of the plan at any time. A new version keeps your 
 - Each push is kept as a version.
 
 The server refuses an SVG with a script, an event attribute, an embedded element or a link out. A paired device gets the `projects` scopes when the server starts.
+
+A plan can also change the site plan, for example a new patio or the shed in a new place. The app draws these changes over the site in green. The site itself does not change until you tap "The work is done: update the site plan". The "Make chores" button on the Method tab makes a chore from each open step.
+
+## Draw the site plan with Claude
+
+The site plan is a drawing of your block and your house. All sizes are in millimetres, from a corner of the block. Claude reads the plan to measure, to find things and to plan projects.
+
+1. In the app, open Site plan and tap "Start a site plan".
+2. Tap "Add a photo" and choose a photo of the block from above. A satellite screenshot or the plan from the sale is best. A photo from the yard is not good enough.
+3. In Claude, use the `draw-site` prompt of the Tuis MCP server.
+4. Claude traces the boundary, the buildings, the surfaces, the fences, the trees and the fixtures. After each change, Claude looks at the drawing with the photo under it (`site_render`).
+5. Claude asks you for one long length that you measured, for example the back fence. Then Claude scales the drawing to it (`site_calibrate`).
+
+Each feature shows how sure its sizes are: measured, traced from a photo, or guessed. When you measure a feature, mark it Measured in the app. Claude uses `site_measure` for each size in a plan, and says when a cost depends on a size that is not measured.
+
+The server keeps a copy of the site before each change. To undo a change, open History on the Site plan screen and tap "Put back".
+
+The inventory is a list of the things in the house and where they are. Claude uses it to answer "Where is the drill?" and to mark project equipment that you own. A paired device gets the `sites` and `inventory` scopes when the server starts.
 
 ### Browser apps on a different address
 

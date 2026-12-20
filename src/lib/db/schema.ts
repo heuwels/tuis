@@ -197,6 +197,8 @@ export const appliances = sqliteTable("appliances", {
   warrantyDocUrl: text("warranty_doc_url"),
   householdId: integer("household_id").references(() => households.id),
   notes: text("notes"),
+  siteId: integer("site_id").references(() => sites.id, { onDelete: "set null" }),
+  featureKey: text("feature_key"),
   createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
   updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
 });
@@ -281,6 +283,8 @@ export const vehicles = sqliteTable("vehicles", {
   warrantyExpiryDate: text("warranty_expiry_date"),
   warrantyExpiryKm: integer("warranty_expiry_km"),
   notes: text("notes"),
+  siteId: integer("site_id").references(() => sites.id, { onDelete: "set null" }),
+  featureKey: text("feature_key"),
   createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
   updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
 });
@@ -361,6 +365,8 @@ export const projects = sqliteTable("projects", {
   notes: text("notes"),
   edited: text("edited").notNull().default("[]"),
   version: integer("version").notNull().default(0),
+  proposal: text("proposal"), // JSON: { siteId, add, remove }
+  proposalAppliedAt: text("proposal_applied_at"),
   createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
   updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
 });
@@ -421,6 +427,70 @@ export const projectVersions = sqliteTable("project_versions", {
   payload: text("payload").notNull(),
   createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
 });
+
+// The site plan of a household: the land and the house as shapes in
+// millimetres (src/lib/site). Claude draws it with the MCP tools.
+export const sites = sqliteTable("sites", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  householdId: integer("household_id")
+    .notNull()
+    .references(() => households.id, { onDelete: "cascade" }),
+  propertyId: integer("property_id").references(() => properties.id, { onDelete: "set null" }),
+  name: text("name").notNull(),
+  northDeg: real("north_deg"),
+  backdrop: text("backdrop"), // JSON: the photo under the drawing
+  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+});
+
+export const siteFeatures = sqliteTable("site_features", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  siteId: integer("site_id")
+    .notNull()
+    .references(() => sites.id, { onDelete: "cascade" }),
+  key: text("key").notNull(),
+  kind: text("kind").notNull(),
+  name: text("name"),
+  geometry: text("geometry").notNull(), // JSON
+  parent: text("parent"),
+  accuracy: text("accuracy").notNull().default("guessed"),
+  props: text("props").notNull().default("{}"), // JSON
+  notes: text("notes"),
+  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+});
+
+// A copy of the site before each change, so that a change can be undone.
+export const siteHistory = sqliteTable("site_history", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  siteId: integer("site_id")
+    .notNull()
+    .references(() => sites.id, { onDelete: "cascade" }),
+  reason: text("reason").notNull(),
+  snapshot: text("snapshot").notNull(),
+  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+});
+
+// Things in the house and where they are: "the drill, garage, shelf 2".
+export const inventoryItems = sqliteTable("inventory_items", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  householdId: integer("household_id")
+    .notNull()
+    .references(() => households.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  category: text("category"),
+  quantity: real("quantity"),
+  unit: text("unit"),
+  siteId: integer("site_id").references(() => sites.id, { onDelete: "set null" }),
+  featureKey: text("feature_key"),
+  spot: text("spot"),
+  notes: text("notes"),
+  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+});
+
+export type Site = typeof sites.$inferSelect;
+export type SiteFeatureRow = typeof siteFeatures.$inferSelect;
+export type InventoryItem = typeof inventoryItems.$inferSelect;
 
 export type Project = typeof projects.$inferSelect;
 export type ProjectItem = typeof projectItems.$inferSelect;

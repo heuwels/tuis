@@ -37,6 +37,8 @@ function createTables() {
       warranty_expiry_date TEXT,
       warranty_expiry_km INTEGER,
       notes TEXT,
+      site_id INTEGER,
+      feature_key TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT DEFAULT CURRENT_TIMESTAMP
     );

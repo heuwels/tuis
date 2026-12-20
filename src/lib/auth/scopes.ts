@@ -16,6 +16,8 @@ export const SCOPE_GROUPS = {
   },
   finance: { label: "Finance", scopes: ["finance:read", "finance:write"] },
   projects: { label: "Projects", scopes: ["projects:read", "projects:write"] },
+  sites: { label: "Site plan", scopes: ["sites:read", "sites:write"] },
+  inventory: { label: "Inventory", scopes: ["inventory:read", "inventory:write"] },
   users: { label: "Users", scopes: ["users:read", "users:write"] },
   stats: { label: "Stats", scopes: ["stats:read"] },
 } as const;
@@ -76,6 +78,8 @@ const HOUSEHOLD_AREA_SCOPES: Record<string, { read: string; write: string }> = {
   finance: ROUTE_SCOPE_MAP["/api/finance"],
   members: ROUTE_SCOPE_MAP["/api/users"],
   projects: { read: "projects:read", write: "projects:write" },
+  sites: { read: "sites:read", write: "sites:write" },
+  inventory: { read: "inventory:read", write: "inventory:write" },
 };
 
 const HOUSEHOLD_MIXED_AREAS = ["reminders", "calendar.ics"];
@@ -103,6 +107,10 @@ export function routeAccess(pathname: string, method: string): RouteAccess {
     // ask: the route leaves out each area that the token cannot read.
     if (HOUSEHOLD_MIXED_AREAS.includes(area)) {
       return method === "GET" || method === "HEAD" ? { kind: "any-token" } : { kind: "browser-only" };
+    }
+    // Measuring reads the site. It is a POST only because it has a body.
+    if (area === "sites" && method === "POST" && /^\/api\/households\/[^/]+\/sites\/[^/]+\/measure$/.test(pathname)) {
+      return { kind: "scope", scope: "sites:read" };
     }
     const scopes = HOUSEHOLD_AREA_SCOPES[area];
     return scopes ? { kind: "scope", scope: pick(scopes, method) } : { kind: "browser-only" };

@@ -9,7 +9,9 @@ import {
   type Project,
   type ProjectDiagram,
   type ProjectItem,
+  sites,
 } from "@/lib/db/schema";
+import { parseProposal, readProposal, type StoredProposal } from "@/lib/site/store";
 
 // Projects: a plan that Claude pushes ("Move the shed and lay a patio") and
 // that the household ticks off in the app.
@@ -87,6 +89,8 @@ export interface PushInput {
   note?: string | null;
   items: Partial<Record<ItemKind, ItemInput[]>>;
   diagrams?: DiagramInput[];
+  /** Changes to the site plan: { siteId, add, remove }. null takes them away. */
+  site?: StoredProposal | null;
 }
 
 type Result<T> = { ok: T } | { error: string };
@@ -347,6 +351,11 @@ export function parsePush(body: unknown, creating: boolean): Result<PushInput> {
       if (b[plural] !== undefined) out.items[kind] = pushItems(kind, b[plural], plural);
     }
     if (b.diagrams !== undefined) out.diagrams = diagrams(b.diagrams);
+    if (b.site !== undefined) {
+      const site = parseProposal(b.site);
+      if (site && "error" in site) throw new Invalid(site.error);
+      out.site = site;
+    }
     return { ok: out };
   } catch (e) {
     if (e instanceof Invalid) return { error: e.message };
@@ -448,6 +457,10 @@ export interface PushOutcome {
 export function applyPush(householdId: number, projectId: number | null, input: PushInput): Result<PushOutcome> | null {
   const vendorProblem = checkVendors(householdId, input);
   if (vendorProblem) return { error: vendorProblem };
+  if (input.site) {
+    const site = db.select({ id: sites.id }).from(sites).where(and(eq(sites.id, input.site.siteId), eq(sites.householdId, householdId))).get();
+    if (!site) return { error: `site.siteId: site ${input.site.siteId} is not in the household` };
+  }
 
   const warnings: string[] = [];
   const kept: string[] = [];
@@ -476,6 +489,15 @@ export function applyPush(householdId: number, projectId: number | null, input: 
         continue;
       }
       (header as Record<string, unknown>)[field] = input[field];
+    }
+    // The changes to the site plan. After the household puts them into the
+    // site, a push cannot change them.
+    if (input.site !== undefined) {
+      if (project.proposalAppliedAt) {
+        warnings.push("site: the changes are in the site plan already, so the push did not change them. Change the site with the site tools.");
+      } else {
+        header.proposal = input.site ? JSON.stringify(input.site) : null;
+      }
     }
     const version = project.version + 1;
     tx.update(projects)
@@ -570,6 +592,7 @@ function serialisePush(input: Omit<PushInput, "note">) {
     const list = input.items[kind];
     if (list) out[PLURALS[kind]] = list.map((i) => ({ key: i.key, ...i.values }));
   }
+  if (input.site !== undefined) out.site = input.site;
   if (input.diagrams) {
     out.diagrams = input.diagrams.map((d) =>
       d.kind === "svg" ? { key: d.key, title: d.title, caption: d.caption, svg: d.source } : { key: d.key, title: d.title, caption: d.caption, chart: JSON.parse(d.source) }
@@ -717,10 +740,22 @@ function headerView(p: Project) {
     budget: p.budget,
     targetDate: p.targetDate,
     notes: p.notes,
+    site: siteView(p),
     edited: editedOf(p),
     version: p.version,
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
+  };
+}
+
+function siteView(p: Project) {
+  const proposal = readProposal(p.proposal);
+  if (!proposal) return null;
+  return {
+    siteId: proposal.siteId,
+    add: proposal.add.map((f) => ({ key: f.key, kind: f.kind, name: f.name })),
+    remove: proposal.remove,
+    appliedAt: p.proposalAppliedAt,
   };
 }
 

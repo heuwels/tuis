@@ -559,6 +559,26 @@ export function createMcpServer(
 
   // ─── Projects ────────────────────────────────────────────────────────────────
 
+  const siteFeature = z.object({
+    key: z.string().describe("Short and stable, e.g. 'shed', 'back-fence'"),
+    kind: z.enum(["boundary", "building", "room", "surface", "zone", "wall", "fence", "service", "dimension", "door", "window", "gate", "tree", "fixture", "label"]),
+    name: z.string().optional(),
+    geometry: z
+      .object({
+        points: z.array(z.tuple([z.number(), z.number()])).optional().describe("Areas and lines: [x, y] in mm"),
+        at: z.tuple([z.number(), z.number()]).optional().describe("Points: [x, y] in mm"),
+        radius: z.number().optional().describe("Points: mm"),
+        host: z.string().optional().describe("Openings: the key of the wall, fence or area"),
+        offset: z.number().optional().describe("Openings: mm along the host"),
+        width: z.number().optional().describe("Openings: mm"),
+      })
+      .describe("Units are millimetres. y goes down."),
+    parent: z.string().optional().describe("e.g. a room's building"),
+    accuracy: z.enum(["measured", "traced", "guessed"]).optional(),
+    props: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.null()])).optional().describe("e.g. { material: 'paving' } or { service: 'water' }"),
+    notes: z.string().optional(),
+  });
+
   const material = z.object({
     key: z.string().optional().describe("Stable ID, e.g. 'pavers'. Keep it the same in later pushes, so the household's ticks and edits stay on the item."),
     section: z.string().optional().describe("Group, e.g. 'Base', 'Paving', 'Edging'"),
@@ -635,6 +655,15 @@ export function createMcpServer(
       steps: z.array(step).optional(),
       questions: z.array(question).optional().describe("What is still open, e.g. a permit to check with the council"),
       diagrams: z.array(diagram).optional(),
+      site: z
+        .object({
+          siteId: z.number().describe("The site plan that the project changes"),
+          add: z.array(siteFeature).optional().describe("New features, or new versions of features (same key), e.g. the patio and the shed in its new place"),
+          remove: z.array(z.string()).optional().describe("Keys of features that the project takes away"),
+        })
+        .nullable()
+        .optional()
+        .describe("The changes to the site plan, drawn over the site in the app. The site changes only when the household marks them done (apply_project_site). null takes them away."),
     },
     async ({ householdId, id, ...plan }) =>
       text(
@@ -650,6 +679,228 @@ export function createMcpServer(
     "Get one earlier push of a project plan, as it was sent.",
     { householdId: z.number().describe("Household ID"), id: z.number().describe("Project ID"), version: z.number() },
     async ({ householdId, id, version }) => text(await api(`/api/households/${householdId}/projects/${id}/versions/${version}`))
+  );
+
+  // ─── Site plan ───────────────────────────────────────────────────────────────
+
+  async function image(path: string) {
+    const res = await fetch(`${baseUrl}${path}`, { headers: { ...credentials } });
+    if (!res.ok) throw new Error(`API ${res.status}: ${await res.text()}`);
+    const data = Buffer.from(await res.arrayBuffer()).toString("base64");
+    return { content: [{ type: "image" as const, data, mimeType: "image/png" }] };
+  }
+
+  const json = (body: unknown, method = "POST") => ({ method, body: JSON.stringify(body) });
+
+  server.tool(
+    "list_sites",
+    "List the site plans of a household: the land and the house as shapes in millimetres.",
+    { householdId: z.number().describe("Household ID") },
+    async ({ householdId }) => text(await api(`/api/households/${householdId}/sites`))
+  );
+
+  server.tool(
+    "get_site",
+    "Get a site plan with every feature, its shape and its sizes (area in m², lengths of the sides in mm). Read this before you draw or plan. A feature with accuracy 'traced' or 'guessed' can be wrong: say so when a cost depends on it.",
+    { householdId: z.number().describe("Household ID"), siteId: z.number() },
+    async ({ householdId, siteId }) => text(await api(`/api/households/${householdId}/sites/${siteId}`))
+  );
+
+  server.tool(
+    "create_site",
+    "Create an empty site plan. Then add features with site_put.",
+    {
+      householdId: z.number().describe("Household ID"),
+      name: z.string().describe("e.g. '12 Smith St'"),
+      northDeg: z.number().optional().describe("Where north is on the drawing, in degrees clockwise from up"),
+    },
+    async ({ householdId, ...body }) => text(await api(`/api/households/${householdId}/sites`, json(body)))
+  );
+
+  server.tool(
+    "site_put",
+    `Add features to a site plan, or replace them by key. Units are millimetres. The origin [0, 0] is a corner of the block, x goes right and y goes DOWN, as on a screen.
+Kinds and their geometry:
+- Areas, { points: [[x,y], ...] } (3 or more corners): boundary (the block), building, room, surface (lawn, paving, deck: props.material), zone (e.g. a setback).
+- Lines, { points } (2 or more): wall (props.thickness in mm), fence, service (props.service: water, sewer, stormwater, gas, power, data), dimension.
+- Openings, { host, offset, width }: door, window, gate. host is the key of a wall, a fence or an area; offset is the distance in mm along it from its first point.
+- Points, { at: [x,y], radius? }: tree (radius = canopy), fixture (tap, meter, pit, light), label.
+Set accuracy: 'measured' (from a tape or a plan), 'traced' (from a photo) or 'guessed'. The server keeps a copy of the site before each change (site_history).`,
+    {
+      householdId: z.number().describe("Household ID"),
+      siteId: z.number(),
+      features: z.array(siteFeature).optional(),
+      remove: z.array(z.string()).optional().describe("Keys to delete. Their children and openings go too."),
+      name: z.string().optional(),
+      northDeg: z.number().optional(),
+      reason: z.string().optional().describe("What this change is, for the history"),
+    },
+    async ({ householdId, siteId, ...body }) => text(await api(`/api/households/${householdId}/sites/${siteId}`, json(body, "PATCH")))
+  );
+
+  server.tool(
+    "site_render",
+    "Look at the site plan as an image. Use it after each change to check your drawing, and with backdrop to compare it with the photo. project draws the changes of a project in green, and the features it removes in orange.",
+    {
+      householdId: z.number().describe("Household ID"),
+      siteId: z.number(),
+      backdrop: z.boolean().optional().describe("Draw the photo under the drawing"),
+      project: z.number().optional().describe("A project ID: draw its changes"),
+      labels: z.boolean().optional(),
+      sizes: z.boolean().optional(),
+      width: z.number().optional().describe("Pixels, 200 to 3000. Default 1200."),
+    },
+    async ({ householdId, siteId, backdrop, project, labels, sizes, width }) => {
+      const q = new URLSearchParams({ format: "png" });
+      if (backdrop) q.set("backdrop", "1");
+      if (project) q.set("project", String(project));
+      if (labels === false) q.set("labels", "0");
+      if (sizes === false) q.set("sizes", "0");
+      if (width) q.set("width", String(width));
+      return image(`/api/households/${householdId}/sites/${siteId}/render?${q}`);
+    }
+  );
+
+  server.tool(
+    "site_measure",
+    "Measure on the site plan: the distance between two features or points ({ from, to }, 0 when they touch), or the sizes of one feature and its gap to the boundary ({ feature }). Use it for every size in a plan, not your own sums.",
+    {
+      householdId: z.number().describe("Household ID"),
+      siteId: z.number(),
+      from: z.union([z.string(), z.tuple([z.number(), z.number()])]).optional().describe("A feature key or [x, y] in mm"),
+      to: z.union([z.string(), z.tuple([z.number(), z.number()])]).optional(),
+      feature: z.string().optional(),
+    },
+    async ({ householdId, siteId, ...body }) => text(await api(`/api/households/${householdId}/sites/${siteId}/measure`, json(body)))
+  );
+
+  server.tool(
+    "site_calibrate",
+    "Scale the drawing so that one real length is right, e.g. 'the back fence is 15.2 m'. Every feature that is not 'measured' scales about the origin, and the photo too. The reference becomes 'measured'. Ask the household for one long length that they measured.",
+    {
+      householdId: z.number().describe("Household ID"),
+      siteId: z.number(),
+      feature: z.string().describe("The key of a line, an area or an opening"),
+      lengthMm: z.number().describe("The real length in millimetres"),
+      side: z.number().optional().describe("For an area: the side, from 0 (first point to second point)"),
+    },
+    async ({ householdId, siteId, ...body }) => text(await api(`/api/households/${householdId}/sites/${siteId}/calibrate`, json(body)))
+  );
+
+  server.tool(
+    "site_backdrop",
+    "Place the photo under the drawing: its top-left corner (x, y in mm), its scale (mmPerPx), its rotation and its opacity. The household adds the photo in the app (Site plan, then Photo). Send imageBase64 only if you have the file as base64.",
+    {
+      householdId: z.number().describe("Household ID"),
+      siteId: z.number(),
+      x: z.number().optional(),
+      y: z.number().optional(),
+      mmPerPx: z.number().optional().describe("Millimetres for each pixel of the photo"),
+      rotation: z.number().optional().describe("Degrees clockwise"),
+      opacity: z.number().optional().describe("0 to 1"),
+      imageBase64: z.string().optional().describe("A PNG or a JPEG, 10 MB at most"),
+    },
+    async ({ householdId, siteId, ...body }) => text(await api(`/api/households/${householdId}/sites/${siteId}/backdrop`, json(body, "PUT")))
+  );
+
+  server.tool(
+    "site_history",
+    "List the copies of a site plan before each change, newest first. site_restore puts one back.",
+    { householdId: z.number().describe("Household ID"), siteId: z.number() },
+    async ({ householdId, siteId }) => text(await api(`/api/households/${householdId}/sites/${siteId}/history`))
+  );
+
+  server.tool(
+    "site_restore",
+    "Undo: put the site plan back as it was in one copy from site_history. The current plan is kept in the history first.",
+    { householdId: z.number().describe("Household ID"), siteId: z.number(), historyId: z.number() },
+    async ({ householdId, siteId, historyId }) => text(await api(`/api/households/${householdId}/sites/${siteId}/history/${historyId}`, { method: "POST" }))
+  );
+
+  server.tool(
+    "apply_project_site",
+    "Put the changes of a project into its site plan, when the work is done. Ask the household first.",
+    { householdId: z.number().describe("Household ID"), id: z.number().describe("Project ID") },
+    async ({ householdId, id }) => text(await api(`/api/households/${householdId}/projects/${id}/site`, { method: "POST" }))
+  );
+
+  server.tool(
+    "project_to_chores",
+    "Make chores from the steps of a project, each due once. A step that has a chore already is skipped.",
+    {
+      householdId: z.number().describe("Household ID"),
+      id: z.number().describe("Project ID"),
+      itemIds: z.array(z.number()).optional().describe("The steps. Default: every step that is not done."),
+      startDate: z.string().optional().describe("YYYY-MM-DD. Default: today."),
+      spread: z.boolean().optional().describe("Give each chore the next day"),
+      assignedTo: z.number().optional().describe("User ID"),
+    },
+    async ({ householdId, id, ...body }) => text(await api(`/api/households/${householdId}/projects/${id}/chores`, json(body)))
+  );
+
+  // ─── Inventory ───────────────────────────────────────────────────────────────
+
+  const place = {
+    siteId: z.number().nullable().optional().describe("The site plan the thing is on"),
+    featureKey: z.string().nullable().optional().describe("The feature it is in, e.g. 'garage'"),
+    spot: z.string().optional().describe("Where in the feature, e.g. 'shelf 2, left'"),
+  };
+
+  server.tool(
+    "list_inventory",
+    "List the things in the house and where they are. q searches the name, the category, the spot, the notes and the place. Use it to answer 'where is the drill?' and to mark project equipment as owned.",
+    { householdId: z.number().describe("Household ID"), q: z.string().optional() },
+    async ({ householdId, q }) => text(await api(`/api/households/${householdId}/inventory${q ? `?q=${encodeURIComponent(q)}` : ""}`))
+  );
+
+  server.tool(
+    "add_inventory",
+    "Add a thing to the inventory.",
+    {
+      householdId: z.number().describe("Household ID"),
+      name: z.string(),
+      category: z.string().optional().describe("e.g. Tools, Garden, Camping"),
+      quantity: z.number().optional(),
+      unit: z.string().optional(),
+      notes: z.string().optional(),
+      ...place,
+    },
+    async ({ householdId, ...body }) => text(await api(`/api/households/${householdId}/inventory`, json(body)))
+  );
+
+  server.tool(
+    "update_inventory",
+    "Change a thing in the inventory. Only the fields you send change.",
+    {
+      householdId: z.number().describe("Household ID"),
+      itemId: z.number(),
+      name: z.string().optional(),
+      category: z.string().nullable().optional(),
+      quantity: z.number().nullable().optional(),
+      unit: z.string().nullable().optional(),
+      notes: z.string().nullable().optional(),
+      ...place,
+    },
+    async ({ householdId, itemId, ...body }) => text(await api(`/api/households/${householdId}/inventory/${itemId}`, json(body, "PATCH")))
+  );
+
+  server.tool(
+    "delete_inventory",
+    "Delete a thing from the inventory.",
+    { householdId: z.number().describe("Household ID"), itemId: z.number() },
+    async ({ householdId, itemId }) => text(await api(`/api/households/${householdId}/inventory/${itemId}`, { method: "DELETE" }))
+  );
+
+  server.registerPrompt(
+    "draw-site",
+    {
+      title: "Draw the site plan from a photo",
+      description: "Trace the block and the house from an aerial photo or a plan, then scale it to one real length.",
+      argsSchema: { householdId: z.string().optional().describe("Household ID, if you know it") },
+    },
+    ({ householdId }) => ({
+      messages: [{ role: "user", content: { type: "text", text: drawSitePrompt(householdId) } }],
+    })
   );
 
   server.registerPrompt(
@@ -677,7 +928,8 @@ Interview me, then push the plan to Tuis with push_project.
 
 Before you ask anything:
 - ${householdId ? `Use household ${householdId}.` : "Find my household (list_users, or ask me)."}
-- Read what Tuis already knows: list_projects (a similar project can exist), list_appliances, list_vendors.
+- Read what Tuis already knows: list_projects (a similar project can exist), list_appliances, list_vendors, list_inventory (the tools I own).
+- Read the site plan: list_sites, then get_site and site_render. Take sizes from site_measure, not from me, when the features are there. Ask me only for what the plan does not have.
 
 The interview:
 - Ask one question at a time. Wait for my answer before the next question.
@@ -689,11 +941,31 @@ The interview:
 
 The plan:
 - Materials with a quantity, a unit, a unit price, the supplier and priceDate. Prices are estimates: say so in the summary. Group them with section.
-- Equipment with source: owned, buy, hire or borrow.
+- Equipment with source: owned, buy, hire or borrow. It is owned when list_inventory has it.
 - Steps in order, grouped with phase. Each step body explains how, in plain words.
 - Diagrams where a picture helps: an SVG plan or cross-section with sizes in millimetres, a bar or pie chart of the costs, a timeline of the work. Link a diagram to its step with diagram.
 - Questions for everything that is still open.
 - Give each item a short key, and keep the keys the same when you push again.
+- If the project changes the site (a new patio, a shed in a new place), send site: { siteId, add, remove }. Use new keys for new things, and the same key to move a thing. Check it with site_render and project.
 
 Push the plan when no important question is open. Push the open questions with it. Then tell me the total cost, the open questions and what to do first.`;
+}
+
+export function drawSitePrompt(householdId?: string): string {
+  return `Draw the site plan of my house in Tuis.
+
+Before you start:
+- ${householdId ? `Use household ${householdId}.` : "Find my household (list_users, or ask me)."}
+- list_sites. If I have a site, get_site and site_render it, and change that one. If not, create_site.
+- Ask me for a photo from above: a satellite screenshot of the block, or the plan from the sale. A photo from the yard is not good enough. I add it in the app (Site plan, then Photo), or you send it with site_backdrop.
+
+The drawing:
+- Units are millimetres. The origin is a corner of the block. y goes down.
+- Start with the boundary, then the house, the other buildings, the surfaces, the fences, the trees and the fixtures. Give each feature a short key.
+- Mark what you trace from the photo as accuracy 'traced'.
+- After each change, site_render with backdrop and compare the drawing with the photo. Correct the shapes until they match.
+- Ask me for one long length that I measured, for example the back fence. Then site_calibrate with it.
+- Ask me about what the photo cannot show: the services under the ground (water, sewer, stormwater, gas, power), the taps, the meters and the slope.
+
+At the end, tell me what is measured, what is traced and what is guessed.`;
 }

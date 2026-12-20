@@ -360,6 +360,55 @@ function initDb(): Db {
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS sites (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      household_id INTEGER NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+      property_id INTEGER REFERENCES properties(id) ON DELETE SET NULL,
+      name TEXT NOT NULL,
+      north_deg REAL,
+      backdrop TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS site_features (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      site_id INTEGER NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+      key TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      name TEXT,
+      geometry TEXT NOT NULL,
+      parent TEXT,
+      accuracy TEXT NOT NULL DEFAULT 'guessed',
+      props TEXT NOT NULL DEFAULT '{}',
+      notes TEXT,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(site_id, key)
+    );
+
+    CREATE TABLE IF NOT EXISTS site_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      site_id INTEGER NOT NULL REFERENCES sites(id) ON DELETE CASCADE,
+      reason TEXT NOT NULL,
+      snapshot TEXT NOT NULL,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS inventory_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      household_id INTEGER NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      category TEXT,
+      quantity REAL,
+      unit TEXT,
+      site_id INTEGER REFERENCES sites(id) ON DELETE SET NULL,
+      feature_key TEXT,
+      spot TEXT,
+      notes TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS pairing_codes (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       code_hash TEXT NOT NULL UNIQUE,
@@ -537,9 +586,27 @@ function initDb(): Db {
   // Backfill: create default household and assign existing data
   migrateToHouseholds(sqlite);
 
+  // Where a thing is on the site plan: a site and the key of a feature.
+  for (const table of ["appliances", "vehicles"]) {
+    try {
+      sqlite.exec(`ALTER TABLE ${table} ADD COLUMN site_id INTEGER REFERENCES sites(id) ON DELETE SET NULL`);
+    } catch { /* column already exists */ }
+    try {
+      sqlite.exec(`ALTER TABLE ${table} ADD COLUMN feature_key TEXT`);
+    } catch { /* column already exists */ }
+  }
+
+  // The changes that a project makes to the site plan.
+  try {
+    sqlite.exec(`ALTER TABLE projects ADD COLUMN proposal TEXT`);
+  } catch { /* column already exists */ }
+  try {
+    sqlite.exec(`ALTER TABLE projects ADD COLUMN proposal_applied_at TEXT`);
+  } catch { /* column already exists */ }
+
   // A paired device has full access. Give the device tokens the scopes of
   // the areas that came after the pairing. Safe to run again.
-  grantDeviceScopes(sqlite, ["projects:read", "projects:write"]);
+  grantDeviceScopes(sqlite, ["projects:read", "projects:write", "sites:read", "sites:write", "inventory:read", "inventory:write"]);
 
   _db = drizzle(sqlite, { schema }) as unknown as Db;
   return _db;
