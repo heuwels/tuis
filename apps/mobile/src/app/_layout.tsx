@@ -10,7 +10,7 @@ import { StatusBar } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
 import { AppState, Platform } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
-import { ApiError } from '@/api/http'
+import { shouldRetry } from '@/api/http'
 import { ConnectionProvider } from '@/lib/connection'
 // Defines the background task of the reminders. It must load at the start.
 import '@/lib/reminders/background'
@@ -23,8 +23,7 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      // Do not retry an answer from the server. Retry a lost connection.
-      retry: (count, error) => !(error instanceof ApiError && error.status > 0) && count < 2,
+      retry: shouldRetry,
     },
   },
 })

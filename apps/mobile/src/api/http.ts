@@ -9,10 +9,22 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** True when the server did not answer within REQUEST_TIMEOUT_MS. */
+    readonly timedOut = false,
   ) {
     super(message)
     this.name = 'ApiError'
   }
+}
+
+/**
+ * Retry a query once when the connection failed at once. Do not retry an
+ * answer from the server, or a request that timed out: it waited long
+ * enough, and the screen must show the error.
+ */
+export function shouldRetry(failures: number, error: unknown): boolean {
+  if (error instanceof ApiError && (error.status > 0 || error.timedOut)) return false
+  return failures < 1
 }
 
 export const REQUEST_TIMEOUT_MS = 15_000
@@ -76,7 +88,11 @@ export function httpTransport({ server, token, fetchImpl = fetch }: HttpOptions)
       })
     } catch (e) {
       const aborted = e instanceof Error && e.name === 'AbortError'
-      throw new ApiError(0, aborted ? 'The server did not answer in time.' : 'Tuis cannot connect to the server. Check the address and the network.')
+      throw new ApiError(
+        0,
+        aborted ? 'The server did not answer in time. Check that this device can reach it, for example that the VPN is on.' : 'Tuis cannot connect to the server. Check the address and the network.',
+        aborted,
+      )
     } finally {
       clearTimeout(timer)
     }

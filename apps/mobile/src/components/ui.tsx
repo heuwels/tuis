@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useEffect, type ComponentProps, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react'
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -254,11 +254,24 @@ export function ProgressBar({ value, color }: { value: number; color?: string })
 
 // ---------------------------------------------------------------- States
 
+/** After this long, Loading says that the server is slow to answer. */
+export const SLOW_MS = 5000
+
 export function Loading({ label = 'Loading' }: { label?: string }) {
   const c = useColors()
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_MS)
+    return () => clearTimeout(timer)
+  }, [])
   return (
-    <View style={{ padding: space.xxl, alignItems: 'center' }} accessibilityLabel={label}>
+    <View style={{ padding: space.xxl, alignItems: 'center', gap: space.sm }} accessibilityLabel={label}>
       <ActivityIndicator color={c.muted} />
+      {slow && (
+        <Text variant="body" color={c.muted} style={{ textAlign: 'center' }} testID="loading-slow">
+          The server is slow to answer. Check that this device can reach it, for example that the VPN is on.
+        </Text>
+      )}
     </View>
   )
 }

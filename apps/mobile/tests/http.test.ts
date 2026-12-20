@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { ApiError, fetchServerInfo, httpTransport, normaliseServer, pairDevice, parsePairingLink } from '@/api/http'
+import { describe, expect, it, vi } from 'vitest'
+import { ApiError, fetchServerInfo, httpTransport, normaliseServer, pairDevice, parsePairingLink, REQUEST_TIMEOUT_MS, shouldRetry } from '@/api/http'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
@@ -70,6 +70,30 @@ describe('httpTransport', () => {
     const error = (await t('GET', '/api/info').catch((e: unknown) => e)) as ApiError
     expect(error).toBeInstanceOf(ApiError)
     expect(error.status).toBe(0)
+  })
+})
+
+describe('timeouts and retries', () => {
+  it('marks a request that timed out', async () => {
+    const fetchImpl = ((_url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        init.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+      })) as unknown as typeof fetch
+    vi.useFakeTimers()
+    const call = httpTransport({ server: 'http://tuis.test', token: null, fetchImpl })('GET', '/api/info').catch((e: unknown) => e)
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 1)
+    vi.useRealTimers()
+    const error = (await call) as ApiError
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error.timedOut).toBe(true)
+    expect(error.message).toContain('VPN')
+  })
+
+  it('retries a failed connection once, and never a timeout or a server answer', () => {
+    expect(shouldRetry(0, new ApiError(0, 'no connection'))).toBe(true)
+    expect(shouldRetry(1, new ApiError(0, 'no connection'))).toBe(false)
+    expect(shouldRetry(0, new ApiError(0, 'slow', true))).toBe(false)
+    expect(shouldRetry(0, new ApiError(500, 'error'))).toBe(false)
   })
 })
 
