@@ -131,3 +131,33 @@ export async function validateApiRequest(
   if (!scope) return null; // Route not in scope map, allow
   return validateRequest(request, scope);
 }
+
+/**
+ * The scopes of the token that sent a request, for a route that shows only
+ * the areas a token may read (the reminders and the calendar feed).
+ *
+ * - No Authorization header → { scopes: null }: a browser session or open
+ *   mode, which may read every area. The gate has already checked it.
+ * - A valid token → { scopes: [...] }
+ * - An invalid token → { error }
+ */
+export async function requestScopes(
+  request: Request
+): Promise<{ scopes: string[] | null } | { error: NextResponse }> {
+  const authHeader = request.headers.get("authorization");
+  if (!authHeader) return { scopes: null };
+  const error = await validateBearer(authHeader, null);
+  if (error) return { error };
+  const hash = hashToken(authHeader.slice(7));
+  const [pat] = await db
+    .select({ scopes: personalAccessTokens.scopes })
+    .from(personalAccessTokens)
+    .where(eq(personalAccessTokens.tokenHash, hash))
+    .limit(1);
+  try {
+    const scopes = JSON.parse(pat?.scopes ?? "[]");
+    return { scopes: Array.isArray(scopes) ? scopes : [] };
+  } catch {
+    return { scopes: [] };
+  }
+}

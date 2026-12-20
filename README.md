@@ -89,7 +89,7 @@ Chores done each day, by area, by person, and the chores done most.
 ![Stats](docs/screenshots/10-stats.png)
 
 ### Settings
-People, households, device pairing, access tokens, Google Calendar and the theme.
+People, households, device pairing, access tokens, Google Calendar, the calendar feed, reminders and the theme.
 
 ![Settings](docs/screenshots/11-settings.png)
 
@@ -175,6 +175,21 @@ The app can also pair with the server password. When the server has no password,
 
 - A token works only on the routes that its scopes allow. This includes the `/api/households/...` routes and the MCP tools.
 - A token cannot make tokens, make pairing codes or change the Google Calendar connection. Use a browser for these.
+- The reminders and the calendar feed accept any valid token. They leave out each area that the token cannot read.
+
+## Reminders and the calendar feed
+
+**Reminders.** The iOS and Android apps can remind you of three things:
+
+- The prep steps of the recipes on the meal plan. Add the steps when you edit a recipe. An example is "Take the beef out of the freezer, the day before at 18:00".
+- The chores of the day, each morning.
+- The rego, insurance and warranty dates.
+
+Turn them on in **Settings > Reminders** on each phone. The phone schedules the reminders itself. No data goes through a push service. The app updates the reminders when it opens, after each change, and now and then in the background. A change on another phone arrives at the next update.
+
+**Calendar feed.** `GET /api/households/<id>/calendar.ics` gives the meals, the prep steps, the chores and the house dates for the next 60 days. Subscribe to it in a calendar app. **Settings > Calendar feed** shows the link.
+
+If the server has a password, a calendar app cannot sign in. Then the link holds a read-only token in `?token=`. Only this route reads a token from the address. To stop a feed, delete its token.
 
 ### Browser apps on a different address
 

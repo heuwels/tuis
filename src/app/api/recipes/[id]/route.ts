@@ -4,6 +4,7 @@ import { recipes, recipeIngredients, mealPlan } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { formatIngredient, IngredientUnit } from "@/lib/ingredients";
 import { validateApiRequest } from "@/lib/auth/validate";
+import { parseReminders, remindersFor, replaceReminders } from "@/lib/recipe-reminders";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,9 @@ export async function GET(
       .where(eq(recipeIngredients.recipeId, recipeId))
       .orderBy(recipeIngredients.sortOrder);
 
-    return NextResponse.json({ ...recipe[0], ingredients });
+    const reminders = (await remindersFor([recipeId])).get(recipeId) ?? [];
+
+    return NextResponse.json({ ...recipe[0], ingredients, reminders });
   } catch (error) {
     console.error("Error fetching recipe:", error);
     return NextResponse.json(
@@ -56,6 +59,17 @@ export async function PUT(
     const recipeId = parseInt(id);
     const body = await request.json();
     const { name, description, instructions, prepTime, cookTime, servings, imageUrl, category, ingredients } = body;
+
+    // Check the reminders before any write. A client that does not send
+    // reminders (an older app, the MCP tools) keeps the ones that are saved.
+    let reminders = null;
+    if (body.reminders !== undefined) {
+      const parsed = parseReminders(body.reminders);
+      if ("error" in parsed) {
+        return NextResponse.json({ error: parsed.error }, { status: 400 });
+      }
+      reminders = parsed.reminders;
+    }
 
     // Update recipe
     const result = await db
@@ -106,6 +120,8 @@ export async function PUT(
       }
     }
 
+    if (reminders) replaceReminders(recipeId, reminders);
+
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("Error updating recipe:", error);
@@ -129,7 +145,7 @@ export async function DELETE(
 
     // Clear meal plan references (no CASCADE on this FK)
     await db.update(mealPlan).set({ recipeId: null }).where(eq(mealPlan.recipeId, recipeId));
-    // Ingredients are deleted via ON DELETE CASCADE
+    // Ingredients and reminders are deleted via ON DELETE CASCADE
     const result = await db.delete(recipes).where(eq(recipes.id, recipeId));
 
     if (result.changes === 0) {

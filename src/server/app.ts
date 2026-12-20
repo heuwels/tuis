@@ -46,6 +46,17 @@ export async function createApp({ root, onError }: AppOptions) {
       return new Response(null, { status: cors ? 204 : 403, headers: cors ?? {} });
     }
 
+    // A calendar app cannot send a header, so the calendar feed also takes
+    // the token from ?token=. No other route reads a token from the URL.
+    if (pathname.endsWith("/calendar.ics") && !request.headers.get("authorization")) {
+      const token = new URL(request.url).searchParams.get("token");
+      if (token) {
+        const headers = new Headers(request.headers);
+        headers.set("authorization", `Bearer ${token}`);
+        request = new Request(request, { headers });
+      }
+    }
+
     const result = await gate({
       method: request.method,
       pathname,

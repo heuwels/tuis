@@ -4,6 +4,7 @@ import { recipes, recipeIngredients } from "@/lib/db/schema";
 import { desc, like } from "drizzle-orm";
 import { formatIngredient, IngredientUnit } from "@/lib/ingredients";
 import { validateApiRequest } from "@/lib/auth/validate";
+import { parseReminders, replaceReminders } from "@/lib/recipe-reminders";
 
 export const dynamic = "force-dynamic";
 
@@ -54,6 +55,15 @@ export async function POST(request: Request) {
       );
     }
 
+    let reminders = null;
+    if (body.reminders !== undefined) {
+      const parsed = parseReminders(body.reminders);
+      if ("error" in parsed) {
+        return NextResponse.json({ error: parsed.error }, { status: 400 });
+      }
+      reminders = parsed.reminders;
+    }
+
     // Create the recipe
     const result = await db.insert(recipes).values({
       name,
@@ -92,6 +102,8 @@ export async function POST(request: Request) {
         }
       }
     }
+
+    if (reminders) replaceReminders(recipeId, reminders);
 
     return NextResponse.json(
       { success: true, id: recipeId },

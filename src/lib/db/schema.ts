@@ -137,6 +137,22 @@ export const recipeIngredients = sqliteTable("recipe_ingredients", {
   sortOrder: integer("sort_order").default(0),
 });
 
+// A prep step of a recipe, for example "Take the beef out of the freezer".
+// When the recipe is on the meal plan, the app reminds the household
+// days_before days before the meal, at time (HH:MM, the time of the device).
+export const recipeReminders = sqliteTable("recipe_reminders", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  recipeId: integer("recipe_id")
+    .notNull()
+    .references(() => recipes.id, { onDelete: "cascade" }),
+  text: text("text").notNull(),
+  daysBefore: integer("days_before").notNull().default(1),
+  time: text("time").notNull().default("18:00"),
+  sortOrder: integer("sort_order").default(0),
+});
+
+export type RecipeReminder = typeof recipeReminders.$inferSelect;
+
 export const mealPlan = sqliteTable("meal_plan", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   date: text("date").notNull(),

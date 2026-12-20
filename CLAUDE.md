@@ -60,12 +60,13 @@ cli/                # The command-line client
 - `routeAccess()` in `src/lib/auth/scopes.ts` sets the access for each API route. A new API route is `browser-only` until you add it there.
 - With no `TUIS_PASSWORD`, requests with no token get full access. With `TUIS_PASSWORD`, they need a session cookie from `POST /api/session`.
 - Requests with a token are checked for scope on every route, including `/api/households/*`.
+- `/api/households/:id/reminders` and `/api/households/:id/calendar.ics` accept any token and leave out the areas that the token cannot read (`requestScopes()` in `validate.ts`). Only the calendar feed reads a token from `?token=` (`src/server/app.ts`).
 - Devices pair through `/api/pair`. See "Access control" in the README.
 
 ### The app (`apps/mobile`)
 - It has its own `package.json`, lint config and tests. The root type check, lint and tests ignore `apps/`. Run the app checks in `apps/mobile`: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build:web && npm run test:e2e:web`.
 - `src/api/` in the app records the API contracts as types. When you change an API route that the app uses, change the type and the demo server (`src/demo/`).
-- `src/lib/nextDue.ts` and `src/lib/ingredients.ts` in the app are copies of server files. Change both copies together.
+- `src/lib/nextDue.ts` and `src/lib/ingredients.ts` in the app are copies of server files. `src/lib/upcoming.ts` in the app is a copy of the rules in `src/lib/reminders.ts` on the server. Change both copies together.
 - `bun run build:web` exports the app into `web/`. The server serves `web/` and gives `index.html` for each path that is not a file.
 - Install the app packages on the Mac, not in the VM.
 

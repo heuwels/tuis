@@ -148,6 +148,16 @@ function initDb(): Db {
       FOREIGN KEY (recipe_id) REFERENCES recipes(id) ON DELETE CASCADE
     );
 
+    CREATE TABLE IF NOT EXISTS recipe_reminders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      recipe_id INTEGER NOT NULL,
+      text TEXT NOT NULL,
+      days_before INTEGER NOT NULL DEFAULT 1,
+      time TEXT NOT NULL DEFAULT '18:00',
+      sort_order INTEGER DEFAULT 0,
+      FOREIGN KEY (recipe_id) REFERENCES recipes(id) ON DELETE CASCADE
+    );
+
     CREATE TABLE IF NOT EXISTS meal_plan (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       date TEXT NOT NULL,

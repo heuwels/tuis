@@ -76,6 +76,8 @@ const HOUSEHOLD_AREA_SCOPES: Record<string, { read: string; write: string }> = {
   members: ROUTE_SCOPE_MAP["/api/users"],
 };
 
+const HOUSEHOLD_MIXED_AREAS = ["reminders", "calendar.ics"];
+
 function matchesPrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
@@ -95,6 +97,11 @@ export function routeAccess(pathname: string, method: string): RouteAccess {
   if (household) {
     const area = household[2];
     if (!area) return { kind: "scope", scope: pick(ROUTE_SCOPE_MAP["/api/users"], method) };
+    // The reminders and the calendar feed mix several areas. Any token may
+    // ask: the route leaves out each area that the token cannot read.
+    if (HOUSEHOLD_MIXED_AREAS.includes(area)) {
+      return method === "GET" || method === "HEAD" ? { kind: "any-token" } : { kind: "browser-only" };
+    }
     const scopes = HOUSEHOLD_AREA_SCOPES[area];
     return scopes ? { kind: "scope", scope: pick(scopes, method) } : { kind: "browser-only" };
   }
