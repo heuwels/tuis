@@ -98,6 +98,9 @@ function AddItem({ listId }: { listId: number }) {
             onChangeText={setText}
             onSubmitEditing={() => submit()}
             submitBehavior="submit"
+            // The web version of TextInput ignores submitBehavior. Without
+            // this, it blurs the field after each item.
+            blurOnSubmit={false}
             returnKeyType="done"
             accessibilityLabel="New item"
             testID="add-item"

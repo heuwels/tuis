@@ -52,6 +52,21 @@ test('shopping items can be added and checked off', async ({ page }) => {
   await expect(page.getByRole('checkbox', { name: 'lemons' })).toBeChecked()
 })
 
+test('the item field keeps the focus, so items can be added one after another', async ({ page }) => {
+  await startDemo(page)
+  await page.goto('/shopping')
+  const input = page.getByTestId('add-item')
+  await input.fill('limes')
+  await input.press('Enter')
+  await expect(page.getByText('limes', { exact: true })).toBeVisible()
+  // The web TextInput blurs after a submit unless it is told not to.
+  await page.waitForTimeout(300)
+  await expect(input).toBeFocused()
+  await page.keyboard.type('basil')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('basil', { exact: true })).toBeVisible()
+})
+
 test('a recipe scales and opens in cook mode', async ({ page }) => {
   await startDemo(page)
   await page.goto('/recipes')
