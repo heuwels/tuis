@@ -16,8 +16,10 @@ import { Diagram } from './Diagram'
 import { ItemSheet } from './ItemSheet'
 import { Markdown } from './Markdown'
 import { EditProjectSheet } from './ProjectForm'
+import { ChoresSheet } from './ChoresSheet'
+import { ProjectSite } from './ProjectSite'
 
-type Tab = 'overview' | 'materials' | 'equipment' | 'method' | 'diagrams' | 'questions'
+type Tab = 'overview' | 'materials' | 'equipment' | 'method' | 'diagrams' | 'site' | 'questions'
 
 export function statusTone(status: string): Tone {
   switch (status) {
@@ -244,6 +246,7 @@ export function ProjectDetail({ id, onDeleted }: { id: number; onDeleted?: () =>
   const [tab, setTab] = useState<Tab>('overview')
   const [editing, setEditing] = useState(false)
   const [shopping, setShopping] = useState(false)
+  const [chores, setChores] = useState(false)
   const [sheet, setSheet] = useState<{ kind: ItemKind; item?: ProjectItem } | null>(null)
 
   if (project.isPending) return <Loading />
@@ -265,6 +268,7 @@ export function ProjectDetail({ id, onDeleted }: { id: number; onDeleted?: () =>
     ['equipment', `Equipment · ${count(p.equipment)}`],
     ['method', `Method · ${count(p.steps)}`],
     ['diagrams', `Diagrams · ${p.diagrams.length}`],
+    ...(p.site ? [['site', 'Site plan'] as [Tab, string]] : []),
     ['questions', `Questions · ${t.openQuestions}`],
   ]
 
@@ -377,7 +381,10 @@ export function ProjectDetail({ id, onDeleted }: { id: number; onDeleted?: () =>
       {tab === 'method' && (
         <View style={{ gap: space.md }}>
           {p.steps.length === 0 ? <Muted>No steps yet.</Muted> : <StepList project={p} onTick={onTick} onOpen={onOpen} />}
-          <Row>{addButton('step', 'Add a step')}</Row>
+          <Row style={{ flexWrap: 'wrap' }}>
+            {addButton('step', 'Add a step')}
+            {t.steps > t.stepsDone && <Button label="Make chores" kind="secondary" icon="checkmark-circle-outline" onPress={() => setChores(true)} testID="project-chores" />}
+          </Row>
         </View>
       )}
 
@@ -390,6 +397,8 @@ export function ProjectDetail({ id, onDeleted }: { id: number; onDeleted?: () =>
         </View>
       )}
 
+      {tab === 'site' && p.site && <ProjectSite project={p} />}
+
       {tab === 'questions' && (
         <View style={{ gap: space.md }}>
           {p.questions.length === 0 ? <Muted>No open questions.</Muted> : <ItemList items={p.questions} onTick={onTick} onOpen={onOpen} />}
@@ -400,6 +409,7 @@ export function ProjectDetail({ id, onDeleted }: { id: number; onDeleted?: () =>
       <View style={{ height: space.lg, borderRadius: radius.sm }} />
       <EditProjectSheet key={editing ? `edit-${p.updatedAt}` : 'closed'} open={editing} onClose={() => setEditing(false)} project={p} />
       <ShoppingSheet key={shopping ? 'shop' : 'closed'} open={shopping} onClose={() => setShopping(false)} project={p} />
+      <ChoresSheet key={chores ? 'chores' : 'closed'} open={chores} onClose={() => setChores(false)} project={p} />
       {sheet && <ItemSheet key={sheet.item?.id ?? `new-${sheet.kind}`} open onClose={() => setSheet(null)} projectId={p.id} kind={sheet.kind} item={sheet.item} />}
     </View>
   )

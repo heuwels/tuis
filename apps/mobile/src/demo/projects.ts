@@ -6,9 +6,14 @@ import type { ItemKind, ProjectDetail, ProjectDiagram, ProjectHeader, ProjectIte
 import { addDays, todayIso } from '@/lib/dates'
 import { itemCost, PROJECT_STATUSES, totalsOf, type ProjectStatus } from '@/lib/projects'
 import { defineArea, NO_ROUTE, type DemoRequest } from './areas'
+import { DEMO_PROPOSAL } from './site'
+import type { Feature } from '@/lib/site/geometry'
 
-interface ProjectRow extends ProjectHeader {
+interface ProjectRow extends Omit<ProjectHeader, 'site'> {
   versions: { version: number; note: string | null; createdAt: string | null }[]
+  /** The changes to the site plan, with the shapes. The API shows a summary. */
+  proposal: { siteId: number; add: Feature[]; remove: string[] } | null
+  proposalAppliedAt: string | null
 }
 
 export interface ProjectsState {
@@ -69,6 +74,8 @@ function seed(): ProjectsState {
     budget: 2500,
     targetDate: addDays(today, 60),
     notes: null,
+    proposal: structuredClone(DEMO_PROPOSAL),
+    proposalAppliedAt: null,
     edited: [],
     version: 2,
     createdAt: stamp,
@@ -158,8 +165,9 @@ function seed(): ProjectsState {
 }
 
 function header(p: ProjectRow): ProjectHeader {
-  const { versions: _versions, ...rest } = p
-  return rest
+  const { versions: _versions, proposal, proposalAppliedAt, ...rest } = p
+  const site = proposal ? { siteId: proposal.siteId, add: proposal.add.map((f) => ({ key: f.key, kind: f.kind, name: f.name })), remove: proposal.remove, appliedAt: proposalAppliedAt } : null
+  return { ...rest, site }
 }
 
 function detail(state: ProjectsState, p: ProjectRow): ProjectDetail {
@@ -206,7 +214,7 @@ function handle(state: ProjectsState, req: DemoRequest) {
       if (!title) throw new ApiError(400, 'title is required')
       const newId = req.id()
       const stamp = req.now()
-      state.projects.push({ id: newId, householdId: hid, title, summary: body.summary ?? null, status: 'planning', budget: null, targetDate: null, notes: null, edited: [], version: 1, createdAt: stamp, updatedAt: stamp, versions: [{ version: 1, note: null, createdAt: stamp }] })
+      state.projects.push({ id: newId, householdId: hid, title, summary: body.summary ?? null, status: 'planning', budget: null, targetDate: null, notes: null, proposal: null, proposalAppliedAt: null, edited: [], version: 1, createdAt: stamp, updatedAt: stamp, versions: [{ version: 1, note: null, createdAt: stamp }] })
       return { id: newId, version: 1, created: true, kept: [], dropped: [], warnings: [] }
     }
     case 'GET projects/:id':

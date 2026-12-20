@@ -38,12 +38,34 @@ export interface ProjectHeader {
   budget: number | null
   targetDate: string | null // yyyy-MM-dd
   notes: string | null
+  /** The changes that the project makes to a site plan, or null. */
+  site: ProjectSite | null
   /** The header fields that the household changed. A push keeps them. */
   edited: string[]
   /** The number of pushes. 0 for a project from the app with no plan yet. */
   version: number
   createdAt: string | null
   updatedAt: string | null
+}
+
+export interface ProjectSite {
+  siteId: number
+  add: { key: string; kind: string; name: string | null }[]
+  remove: string[]
+  /** When the household put the changes into the site plan. */
+  appliedAt: string | null
+}
+
+export interface ChoresOutcome {
+  created: { id: number; name: string; nextDue: string }[]
+  skipped: string[]
+}
+
+export interface ChoresRequest {
+  itemIds?: number[]
+  startDate?: string
+  spread?: boolean
+  assignedTo?: number | null
 }
 
 export interface ProjectSummary extends ProjectHeader {
@@ -168,6 +190,8 @@ export function projectsApi(t: Transport) {
     addItem: (hid: number, id: number, body: ItemFields & { kind: ItemKind; name: string }) => t<ProjectDetail>('POST', `${base(hid)}/${id}/items`, body),
     updateItem: (hid: number, id: number, itemId: number, body: ItemEdit) => t<ProjectDetail>('PATCH', `${base(hid)}/${id}/items/${itemId}`, body),
     removeItem: (hid: number, id: number, itemId: number) => t<ProjectDetail>('DELETE', `${base(hid)}/${id}/items/${itemId}`),
+    applySite: (hid: number, id: number) => t<{ siteId: number; added: string[]; removed: string[] }>('POST', `${base(hid)}/${id}/site`),
+    chores: (hid: number, id: number, body: ChoresRequest) => t<ChoresOutcome>('POST', `${base(hid)}/${id}/chores`, body),
   }
 }
 
@@ -274,5 +298,30 @@ export function useTickProjectItem(id: number) {
     },
     onSuccess: (project) => client.setQueryData(key, project),
     onSettled: () => client.invalidateQueries({ queryKey: projectKeys.list(hid) }),
+  })
+}
+
+/** Put the changes of the project into its site plan. */
+export function useApplyProjectSite(id: number) {
+  const api = useProjectsApi()
+  const hid = useHouseholdId()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () => api.applySite(hid, id),
+    onSettled: () => {
+      client.invalidateQueries({ queryKey: ['projects', hid] })
+      client.invalidateQueries({ queryKey: ['sites', hid] })
+    },
+  })
+}
+
+/** Make chores from the steps of the project. */
+export function useProjectChores(id: number) {
+  const api = useProjectsApi()
+  const hid = useHouseholdId()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: ChoresRequest) => api.chores(hid, id, body),
+    onSettled: () => client.invalidateQueries(),
   })
 }
