@@ -52,6 +52,7 @@ cli/                # The command-line client
 - Never change or drop a column or a table in a way that loses data. Add columns with `ALTER TABLE ... ADD COLUMN` in a `try` block, as the other migrations do.
 - A migration that moves data must run in a transaction and must be safe to run again.
 - The server copies the database into `<data folder>/backups` at each start, before the migrations (`src/lib/db/backup.ts`). Keep this before `initDb`.
+- A push of a project plan must keep the work of the household (`src/lib/projects.ts`). Keep the ticks, the fields in `edited`, and the items with `origin = 'user'`. Delete an item that leaves the plan only if the household did not use it.
 - A PUT route that replaces a whole record must get every field from the client. The app sends the whole record for recipes, vehicles and Together ideas for this reason.
 - To check a change to the server, compare it with the previous version. Run the same API calls against both, each on a copy of one database. Then compare the responses and the rows.
 
@@ -66,7 +67,7 @@ cli/                # The command-line client
 ### The app (`apps/mobile`)
 - It has its own `package.json`, lint config and tests. The root type check, lint and tests ignore `apps/`. Run the app checks in `apps/mobile`: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build:web && npm run test:e2e:web`.
 - `src/api/` in the app records the API contracts as types. When you change an API route that the app uses, change the type and the demo server (`src/demo/`).
-- `src/lib/nextDue.ts` and `src/lib/ingredients.ts` in the app are copies of server files. `src/lib/upcoming.ts` in the app is a copy of the rules in `src/lib/reminders.ts` on the server. Change both copies together.
+- `src/lib/nextDue.ts` and `src/lib/ingredients.ts` in the app are copies of server files. `src/lib/upcoming.ts` in the app is a copy of the rules in `src/lib/reminders.ts` on the server. `itemCost` and `totalsOf` in `src/lib/projects.ts` of the app are copies of the same functions on the server. Change both copies together.
 - `bun run build:web` exports the app into `web/`. The server serves `web/` and gives `index.html` for each path that is not a file.
 - Install the app packages on the Mac, not in the VM.
 

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { View, type LayoutChangeEvent } from 'react-native'
-import Svg, { Circle, G, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg'
+import Svg, { Circle, G, Line, Path, Polyline, Rect, Text as SvgText } from 'react-native-svg'
 import { Text } from '@/components/ui'
-import { fonts, useColors } from '@/lib/theme'
+import { timelineBars } from '@/lib/projects'
+import { fonts, useColors, type Colors } from '@/lib/theme'
 
 // Small charts drawn with react-native-svg. They work on iOS, Android and the
 // web. Each chart fills the width of its parent.
@@ -149,6 +150,91 @@ export function ChartKey({ items }: { items: { name: string; color: string }[] }
           </Text>
         </View>
       ))}
+    </View>
+  )
+}
+
+/** Colours for the parts of a chart, in order. */
+export function chartPalette(c: Colors): string[] {
+  return [c.accent, c.late, c.today, '#5b7fa6', '#8a6fb0', '#4f9a94', '#b07a5b', c.muted]
+}
+
+function arc(cx: number, cy: number, r: number, inner: number, from: number, to: number): string {
+  // A full circle needs two arcs.
+  if (to - from >= Math.PI * 2 - 1e-6) to = from + Math.PI * 2 - 1e-4
+  const p = (radius: number, a: number) => `${cx + radius * Math.sin(a)} ${cy - radius * Math.cos(a)}`
+  const large = to - from > Math.PI ? 1 : 0
+  return `M ${p(r, from)} A ${r} ${r} 0 ${large} 1 ${p(r, to)} L ${p(inner, to)} A ${inner} ${inner} 0 ${large} 0 ${p(inner, from)} Z`
+}
+
+/** A ring chart with a key. The centre shows the total. */
+export function PieChart({ data, size = 160, format = String, accessibilityLabel }: { data: ChartPoint[]; size?: number; format?: (n: number) => string; accessibilityLabel: string }) {
+  const c = useColors()
+  const colors = chartPalette(c)
+  const parts = data.filter((d) => d.value > 0)
+  const total = parts.reduce((sum, d) => sum + d.value, 0)
+  let at = 0
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 }} accessibilityLabel={accessibilityLabel} role="img">
+      <Svg width={size} height={size}>
+        {total === 0 ? (
+          <Circle cx={size / 2} cy={size / 2} r={size / 2 - 1} fill={c.surface2} />
+        ) : (
+          parts.map((d, i) => {
+            const from = at
+            at += (d.value / total) * Math.PI * 2
+            return <Path key={i} d={arc(size / 2, size / 2, size / 2 - 1, size * 0.3, from, at)} fill={colors[i % colors.length]} />
+          })
+        )}
+        <SvgText x={size / 2} y={size / 2 + 5} fontSize={14} fill={c.text} textAnchor="middle" fontFamily={fonts.semibold}>
+          {format(Math.round(total * 100) / 100)}
+        </SvgText>
+      </Svg>
+      <View style={{ gap: 6, flexShrink: 1, minWidth: 140 }}>
+        {parts.map((d, i) => (
+          <View key={d.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors[i % colors.length] }} />
+            <Text variant="small" color={c.textSoft} style={{ flexShrink: 1 }}>
+              {`${d.label} · ${format(d.value)}`}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  )
+}
+
+/** Bars on a line of dates, one row for each item. */
+export function TimelineChart({ items, accessibilityLabel }: { items: { label: string; start: string; end: string }[]; accessibilityLabel: string }) {
+  const c = useColors()
+  const [width, onLayout] = useWidth()
+  const t = timelineBars(items)
+  const labelW = Math.min(140, width * 0.38)
+  const plotW = Math.max(0, width - labelW - 8)
+  const row = 26
+  const height = t.bars.length * row + LABEL_HEIGHT
+  const short = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })
+  return (
+    <View onLayout={onLayout} style={{ height }} accessibilityLabel={accessibilityLabel} role="img">
+      {width > 0 && (
+        <Svg width={width} height={height}>
+          {t.bars.map((b, i) => (
+            <G key={i}>
+              <SvgText x={0} y={i * row + 17} fontSize={11} fill={c.textSoft} fontFamily={fonts.regular}>
+                {b.label.length > 22 ? `${b.label.slice(0, 21)}…` : b.label}
+              </SvgText>
+              <Rect x={labelW + 8} y={i * row + 6} width={plotW} height={14} rx={3} fill={c.surface2} />
+              <Rect x={labelW + 8 + b.left * plotW} y={i * row + 6} width={Math.max(4, b.width * plotW)} height={14} rx={3} fill={c.accent} />
+            </G>
+          ))}
+          <SvgText x={labelW + 8} y={height - 4} fontSize={10} fill={c.muted} fontFamily={fonts.regular}>
+            {t.start ? short(t.start) : ''}
+          </SvgText>
+          <SvgText x={width} y={height - 4} fontSize={10} fill={c.muted} textAnchor="end" fontFamily={fonts.regular}>
+            {t.end ? short(t.end) : ''}
+          </SvgText>
+        </Svg>
+      )}
     </View>
   )
 }

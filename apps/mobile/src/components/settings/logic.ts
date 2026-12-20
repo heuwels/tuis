@@ -15,6 +15,7 @@ export const SCOPE_GROUPS = [
   { key: 'appliances', label: 'Appliances', scopes: ['appliances:read', 'appliances:write'] },
   { key: 'activities', label: 'Activities', scopes: ['activities:read', 'activities:write'] },
   { key: 'finance', label: 'Finance', scopes: ['finance:read', 'finance:write'] },
+  { key: 'projects', label: 'Projects', scopes: ['projects:read', 'projects:write'] },
   { key: 'users', label: 'Users', scopes: ['users:read', 'users:write'] },
   { key: 'stats', label: 'Stats', scopes: ['stats:read'] },
 ] as const

@@ -68,6 +68,9 @@ Warranties, manuals and the service history of each appliance. Vendors with call
 
 ![Quotes](docs/screenshots/08-quotes.png)
 
+### Projects
+Jobs around the house, planned with Claude. Each project has a price list, the equipment, the method in steps, diagrams, charts and the open questions. Tick off what you buy and what you do. See "Plan a project with Claude" below.
+
 ### Vehicles
 Rego, insurance and warranty dates, a fuel log, fuel economy and services.
 
@@ -190,6 +193,28 @@ Turn them on in **Settings > Reminders** on each phone. The phone schedules the 
 **Calendar feed.** `GET /api/households/<id>/calendar.ics` gives the meals, the prep steps, the chores and the house dates for the next 60 days. Subscribe to it in a calendar app. **Settings > Calendar feed** shows the link.
 
 If the server has a password, a calendar app cannot sign in. Then the link holds a read-only token in `?token=`. Only this route reads a token from the address. To stop a feed, delete its token.
+
+## Plan a project with Claude
+
+Connect Claude to the MCP server of Tuis at `/api/mcp`. Then use the `plan-project` prompt, for example "Move the garden shed and lay a patio". In Claude Code, the prompt is the `/mcp__tuis__plan-project` command.
+
+Claude reads what Tuis knows, then asks about the details, one question at a time. Then Claude pushes the plan with the `push_project` tool. The plan has these parts:
+
+- Materials, with the quantity, the price, the supplier and the date of the price.
+- Equipment that you own, buy, hire or borrow.
+- The method in steps, grouped in phases.
+- Diagrams as SVG, and bar, ring and timeline charts.
+- The questions that are still open, for example a permit to check with the council.
+
+Claude can push a new version of the plan at any time. A new version keeps your work:
+
+- Each tick stays.
+- A field that you change in the app stays, for example a price. The result of the push tells Claude which fields it kept.
+- An item that you add in the app stays.
+- An item that leaves the plan is deleted, unless you ticked it or changed it. Then it shows under "Not in the plan".
+- Each push is kept as a version.
+
+The server refuses an SVG with a script, an event attribute, an embedded element or a link out. A paired device gets the `projects` scopes when the server starts.
 
 ### Browser apps on a different address
 
