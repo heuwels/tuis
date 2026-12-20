@@ -108,6 +108,14 @@ describe("site drawing", () => {
     expect(size("Bedroom")).toBeGreaterThan(0);
   });
 
+  it("keeps the text size on the screen at each zoom", () => {
+    const size = (svg: string) => Number(svg.match(/font-size="([0-9.]+)"[^>]*>House</)![1]);
+    const one = renderSite(features).svg;
+    const four = renderSite(features, { zoom: 4 }).svg;
+    expect(size(four)).toBeCloseTo(size(one) / 4, 0);
+    expect(renderSite(features, { zoom: 40 }).svg).toBe(renderSite(features, { zoom: 8 }).svg);
+  });
+
   it("draws outlines with keys in outline mode", () => {
     const { svg } = renderSite(features, { outline: true });
     expect(svg).toContain(">shed<");

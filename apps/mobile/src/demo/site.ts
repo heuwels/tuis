@@ -198,7 +198,8 @@ function handleSites(state: SiteState, req: DemoRequest, core: DemoDb, hid: numb
         if (p.proposal && p.proposal.siteId === s.id && !p.proposalAppliedAt) proposal = { add: p.proposal.add, remove: p.proposal.remove }
       }
       const backdrop = req.params.get('backdrop') === '1' && s.backdrop ? s.backdrop : null
-      return renderSite(s.features, { name: s.name, northDeg: s.northDeg, proposal, backdrop })
+      const zoom = Number(req.params.get('zoom')) || 1
+      return renderSite(s.features, { name: s.name, northDeg: s.northDeg, proposal, backdrop, outline: req.params.get('outline') === '1', zoom })
     }
     case 'PATCH sites/:id/features/:key': {
       const s = find()

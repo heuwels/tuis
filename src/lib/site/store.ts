@@ -543,6 +543,7 @@ export interface RenderQuery {
   sizes?: boolean;
   focus?: string | null;
   outline: boolean;
+  zoom: number;
 }
 
 export function renderQuery(url: URL): RenderQuery {
@@ -558,6 +559,7 @@ export function renderQuery(url: URL): RenderQuery {
     sizes: flag("sizes", true),
     focus: url.searchParams.get("focus"),
     outline: flag("outline", false),
+    zoom: Math.min(8, Math.max(1, Number(url.searchParams.get("zoom")) || 1)),
   };
 }
 
@@ -585,6 +587,7 @@ export function render(householdId: number, siteId: number, q: RenderQuery): Res
       sizes: q.sizes,
       focus: q.focus,
       outline: q.outline,
+      zoom: q.zoom,
     }),
   };
 }

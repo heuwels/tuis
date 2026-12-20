@@ -48,6 +48,11 @@ export interface RenderOptions {
    * photo under the drawing shows through. Use it to check a trace.
    */
   outline?: boolean;
+  /**
+   * How far the viewer zooms in (1 to 8). Text and lines get smaller by the
+   * same factor, so that they keep their size on the screen, as on a map.
+   */
+  zoom?: number;
   /** Set by renderSite: the features that other features name as parent. */
   parents?: Set<string>;
 }
@@ -307,7 +312,8 @@ export function renderSite(features: Feature[], o: RenderOptions = {}): { svg: s
   const spanX = Math.max(box.maxX - box.minX, 1000);
   const spanY = Math.max(box.maxY - box.minY, 1000);
   const pad = Math.max(spanX, spanY) * 0.08;
-  const u = Math.max(spanX, spanY) / 500;
+  const zoom = Math.min(8, Math.max(1, o.zoom ?? 1));
+  const u = Math.max(spanX, spanY) / 500 / zoom;
   const header = o.name ? 22 * u : 0;
   const vx = box.minX - pad;
   const vy = box.minY - pad - header;

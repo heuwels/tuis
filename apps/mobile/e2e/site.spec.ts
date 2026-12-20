@@ -99,3 +99,17 @@ test('the open steps of a project become chores', async ({ page }) => {
   await expect(page.getByTestId('chores-outcome')).toContainText(/Tuis made \d+ chores/)
   await expect(page.getByTestId('chores-outcome')).toContainText('Lodge a Before You Dig Australia enquiry')
 })
+
+test('zooming in draws the labels at the same size on the screen', async ({ page }) => {
+  await startDemo(page)
+  await openArea(page, 'Site plan')
+  const drawing = page.getByTestId('site-drawing')
+  const label = drawing.locator('text', { hasText: /^Gum tree$/ }).first()
+  await expect(label).toBeVisible()
+  const before = (await label.boundingBox())!.height
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Zoom in' }).click()
+  await expect(page.getByText('Zoom 3×. Scroll to move around.')).toBeVisible()
+  // The drawing is three times as wide, but the text keeps its height.
+  await expect.poll(async () => (await label.boundingBox())!.height).toBeLessThan(before * 1.3)
+})
+

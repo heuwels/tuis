@@ -2,7 +2,7 @@
 // draws it with the MCP tools. The app shows it and changes the names and the
 // notes. The types follow src/lib/site of the Tuis server and the routes in
 // src/app/api/households/[householdId]/sites.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useTransport } from '@/lib/connection'
 import { useHouseholdId } from '@/lib/identity'
@@ -66,6 +66,10 @@ export interface FeatureEdit {
 export interface DrawOptions {
   project?: number | null
   backdrop?: boolean
+  /** Outlines over the photo, labelled with the feature keys. */
+  outline?: boolean
+  /** The zoom of the viewer: text and lines keep their size on the screen. */
+  zoom?: number
 }
 
 export function sitesApi(t: Transport) {
@@ -80,6 +84,8 @@ export function sitesApi(t: Transport) {
       const q = new URLSearchParams()
       if (o.project) q.set('project', String(o.project))
       if (o.backdrop) q.set('backdrop', '1')
+      if (o.outline) q.set('outline', '1')
+      if (o.zoom && o.zoom !== 1) q.set('zoom', String(o.zoom))
       const qs = q.toString()
       return t<SiteDrawing>('GET', `${base(hid)}/${id}/render${qs ? `?${qs}` : ''}`)
     },
@@ -103,7 +109,7 @@ export const siteKeys = {
   all: (hid: number) => ['sites', hid] as const,
   list: (hid: number) => ['sites', hid, 'list'] as const,
   one: (hid: number, id: number) => ['sites', hid, 'one', id] as const,
-  drawing: (hid: number, id: number, o: DrawOptions) => ['sites', hid, 'drawing', id, o.project ?? 0, !!o.backdrop] as const,
+  drawing: (hid: number, id: number, o: DrawOptions) => ['sites', hid, 'drawing', id, o.project ?? 0, !!o.backdrop, !!o.outline, o.zoom ?? 1] as const,
   history: (hid: number, id: number) => ['sites', hid, 'history', id] as const,
 }
 
@@ -122,7 +128,8 @@ export function useSite(id: number | null | undefined) {
 export function useSiteDrawing(id: number | null | undefined, o: DrawOptions = {}) {
   const api = useSitesApi()
   const hid = useHouseholdId()
-  return useQuery({ queryKey: siteKeys.drawing(hid, id ?? 0, o), queryFn: () => api.draw(hid, id!, o), enabled: !!hid && !!id })
+  // Keep the last drawing on the screen while the next zoom level loads.
+  return useQuery({ queryKey: siteKeys.drawing(hid, id ?? 0, o), queryFn: () => api.draw(hid, id!, o), enabled: !!hid && !!id, placeholderData: keepPreviousData })
 }
 
 export function useSiteHistory(id: number, enabled: boolean) {
