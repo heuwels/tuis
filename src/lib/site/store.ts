@@ -542,6 +542,7 @@ export interface RenderQuery {
   labels?: boolean;
   sizes?: boolean;
   focus?: string | null;
+  outline: boolean;
 }
 
 export function renderQuery(url: URL): RenderQuery {
@@ -556,6 +557,7 @@ export function renderQuery(url: URL): RenderQuery {
     labels: flag("labels", true),
     sizes: flag("sizes", true),
     focus: url.searchParams.get("focus"),
+    outline: flag("outline", false),
   };
 }
 
@@ -582,6 +584,7 @@ export function render(householdId: number, siteId: number, q: RenderQuery): Res
       labels: q.labels,
       sizes: q.sizes,
       focus: q.focus,
+      outline: q.outline,
     }),
   };
 }

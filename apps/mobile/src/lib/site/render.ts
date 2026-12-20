@@ -43,6 +43,11 @@ export interface RenderOptions {
   highlight?: string[];
   /** The key of a feature to zoom to, for example "house". */
   focus?: string | null;
+  /**
+   * Draw outlines with no fill, labelled with the feature keys, so that the
+   * photo under the drawing shows through. Use it to check a trace.
+   */
+  outline?: boolean;
   /** Set by renderSite: the features that other features name as parent. */
   parents?: Set<string>;
 }
@@ -94,6 +99,7 @@ const ORDER: Record<string, number> = {
 // app as "Inter_400Regular". Other systems use their own sans-serif font.
 const FONT = "Inter, Inter_400Regular, Helvetica, Arial, sans-serif";
 
+const OUTLINE = "#d6336c";
 const PROPOSAL = "#2f7a4f";
 const REMOVED = "#b4532a";
 
@@ -181,15 +187,21 @@ function drawFeature(f: Feature, hosts: Map<string, Geometry>, u: number, o: Ren
       // A building with rooms in it: the rooms carry the labels.
       if (label && f.kind !== "boundary" && !o.parents?.has(f.key) && (f.name || sizes)) {
         const m = metricsOf(g);
-        const full = [f.name, sizes && f.kind !== "zone" && m.area ? `${m.area} m²` : null].filter((x): x is string => !!x);
-        // A label that does not fit in its shape is left out, so that small
-        // rooms on a large site do not cover each other. Zoom in to see them.
+        const full = o.outline
+          ? [f.key]
+          : [f.name, sizes && f.kind !== "zone" && m.area ? `${m.area} m²` : null].filter((x): x is string => !!x);
+        // A label that does not fit in its shape gets smaller, so that small
+        // rooms on a large site do not cover each other. A vector can be
+        // zoomed, so a small label can still be read. Too small: leave it out.
         const box = bounds([g])!;
-        const fs = 11 * u;
-        const fits = (lines: string[]) =>
-          Math.max(...lines.map((l) => l.length)) * fs * 0.58 <= (box.maxX - box.minX) * 0.95 && lines.length * fs * 1.25 <= (box.maxY - box.minY) * 0.95;
-        const lines = [full, full.slice(0, 1)].find((l) => l.length > 0 && fits(l));
-        if (lines) out.push(textAt(centroid(g.points), lines, u, override?.stroke ?? "#2b2721"));
+        const scaleFor = (lines: string[]) =>
+          Math.min(
+            1,
+            ((box.maxX - box.minX) * 0.9) / (Math.max(...lines.map((l) => l.length)) * 11 * u * 0.58),
+            ((box.maxY - box.minY) * 0.9) / (lines.length * 11 * u * 1.25)
+          );
+        const choice = [full, full.slice(0, 1)].filter((l) => l.length > 0).map((l) => ({ l, k: scaleFor(l) })).find((c) => c.k >= 0.45);
+        if (choice) out.push(textAt(centroid(g.points), choice.l, u, override?.stroke ?? "#2b2721", 11 * choice.k));
       }
       if (f.kind === "boundary" && sizes) {
         g.points.forEach((p, i) => {
@@ -246,11 +258,16 @@ function drawFeature(f: Feature, hosts: Map<string, Geometry>, u: number, o: Ren
       if (f.kind === "tree") {
         const r = g.radius ?? 1500;
         out.push(`<circle cx="${n(g.at[0])}" cy="${n(g.at[1])}" r="${n(r)}" ${attrs(s)}/>`);
-        out.push(`<circle cx="${n(g.at[0])}" cy="${n(g.at[1])}" r="${n(Math.max(2 * u, r * 0.08))}" fill="#6b4f33"/>`);
+        out.push(`<circle cx="${n(g.at[0])}" cy="${n(g.at[1])}" r="${n(Math.max(2 * u, r * 0.08))}" fill="${o.outline ? s.stroke : "#6b4f33"}"/>`);
       } else {
         out.push(`<circle cx="${n(g.at[0])}" cy="${n(g.at[1])}" r="${n(g.radius ?? 3.5 * u)}" ${attrs(s)}/>`);
       }
-      if (label && f.name) out.push(textAt([g.at[0], g.at[1] - (g.radius ?? 3.5 * u) - 8 * u], [f.name], u, "#2b2721", 9));
+      const text = o.outline ? f.key : f.name;
+      if (label && text) {
+        // In outline mode the label sits next to the centre, so it is clear which dot it names.
+        const at: Point = o.outline ? [g.at[0], g.at[1] - 6 * u] : [g.at[0], g.at[1] - (g.radius ?? 3.5 * u) - 8 * u];
+        out.push(textAt(at, [text], u, o.outline ? s.stroke : "#2b2721", 9));
+      }
       break;
     }
   }
@@ -317,6 +334,7 @@ export function renderSite(features: Feature[], o: RenderOptions = {}): { svg: s
       continue;
     }
     if (highlight.has(f.key)) parts.push(drawFeature(f, hosts, u, o, { stroke: PROPOSAL, width: 2.5 * u }));
+    else if (o.outline) parts.push(drawFeature(f, hosts, u, o, { fill: "none", stroke: OUTLINE, width: Math.max(1.5 * u, Math.min(styleOf(f, u).width, 2.5 * u)) }));
     else parts.push(`<g${proposal ? ` opacity="${0.75}"` : ""}>${drawFeature(f, hosts, u, o)}</g>`);
   }
   for (const f of sortByOrder(proposal?.add ?? [])) {

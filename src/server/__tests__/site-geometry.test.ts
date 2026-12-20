@@ -97,12 +97,23 @@ describe("site drawing", () => {
     expect(svg).toContain("Patio");
   });
 
-  it("leaves out labels that do not fit, and the label of a building with rooms", () => {
-    const tiny = parseFeature({ key: "wc", kind: "room", name: "Toilet next to the laundry", parent: "house", geometry: { points: [[2000, 6000], [2900, 6000], [2900, 7500], [2000, 7500]] } }, "f");
-    const { svg } = renderSite([...features, tiny]);
+  it("shrinks a label that does not fit, leaves out one that is too small, and leaves out the label of a building with rooms", () => {
+    const room = (key: string, name: string, x1: number) =>
+      parseFeature({ key, kind: "room", name, parent: "house", geometry: { points: [[2000, 6000], [x1, 6000], [x1, 9000], [2000, 9000]] } }, "f");
+    const { svg } = renderSite([...features, room("wc", "Toilet next to the laundry", 2900), room("bed", "Bedroom", 5000)]);
     expect(svg).not.toContain("Toilet next to the laundry");
     expect(svg).not.toContain(">House<");
-    expect(svg).toContain("Shed &amp; tools");
+    const size = (text: string) => Number(svg.match(new RegExp(`font-size="([0-9.]+)"[^>]*>${text}<`))![1]);
+    expect(size("Bedroom")).toBeLessThan(size("Shed &amp; tools"));
+    expect(size("Bedroom")).toBeGreaterThan(0);
+  });
+
+  it("draws outlines with keys in outline mode", () => {
+    const { svg } = renderSite(features, { outline: true });
+    expect(svg).toContain(">shed<");
+    expect(svg).not.toContain("Shed &amp; tools");
+    expect(svg).not.toContain('fill="#d8d2c8"');
+    expect(svg).toContain('stroke="#d6336c"');
   });
 
   it("zooms to one feature with focus, and frames the features, not the photo", () => {
