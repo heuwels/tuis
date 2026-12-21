@@ -126,6 +126,6 @@ export function routeAccess(pathname: string, method: string): RouteAccess {
     }
   }
 
-  // Tokens, pairing codes, Google Calendar, e2e cleanup, and anything new.
+  // Tokens, pairing codes, Google Calendar, and anything new.
   return { kind: "browser-only" };
 }
