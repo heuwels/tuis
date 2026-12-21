@@ -29,6 +29,9 @@ export interface Vehicle {
   warrantyExpiryDate: string | null
   warrantyExpiryKm: number | null
   notes: string | null
+  /** The place on the site plan: a feature of a site. */
+  siteId: number | null
+  featureKey: string | null
   createdAt: string | null
   updatedAt: string | null
 }
@@ -71,8 +74,8 @@ export interface VehicleWithDetails extends Vehicle {
   fuelLogs: FuelLog[]
 }
 
-/** The body of POST /api/vehicles and PUT /api/vehicles/:id. */
-export type VehicleWriteRequest = Omit<Vehicle, 'id' | 'createdAt' | 'updatedAt' | 'imageUrl'> & { imageUrl?: string | null }
+/** The body of POST /api/vehicles and PUT /api/vehicles/:id. Leave the place out to keep it as it is. */
+export type VehicleWriteRequest = Omit<Vehicle, 'id' | 'createdAt' | 'updatedAt' | 'imageUrl' | 'siteId' | 'featureKey'> & { imageUrl?: string | null; siteId?: number | null; featureKey?: string | null }
 
 export interface FuelWriteRequest {
   date: string

@@ -2,7 +2,9 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { drawSitePrompt, planProjectPrompt } from "@/lib/mcp/server";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { createMcpServer, drawSitePrompt, planProjectPrompt } from "@/lib/mcp/server";
 
 // The site plan, the inventory, project proposals and steps to chores,
 // through the real server on a temporary data folder.
@@ -211,6 +213,43 @@ describe("inventory and places", () => {
     expect(app1).toMatchObject({ brand: "Fisher", siteId, featureKey: "garage" });
     const bad = await send("PUT", `/api/appliances/${id}`, { name: "Fridge", siteId, featureKey: "moon" });
     expect(bad.status).toBe(400);
+  });
+
+  it("places an appliance through the household route, which the app uses", async () => {
+    const list = `/api/households/${hid}/appliances`;
+    const { id } = await json(send("POST", list, { name: "Freezer", siteId, featureKey: "garage" }));
+    expect(await json(get(`${list}/${id}`))).toMatchObject({ siteId, featureKey: "garage" });
+    await send("PUT", `${list}/${id}`, { name: "Freezer", brand: "Westinghouse" });
+    expect(await json(get(`${list}/${id}`))).toMatchObject({ brand: "Westinghouse", siteId, featureKey: "garage" });
+    expect((await send("PUT", `${list}/${id}`, { name: "Freezer", siteId, featureKey: "moon" })).status).toBe(400);
+    await send("PUT", `${list}/${id}`, { name: "Freezer", siteId: null, featureKey: null });
+    expect(await json(get(`${list}/${id}`))).toMatchObject({ siteId: null, featureKey: null });
+    // A household cannot use the site of another household.
+    expect((await send("POST", `/api/households/${otherHid}/appliances`, { name: "Kettle", siteId, featureKey: "garage" })).status).toBe(400);
+  });
+
+  it("places an appliance through the MCP tool and keeps its other details", async () => {
+    const list = `/api/households/${hid}/appliances`;
+    const { id } = await json(send("POST", list, { name: "Oven", brand: "Westinghouse", warrantyExpiry: "2028-01-01" }));
+    const server = Bun.serve({ port: 0, fetch: app.fetch });
+    const mcp = createMcpServer(`http://localhost:${server.port}`);
+    const client = new Client({ name: "test", version: "1.0.0" });
+    try {
+      const [a, b] = InMemoryTransport.createLinkedPair();
+      await Promise.all([mcp.connect(a), client.connect(b)]);
+      const r = await client.callTool({ name: "update_appliance", arguments: { householdId: hid, id, siteId, featureKey: "garage" } });
+      expect(r.isError).toBeFalsy();
+    } finally {
+      await client.close();
+      await server.stop(true);
+    }
+    expect(await json(get(`${list}/${id}`))).toMatchObject({ name: "Oven", brand: "Westinghouse", warrantyExpiry: "2028-01-01", siteId, featureKey: "garage" });
+  });
+
+  it("places a new vehicle", async () => {
+    const { id } = await json(send("POST", "/api/vehicles", { name: "Ute", siteId, featureKey: "garage" }));
+    expect(await json(get(`/api/vehicles/${id}`))).toMatchObject({ siteId, featureKey: "garage" });
+    expect((await send("POST", "/api/vehicles", { name: "Van", siteId, featureKey: "moon" })).status).toBe(400);
   });
 });
 

@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native'
 import { useAppliance, useDeleteAppliance, useVendors } from '@/api/house'
 import { confirm } from '@/components/chores/ChoreSheets'
 import { Button, Card, Divider, ErrorState, Loading, Muted, Row, SectionHeader, Text } from '@/components/ui'
+import { placeOf, usePlaceName } from '@/components/site/PlacePicker'
 import { totalCost } from '@/components/vendors/contact'
 import { money } from '@/components/quotes/money'
 import { relativeDay } from '@/lib/dates'
@@ -21,6 +22,7 @@ export function ApplianceDetail({ id, onDeleted }: { id: number; onDeleted?: () 
   const vendors = useVendors()
   const remove = useDeleteAppliance()
   const [editing, setEditing] = useState(false)
+  const place = usePlaceName(placeOf(appliance.data))
 
   if (appliance.isPending) return <Loading />
   if (appliance.isError) return <ErrorState error={appliance.error} onRetry={() => appliance.refetch()} />
@@ -74,6 +76,7 @@ export function ApplianceDetail({ id, onDeleted }: { id: number; onDeleted?: () 
       <Facts>
         <Fact label="Purchase date" value={a.purchaseDate ? longDate(a.purchaseDate) : 'Not known'} />
         <Fact label="Warranty expiry" value={a.warrantyExpiry ? longDate(a.warrantyExpiry) : 'None'} tone={status ? WARRANTY_TONES[status] : undefined} />
+        {place ? <Fact label="On the site plan" value={place} /> : null}
       </Facts>
 
       {(a.manualUrl || a.warrantyDocUrl) && (

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { AU_STATES, useSaveVehicle, type Vehicle } from '@/api/vehicles'
 import { Button, Chip, Field, Row, Sheet, Text } from '@/components/ui'
+import { PlacePicker, placeOf, samePlace, type Place } from '@/components/site/PlacePicker'
 import { haptics } from '@/lib/haptics'
 import { space, useColors, useLayoutClass } from '@/lib/theme'
 import { validateVehicle, vehicleDraft, type VehicleDraft, type VehicleErrors } from './logic'
@@ -19,6 +20,7 @@ export function VehicleFormSheet({ open, vehicle, onClose, onSaved }: { open: bo
   const c = useColors()
   const save = useSaveVehicle()
   const [draft, setDraft] = useState<VehicleDraft>(() => vehicleDraft(vehicle))
+  const [place, setPlace] = useState<Place>(() => placeOf(vehicle))
   const [errors, setErrors] = useState<VehicleErrors>({})
   const [serverError, setServerError] = useState<string | null>(null)
   const set = <K extends keyof VehicleDraft>(key: K) => (value: VehicleDraft[K]) => setDraft((d) => ({ ...d, [key]: value }))
@@ -32,7 +34,7 @@ export function VehicleFormSheet({ open, vehicle, onClose, onSaved }: { open: bo
     }
     setErrors({})
     // The server clears any field that the body leaves out, so keep the photo.
-    const body = { ...result.body, imageUrl: vehicle?.imageUrl ?? null }
+    const body = { ...result.body, imageUrl: vehicle?.imageUrl ?? null, ...(samePlace(place, placeOf(vehicle)) ? {} : place) }
     save.mutate(
       { id: vehicle?.id, body },
       {
@@ -72,6 +74,7 @@ export function VehicleFormSheet({ open, vehicle, onClose, onSaved }: { open: bo
         </Half>
       </Row>
       <Field label="Odometer (km)" value={draft.currentOdometer} onChangeText={set('currentOdometer')} keyboardType="number-pad" inputMode="numeric" error={errors.currentOdometer} />
+      <PlacePicker value={place} onChange={setPlace} />
 
       {heading('Registration')}
       <Field label="Rego number" value={draft.regoNumber} onChangeText={set('regoNumber')} autoCapitalize="characters" placeholder="ABC123" />

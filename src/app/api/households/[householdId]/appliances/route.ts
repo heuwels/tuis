@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { appliances } from "@/lib/db/schema";
 import { eq, like, or, desc, and } from "drizzle-orm";
 import { validateApiRequest } from "@/lib/auth/validate";
+import { parsePlace } from "@/lib/site/store";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +81,13 @@ export async function POST(
     }
 
     const householdId = parseInt((await params).householdId);
+    const place = parsePlace(body, householdId);
+    if (place && "error" in place) {
+      return NextResponse.json({ error: place.error }, { status: 400 });
+    }
+
     const result = await db.insert(appliances).values({
+      ...(place ?? {}),
       name,
       location: location || null,
       brand: brand || null,

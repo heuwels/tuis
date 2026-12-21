@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { useSaveAppliance, type Appliance, type ApplianceWriteRequest } from '@/api/house'
 import { Button, Chip, Field, Muted, Row, Sheet, Text } from '@/components/ui'
+import { PlacePicker, placeOf, samePlace, type Place } from '@/components/site/PlacePicker'
 import { haptics } from '@/lib/haptics'
 import { space, useColors } from '@/lib/theme'
 import { DateField } from './shared'
@@ -38,6 +39,7 @@ export function ApplianceFormSheet({ open, appliance, onClose, onSaved }: { open
   const c = useColors()
   const save = useSaveAppliance()
   const [draft, setDraft] = useState<Draft>(() => fromAppliance(appliance))
+  const [place, setPlace] = useState<Place>(() => placeOf(appliance))
   const [error, setError] = useState<string | null>(null)
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft((d) => ({ ...d, [key]: value }))
 
@@ -55,6 +57,7 @@ export function ApplianceFormSheet({ open, appliance, onClose, onSaved }: { open
       manualUrl: draft.manualUrl.trim() || null,
       warrantyDocUrl: draft.warrantyDocUrl.trim() || null,
       notes: draft.notes.trim() || null,
+      ...(samePlace(place, placeOf(appliance)) ? {} : place),
     }
     save.mutate(
       { id: appliance?.id, body },
@@ -86,6 +89,7 @@ export function ApplianceFormSheet({ open, appliance, onClose, onSaved }: { open
           ))}
         </Row>
       </View>
+      <PlacePicker value={place} onChange={setPlace} />
       <Row style={{ alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>
           <Field label="Brand" value={draft.brand} onChangeText={(v) => set('brand', v)} placeholder="For example, Bosch" />

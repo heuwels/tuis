@@ -4,6 +4,7 @@
 import { ApiError } from '@/api/http'
 import type { Appliance, Quote, QuoteBudget, ServiceHistoryItem, Vendor } from '@/api/house'
 import { addDays, todayIso } from '@/lib/dates'
+import { demoPlace } from './place'
 import { defineArea, NO_ROUTE, type DemoRequest } from './areas'
 import type { DemoDb } from './server'
 
@@ -78,6 +79,8 @@ function seed(core: DemoDb): HouseState {
     warrantyDocUrl,
     householdId: 1,
     notes,
+    siteId: name === 'Dishwasher' ? 1 : null,
+    featureKey: name === 'Dishwasher' ? 'kitchen' : null,
     createdAt: stamp,
     updatedAt: at(updated),
   })
@@ -188,6 +191,9 @@ function handle(state: HouseState, req: DemoRequest, core: DemoDb): unknown {
         warrantyDocUrl: body.warrantyDocUrl || null,
         householdId: hid,
         notes: body.notes || null,
+        siteId: null,
+        featureKey: null,
+        ...demoPlace(core, body, hid),
         // The server writes null here, so a new appliance comes last in the list.
         createdAt: null,
         updatedAt: null,
@@ -211,6 +217,7 @@ function handle(state: HouseState, req: DemoRequest, core: DemoDb): unknown {
         manualUrl: body?.manualUrl || null,
         warrantyDocUrl: body?.warrantyDocUrl || null,
         notes: body?.notes || null,
+        ...demoPlace(core, body, hid),
         updatedAt: req.now(),
       })
       return ok

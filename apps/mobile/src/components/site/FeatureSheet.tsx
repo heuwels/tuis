@@ -1,7 +1,10 @@
+import { useRouter, type Href } from 'expo-router'
 import { useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
+import { useAppliances } from '@/api/house'
 import { useInventory } from '@/api/inventory'
 import { useRemoveFeature, useUpdateFeature, type Accuracy, type SiteFeature } from '@/api/sites'
+import { useVehicles } from '@/api/vehicles'
 import { confirm } from '@/components/chores/ChoreSheets'
 import { Button, Chip, ChipRow, Field, Muted, Row, SectionHeader, Sheet, Text } from '@/components/ui'
 import { ACCURACIES } from '@/lib/site/geometry'
@@ -16,11 +19,23 @@ export function FeatureSheet({ siteId, feature, onClose }: { siteId: number; fea
   const c = useColors()
   const update = useUpdateFeature(siteId)
   const remove = useRemoveFeature(siteId)
+  const router = useRouter()
   const inventory = useInventory()
+  const appliances = useAppliances()
+  const vehicles = useVehicles('')
   const [name, setName] = useState(feature.name ?? '')
   const [notes, setNotes] = useState(feature.notes ?? '')
   const [accuracy, setAccuracy] = useState<Accuracy>(feature.accuracy)
-  const here = (inventory.data ?? []).filter((i) => i.siteId === siteId && i.featureKey === feature.key)
+  const isHere = (x: { siteId: number | null; featureKey: string | null }) => x.siteId === siteId && x.featureKey === feature.key
+  const here: { key: string; text: string; href?: string }[] = [
+    ...(appliances.data ?? []).filter(isHere).map((a) => ({ key: `appliance-${a.id}`, text: a.name, href: `/appliances/${a.id}` })),
+    ...(vehicles.data ?? []).filter(isHere).map((v) => ({ key: `vehicle-${v.id}`, text: v.name, href: `/vehicles/${v.id}` })),
+    ...(inventory.data ?? []).filter(isHere).map((i) => ({ key: `item-${i.id}`, text: [i.name, i.spot].filter(Boolean).join(' · ') })),
+  ]
+  const go = (href: string) => {
+    onClose()
+    router.push(href as Href)
+  }
   const sizes = metricsText(feature.metrics, feature.kind)
   const sides = feature.metrics.sides && feature.metrics.sides.length > 1 && feature.metrics.sides.length <= 12 ? feature.metrics.sides : null
 
@@ -69,9 +84,15 @@ export function FeatureSheet({ siteId, feature, onClose }: { siteId: number; fea
         {here.length > 0 && (
           <View style={{ gap: space.xs }}>
             <SectionHeader title="Kept here" count={here.length} />
-            {here.map((i) => (
-              <Text key={i.id}>{[i.name, i.spot].filter(Boolean).join(' · ')}</Text>
-            ))}
+            {here.map(({ key, text, href }) =>
+              href ? (
+                <Pressable key={key} onPress={() => go(href)} accessibilityRole="link" accessibilityLabel={`Open ${text}`} hitSlop={6}>
+                  <Text color={c.accent}>{text}</Text>
+                </Pressable>
+              ) : (
+                <Text key={key}>{text}</Text>
+              ),
+            )}
           </View>
         )}
         {update.error || remove.error ? (

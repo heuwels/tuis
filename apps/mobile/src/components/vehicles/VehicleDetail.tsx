@@ -4,6 +4,7 @@ import { View } from 'react-native'
 import { useDeleteFuel, useDeleteVehicle, useVehicle, useVehicleCosts, type FuelLog, type VehicleService, type VehicleWithDetails } from '@/api/vehicles'
 import { confirm } from '@/components/chores/ChoreSheets'
 import { Button, Card, Divider, ErrorState, IconButton, Loading, Muted, Row, SectionHeader, Text } from '@/components/ui'
+import { placeOf, usePlaceName } from '@/components/site/PlacePicker'
 import { haptics } from '@/lib/haptics'
 import { radius, space, useColors } from '@/lib/theme'
 import { FuelEconomy } from './FuelEconomy'
@@ -17,6 +18,7 @@ const FUEL_PAGE = 8
 
 function Summary({ v }: { v: VehicleWithDetails }) {
   const c = useColors()
+  const place = usePlaceName(placeOf(v))
   const dates = [
     { label: 'Rego', date: v.regoExpiry },
     { label: 'Insurance', date: v.insuranceExpiry },
@@ -42,6 +44,7 @@ function Summary({ v }: { v: VehicleWithDetails }) {
       <InfoRow label="Registration" value={v.regoNumber ? `${v.regoNumber}${v.regoState ? ` (${v.regoState})` : ''}` : null} />
       <InfoRow label="Insurer" value={v.insuranceProvider} />
       <InfoRow label="Warranty limit" value={v.warrantyExpiryKm ? km(v.warrantyExpiryKm) : null} />
+      <InfoRow label="On the site plan" value={place} />
       <InfoRow label="Colour" value={v.colour} />
       <InfoRow label="VIN" value={v.vin} />
       <InfoRow label="Purchased" value={v.purchaseDate ? `${longDate(v.purchaseDate)}${v.purchasePrice ? ` · ${moneyWhole(v.purchasePrice)}` : ''}` : v.purchasePrice ? moneyWhole(v.purchasePrice) : null} />

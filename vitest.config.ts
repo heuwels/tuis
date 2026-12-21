@@ -8,6 +8,8 @@ export default defineConfig({
     },
   },
   test: {
+    // Vitest on Bun loads the CommonJS build of zod with no "z" export. Use the ES build.
+    server: { deps: { inline: ["zod"] } },
     exclude: ["node_modules/**", "apps/**", "cli/**", "mcp-server/**", "web/**"],
   },
 });

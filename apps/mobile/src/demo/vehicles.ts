@@ -3,6 +3,7 @@
 import { ApiError } from '@/api/http'
 import type { FuelAnalytics, FuelLog, FuelMonth, Vehicle, VehicleCostSummary, VehicleService } from '@/api/vehicles'
 import { addDays, todayIso } from '@/lib/dates'
+import { demoPlace } from './place'
 import { defineArea, NO_ROUTE } from './areas'
 
 type ServiceRow = Omit<VehicleService, 'vendorName'>
@@ -165,7 +166,7 @@ function seedState(): VehiclesState {
   const d = (days: number) => addDays(today, days)
   const stamp = new Date().toISOString()
   const old = `${d(-30)}T09:00:00.000Z`
-  const base = { vin: null, imageUrl: null, createdAt: old, updatedAt: old }
+  const base = { vin: null, imageUrl: null, siteId: 1 as number | null, featureKey: 'driveway' as string | null, createdAt: old, updatedAt: old }
   const vehicles: Vehicle[] = [
     {
       ...base,
@@ -331,6 +332,9 @@ export const vehicles = defineArea<VehiclesState>({
           warrantyExpiryDate: f('warrantyExpiryDate'),
           warrantyExpiryKm: f('warrantyExpiryKm'),
           notes: f('notes'),
+          siteId: null,
+          featureKey: null,
+          ...demoPlace(core, body, null),
           createdAt: req.now(),
           updatedAt: req.now(),
         })
@@ -362,6 +366,7 @@ export const vehicles = defineArea<VehiclesState>({
           warrantyExpiryDate: f('warrantyExpiryDate'),
           warrantyExpiryKm: f('warrantyExpiryKm'),
           notes: f('notes'),
+          ...demoPlace(core, body, null),
           updatedAt: req.now(),
         })
         return { success: true }

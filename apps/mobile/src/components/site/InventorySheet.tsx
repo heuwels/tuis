@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useAddInventory, useRemoveInventory, useUpdateInventory, type InventoryFields, type InventoryItem } from '@/api/inventory'
-import { useSite, useSites } from '@/api/sites'
 import { confirm } from '@/components/chores/ChoreSheets'
-import { Button, Chip, ChipRow, Field, Muted, Row, Sheet, Text } from '@/components/ui'
-import { PLACE_KINDS, featureTitle } from '@/lib/site/labels'
+import { Button, Field, Muted, Row, Sheet } from '@/components/ui'
 import { space, useColors } from '@/lib/theme'
+import { PlacePicker, placeOf, type Place } from './PlacePicker'
 
 /** Add a thing, or change one. Only the fields that changed are sent. */
 export function InventorySheet({ item, onClose }: { item?: InventoryItem; onClose: () => void }) {
@@ -13,20 +12,16 @@ export function InventorySheet({ item, onClose }: { item?: InventoryItem; onClos
   const add = useAddInventory()
   const update = useUpdateInventory()
   const remove = useRemoveInventory()
-  const sites = useSites()
-  const siteId = item?.siteId ?? sites.data?.[0]?.id ?? null
-  const site = useSite(siteId)
+  const [place, setPlace] = useState<Place>(() => placeOf(item))
   const [draft, setDraft] = useState({
     name: item?.name ?? '',
     category: item?.category ?? '',
     quantity: item?.quantity === null || item?.quantity === undefined ? '' : String(item.quantity),
     spot: item?.spot ?? '',
     notes: item?.notes ?? '',
-    featureKey: item?.featureKey ?? null,
   })
   const [error, setError] = useState<string | null>(null)
   const set = (k: keyof typeof draft) => (v: string) => setDraft((d) => ({ ...d, [k]: v }))
-  const places = (site.data?.features ?? []).filter((f) => PLACE_KINDS.includes(f.kind)).sort((a, b) => featureTitle(a).localeCompare(featureTitle(b)))
   const busy = add.isPending || update.isPending || remove.isPending
 
   const save = () => {
@@ -40,8 +35,7 @@ export function InventorySheet({ item, onClose }: { item?: InventoryItem; onClos
       quantity,
       spot: draft.spot.trim() || null,
       notes: draft.notes.trim() || null,
-      siteId: draft.featureKey ? siteId : null,
-      featureKey: draft.featureKey,
+      ...place,
     }
     if (!item) return add.mutate({ ...next, name: next.name! }, { onSuccess: onClose, onError: (e) => setError(e.message) })
     const body: InventoryFields = {}
@@ -76,21 +70,7 @@ export function InventorySheet({ item, onClose }: { item?: InventoryItem; onClos
             <Field label="Quantity" value={draft.quantity} onChangeText={set('quantity')} keyboardType="decimal-pad" />
           </View>
         </Row>
-        <View style={{ gap: space.xs }}>
-          <Text variant="label" color={c.textSoft}>
-            Where is it?
-          </Text>
-          {places.length === 0 ? (
-            <Muted>Add a site plan to choose a room or a building. You can type the place in the spot for now.</Muted>
-          ) : (
-            <ChipRow>
-              <Chip label="No place" selected={!draft.featureKey} onPress={() => setDraft((d) => ({ ...d, featureKey: null }))} />
-              {places.map((f) => (
-                <Chip key={f.key} label={featureTitle(f)} selected={draft.featureKey === f.key} onPress={() => setDraft((d) => ({ ...d, featureKey: f.key }))} />
-              ))}
-            </ChipRow>
-          )}
-        </View>
+        <PlacePicker label="Where is it?" value={place} onChange={setPlace} />
         <Field label="Spot" value={draft.spot} onChangeText={set('spot')} placeholder="For example Shelf 2, on the left" testID="inventory-spot" />
         <Field label="Notes" value={draft.notes} onChangeText={set('notes')} multiline />
         {error ? (

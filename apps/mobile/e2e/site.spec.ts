@@ -73,6 +73,85 @@ test('the inventory is grouped by place, and a new thing shows in its room', asy
   await expect(page.getByRole('dialog', { name: 'Garage' }).getByText('Ladder · On the back wall')).toBeVisible()
 })
 
+test('an appliance and a vehicle get a place on the site plan', async ({ page }) => {
+  await startDemo(page)
+  await openArea(page, 'Appliances')
+  await page.getByText('Lawn mower', { exact: true }).first().click()
+  await page.getByTestId('edit-appliance').click()
+  const form = page.getByRole('dialog', { name: 'Edit appliance' })
+  await form.getByTestId('place-picker').getByRole('button', { name: 'Shed', exact: true }).click()
+  await page.getByTestId('save-appliance').click()
+  await expect(form).toBeHidden()
+  await expect(page.getByText('On the site plan')).toBeVisible()
+
+  await openArea(page, 'Vehicles')
+  await page.getByText('Ute', { exact: true }).first().click()
+  await page.getByTestId('edit-vehicle').click()
+  const vehicle = page.getByRole('dialog', { name: 'Edit vehicle' })
+  await vehicle.getByTestId('place-picker').getByRole('button', { name: 'Garage', exact: true }).click()
+  await page.getByTestId('save-vehicle').click()
+  await expect(vehicle).toBeHidden()
+
+  await openArea(page, 'Site plan')
+  await page.getByTestId('feature-garage').click()
+  await expect(page.getByRole('dialog', { name: 'Garage' }).getByRole('link', { name: 'Open Ute' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('feature-shed').click()
+  await page.getByRole('dialog', { name: 'Shed' }).getByRole('link', { name: 'Open Lawn mower' }).click()
+  await expect(page.getByRole('heading', { name: 'Lawn mower' })).toBeVisible()
+})
+
+test('the photo moves under the drawing, and the history can put it back', async ({ page }) => {
+  await startDemo(page)
+  await openArea(page, 'Site plan')
+  const chooser = page.waitForEvent('filechooser')
+  await page.getByTestId('site-photo').click()
+  await (await chooser).setFiles('assets/icon.png')
+  await page.getByTestId('site-move-photo').click()
+
+  const canvas = page.getByTestId('photo-canvas')
+  const image = page.getByTestId('photo-image')
+  const values = page.getByTestId('photo-values')
+  await expect(image).toBeVisible()
+  await expect(values).toHaveText('15.0 m wide, turned 0.0°')
+  const from = (await image.boundingBox())!
+  const area = (await canvas.boundingBox())!
+  await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(area.x + area.width / 2 + 40, area.y + area.height / 2 + 60, { steps: 5 })
+  await page.mouse.up()
+  const to = (await image.boundingBox())!
+  expect(to.x - from.x).toBeCloseTo(40, 0)
+  expect(to.y - from.y).toBeCloseTo(60, 0)
+
+  await page.getByRole('button', { name: 'Make the photo larger' }).click()
+  await page.getByRole('button', { name: 'Turn the photo right' }).click()
+  await expect(values).toHaveText('15.1 m wide, turned 0.5°')
+
+  // The view moves, and the values of the photo stay.
+  await page.getByRole('button', { name: 'Zoom in' }).click()
+  await page.getByRole('button', { name: 'Move the view' }).click()
+  await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(area.x + area.width / 2 + 30, area.y + area.height / 2, { steps: 3 })
+  await page.mouse.up()
+  await expect(values).toHaveText('15.1 m wide, turned 0.5°')
+
+  await page.getByTestId('photo-save').click()
+  await expect(page.getByTestId('site-drawing')).toBeVisible()
+  await page.getByTestId('site-move-photo').click()
+  await expect(values).toHaveText('15.1 m wide, turned 0.5°')
+  await page.getByTestId('photo-save').click()
+
+  await page.getByTestId('site-history').click()
+  const history = page.getByRole('dialog', { name: 'History of the site' })
+  await expect(history.getByText('Before: Move the photo')).toHaveCount(1)
+  await history.getByRole('button', { name: 'Put back' }).first().click()
+  await expect(history).toBeHidden()
+  await page.getByTestId('site-move-photo').click()
+  await expect(values).toHaveText('15.0 m wide, turned 0.0°')
+})
+
 test('a project shows its changes on the site, and puts them in when done', async ({ page }) => {
   await startDemo(page)
   await openArea(page, 'Projects')

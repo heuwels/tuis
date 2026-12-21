@@ -55,7 +55,7 @@ cli/                # The command-line client
 - The server copies the database into `<data folder>/backups` at each start, before the migrations (`src/lib/db/backup.ts`). Keep this before `initDb`.
 - A push of a project plan must keep the work of the household (`src/lib/projects.ts`). Keep the ticks, the fields in `edited`, and the items with `origin = 'user'`. Delete an item that leaves the plan only if the household did not use it.
 - Each change to a site plan keeps a copy of the site first (`site_history` in `src/lib/site/store.ts`). Keep this for each new write to a site.
-- The PUT routes of appliances and vehicles change `siteId` and `featureKey` only when the body has them. An older client does not send them, so the place stays.
+- The PUT routes of appliances (both route trees) and vehicles change `siteId` and `featureKey` only when the body has them. An older client does not send them, so the place stays.
 - A PUT route that replaces a whole record must get every field from the client. The app sends the whole record for recipes, vehicles and Together ideas for this reason.
 - To check a change to the server, compare it with the previous version. Run the same API calls against both, each on a copy of one database. Then compare the responses and the rows.
 

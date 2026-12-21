@@ -7,6 +7,7 @@ import { useMemo } from 'react'
 import { useTransport } from '@/lib/connection'
 import { useHouseholdId } from '@/lib/identity'
 import type { Accuracy, Feature, Metrics } from '@/lib/site/geometry'
+import type { Placement } from '@/lib/site/placement'
 import type { Transport } from './http'
 import type { SuccessBody } from './types'
 
@@ -63,6 +64,11 @@ export interface FeatureEdit {
   accuracy?: Accuracy
 }
 
+/** A new photo, or a new place for the photo. The server keeps the fields that are left out. */
+export interface BackdropEdit extends Partial<Placement> {
+  imageBase64?: string
+}
+
 export interface DrawOptions {
   project?: number | null
   backdrop?: boolean
@@ -91,7 +97,7 @@ export function sitesApi(t: Transport) {
     },
     updateFeature: (hid: number, id: number, key: string, body: FeatureEdit) => t<Feature>('PATCH', `${base(hid)}/${id}/features/${encodeURIComponent(key)}`, body),
     removeFeature: (hid: number, id: number, key: string) => t<{ deleted: string[] }>('DELETE', `${base(hid)}/${id}/features/${encodeURIComponent(key)}?withDependents=1`),
-    setBackdrop: (hid: number, id: number, body: { imageBase64?: string; opacity?: number }) => t<Omit<Backdrop, 'url'>>('PUT', `${base(hid)}/${id}/backdrop`, body),
+    setBackdrop: (hid: number, id: number, body: BackdropEdit) => t<Omit<Backdrop, 'url'>>('PUT', `${base(hid)}/${id}/backdrop`, body),
     clearBackdrop: (hid: number, id: number) => t<true>('DELETE', `${base(hid)}/${id}/backdrop`),
     history: (hid: number, id: number) => t<HistoryEntry[]>('GET', `${base(hid)}/${id}/history`),
     restore: (hid: number, id: number, historyId: number) => t<{ features: number }>('POST', `${base(hid)}/${id}/history/${historyId}`),
@@ -154,6 +160,6 @@ export const useRenameSite = (id: number) => useSiteMutation((api, hid, body: { 
 export const useDeleteSite = () => useSiteMutation((api, hid, id: number) => api.remove(hid, id))
 export const useUpdateFeature = (id: number) => useSiteMutation((api, hid, { key, body }: { key: string; body: FeatureEdit }) => api.updateFeature(hid, id, key, body))
 export const useRemoveFeature = (id: number) => useSiteMutation((api, hid, key: string) => api.removeFeature(hid, id, key))
-export const useSetBackdrop = (id: number) => useSiteMutation((api, hid, body: { imageBase64?: string; opacity?: number }) => api.setBackdrop(hid, id, body))
+export const useSetBackdrop = (id: number) => useSiteMutation((api, hid, body: BackdropEdit) => api.setBackdrop(hid, id, body))
 export const useClearBackdrop = (id: number) => useSiteMutation((api, hid) => api.clearBackdrop(hid, id))
 export const useRestoreSite = (id: number) => useSiteMutation((api, hid, historyId: number) => api.restore(hid, id, historyId))

@@ -5,6 +5,9 @@ import { z } from "zod";
  * `credentials` are the caller's Authorization and Cookie headers. Every tool
  * call sends them on, so a token's scopes apply to MCP tools too.
  */
+// The fields that PUT /api/households/:id/appliances/:id clears when the body leaves them out.
+const APPLIANCE_FIELDS = ["name", "location", "brand", "model", "purchaseDate", "warrantyExpiry", "manualUrl", "warrantyDocUrl", "notes"];
+
 export function createMcpServer(
   baseUrl: string,
   credentials: Record<string, string> = {}
@@ -459,6 +462,8 @@ export function createMcpServer(
       manualUrl: z.string().optional().describe("URL to product manual"),
       warrantyDocUrl: z.string().optional().describe("URL to warranty document"),
       notes: z.string().optional(),
+      siteId: z.number().nullable().optional().describe("The site plan that the appliance is on (list_sites). Send it with featureKey"),
+      featureKey: z.string().nullable().optional().describe("The key of the room or the building on the site plan. Send null for both to clear the place"),
     },
     async ({ householdId, ...params }) => text(await api(`/api/households/${householdId}/appliances`, { method: "POST", body: JSON.stringify(params) }))
   );
@@ -478,9 +483,16 @@ export function createMcpServer(
       manualUrl: z.string().optional(),
       warrantyDocUrl: z.string().optional(),
       notes: z.string().optional(),
+      siteId: z.number().nullable().optional().describe("The site plan that the appliance is on (list_sites). Send it with featureKey"),
+      featureKey: z.string().nullable().optional().describe("The key of the room or the building on the site plan. Send null for both to clear the place"),
     },
-    async ({ householdId, id, ...body }) =>
-      text(await api(`/api/households/${householdId}/appliances/${id}`, { method: "PUT", body: JSON.stringify(body) }))
+    async ({ householdId, id, ...changes }) => {
+      // The route replaces the whole record, so send the current values too.
+      const path = `/api/households/${householdId}/appliances/${id}`;
+      const current = (await api(path)) as Record<string, unknown>;
+      const keep = Object.fromEntries(APPLIANCE_FIELDS.map((k) => [k, current?.[k] ?? null]));
+      return text(await api(path, { method: "PUT", body: JSON.stringify({ ...keep, ...changes }) }));
+    }
   );
 
   server.tool(

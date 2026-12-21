@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { appliances, tasks, completions } from "@/lib/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { validateApiRequest } from "@/lib/auth/validate";
+import { parsePlace } from "@/lib/site/store";
 
 export const dynamic = "force-dynamic";
 
@@ -103,9 +104,16 @@ export async function PUT(
       notes,
     } = body;
 
+    // The place on the site plan changes only when the body has it.
+    const place = parsePlace(body, parseInt(householdId));
+    if (place && "error" in place) {
+      return NextResponse.json({ error: place.error }, { status: 400 });
+    }
+
     const result = await db
       .update(appliances)
       .set({
+        ...(place ?? {}),
         name: name || undefined,
         location: location || null,
         brand: brand || null,

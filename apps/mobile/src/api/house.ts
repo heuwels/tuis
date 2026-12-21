@@ -23,6 +23,9 @@ export interface Appliance {
   warrantyDocUrl: string | null
   householdId: number | null
   notes: string | null
+  /** The place on the site plan: a feature of a site. */
+  siteId: number | null
+  featureKey: string | null
   createdAt: string | null
   updatedAt: string | null
 }
@@ -53,6 +56,9 @@ export interface ApplianceWriteRequest {
   manualUrl: string | null
   warrantyDocUrl: string | null
   notes: string | null
+  /** Leave the place out to keep it as it is. */
+  siteId?: number | null
+  featureKey?: string | null
 }
 
 /** A row of the vendors table. */

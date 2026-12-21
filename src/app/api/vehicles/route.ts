@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { vehicles } from "@/lib/db/schema";
 import { like, or, desc, and } from "drizzle-orm";
 import { validateApiRequest } from "@/lib/auth/validate";
+import { parsePlace } from "@/lib/site/store";
 
 export const dynamic = "force-dynamic";
 
@@ -66,7 +67,13 @@ export async function POST(request: Request) {
       );
     }
 
+    const place = parsePlace(body, null);
+    if (place && "error" in place) {
+      return NextResponse.json({ error: place.error }, { status: 400 });
+    }
+
     const result = await db.insert(vehicles).values({
+      ...(place ?? {}),
       name,
       make: body.make || null,
       model: body.model || null,
