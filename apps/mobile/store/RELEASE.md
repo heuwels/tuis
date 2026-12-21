@@ -16,6 +16,8 @@ Do these steps on the Mac, in `apps/mobile`. The app is already linked to its EA
    - Allow the reminders, and wait for one.
    - Choose a photo for a recipe.
    - Move the photo of the site plan with two fingers.
+   - Hold the app icon, and tap **Quick refuel**. Take a photo of the odometer and of a pump. Check the numbers.
+   - Turn on flight mode, and save a fill-up. Turn it off, and open the app. The server must have the fill-up.
    - Close the server. The app must show that the server does not answer.
 
 ## iOS

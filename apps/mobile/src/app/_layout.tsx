@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react'
 import { AppState, Platform } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { shouldRetry } from '@/api/http'
+import { QuickActions } from '@/components/refuel/QuickActions'
 import { ConnectionProvider } from '@/lib/connection'
 // Defines the background task of the reminders. It must load at the start.
 import '@/lib/reminders/background'
@@ -74,7 +75,9 @@ export default function RootLayout() {
             <Stack.Screen name="scan" options={{ title: 'Scan the code', presentation: 'modal' }} />
             <Stack.Screen name="pair" options={{ title: 'Pair this device' }} />
             <Stack.Screen name="cook/[id]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+            <Stack.Screen name="refuel" options={{ headerShown: false }} />
           </Stack>
+          <QuickActions />
         </ConnectionProvider>
       </QueryClientProvider>
     </GestureHandlerRootView>

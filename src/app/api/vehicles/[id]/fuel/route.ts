@@ -6,6 +6,9 @@ import { validateApiRequest } from "@/lib/auth/validate";
 
 export const dynamic = "force-dynamic";
 
+const MAX_PHOTOS = 4;
+const UPLOAD_KEY = /^[\w-]+\/[\w-]+\.\w+$/;
+
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -61,6 +64,26 @@ export async function POST(
       );
     }
 
+    const photos: unknown = body.photos ?? [];
+    if (
+      !Array.isArray(photos) ||
+      photos.length > MAX_PHOTOS ||
+      !photos.every((key) => typeof key === "string" && UPLOAD_KEY.test(key))
+    ) {
+      return NextResponse.json({ error: "The photos are not valid" }, { status: 400 });
+    }
+
+    // The app gives each fill its own ID. It sends a fill again when it got no
+    // answer, so a fill that is already here must not make a second row.
+    const clientId = typeof body.clientId === "string" && body.clientId ? body.clientId.slice(0, 64) : null;
+    if (clientId) {
+      const [saved] = await db
+        .select({ id: fuelLogs.id })
+        .from(fuelLogs)
+        .where(eq(fuelLogs.clientId, clientId));
+      if (saved) return NextResponse.json({ success: true, id: saved.id });
+    }
+
     const costPerLitre = body.costPerLitre || (body.costTotal / body.litres);
 
     const result = await db.insert(fuelLogs).values({
@@ -73,6 +96,8 @@ export async function POST(
       station: body.station || null,
       isFullTank: body.isFullTank !== undefined ? (body.isFullTank ? 1 : 0) : 1,
       notes: body.notes || null,
+      photos: photos.length > 0 ? (photos as string[]) : null,
+      clientId,
       createdAt: null,
     });
 

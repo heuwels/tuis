@@ -52,7 +52,7 @@ function createTables() {
       cost_per_litre REAL,
       station TEXT,
       is_full_tank INTEGER DEFAULT 1,
-      notes TEXT,
+      notes TEXT, photos TEXT, client_id TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
   `);

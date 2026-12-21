@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["TuisNativeModule"],
+    "appDelegateSubscribers": ["TuisQuickActionSubscriber"]
+  },
+  "android": {
+    "modules": ["expo.modules.tuisnative.TuisNativeModule"]
+  }
+}

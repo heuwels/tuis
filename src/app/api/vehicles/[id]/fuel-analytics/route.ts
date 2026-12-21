@@ -4,6 +4,7 @@ import { fuelLogs } from "@/lib/db/schema";
 import { eq, asc } from "drizzle-orm";
 import { format, subMonths } from "date-fns";
 import { validateApiRequest } from "@/lib/auth/validate";
+import { tankSpans } from "@/lib/fuel";
 
 export const dynamic = "force-dynamic";
 
@@ -74,30 +75,12 @@ export async function GET(
       bucket.maxOdometer = Math.max(bucket.maxOdometer, log.odometer);
     }
 
-    // Calculate per-fill economy (consecutive full-tank fills)
-    let lastFullTankOdo: number | null = null;
-
-    for (const log of logs) {
-      const isFull = log.isFullTank === 1;
-      const month = log.date.substring(0, 7);
-
-      if (lastFullTankOdo === null) {
-        if (isFull) {
-          lastFullTankOdo = log.odometer;
-        }
-        continue;
-      }
-
-      if (isFull) {
-        const distance = log.odometer - lastFullTankOdo;
-        if (distance > 0) {
-          const bucket = buckets.get(month);
-          if (bucket) {
-            bucket.economyLitres += log.litres;
-            bucket.economyKm += distance;
-          }
-        }
-        lastFullTankOdo = log.odometer;
+    // The fuel economy between full tanks, in the month of the last fill
+    for (const span of tankSpans(logs)) {
+      const bucket = buckets.get(span.fill.date.substring(0, 7));
+      if (bucket) {
+        bucket.economyLitres += span.litres;
+        bucket.economyKm += span.distance;
       }
     }
 

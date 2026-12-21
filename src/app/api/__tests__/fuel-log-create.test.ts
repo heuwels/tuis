@@ -28,7 +28,7 @@ beforeEach(() => {
     CREATE TABLE fuel_logs (
       id INTEGER PRIMARY KEY AUTOINCREMENT, vehicle_id INTEGER NOT NULL REFERENCES vehicles(id),
       date TEXT NOT NULL, odometer INTEGER NOT NULL, litres REAL NOT NULL, cost_total REAL NOT NULL,
-      cost_per_litre REAL, station TEXT, is_full_tank INTEGER DEFAULT 1, notes TEXT, created_at TEXT
+      cost_per_litre REAL, station TEXT, is_full_tank INTEGER DEFAULT 1, notes TEXT, photos TEXT, client_id TEXT, created_at TEXT
     );
     INSERT INTO vehicles (name) VALUES ('Car');
   `);
@@ -37,11 +37,11 @@ beforeEach(() => {
 
 afterEach(() => sqlite.close());
 
-const post = (costTotal: unknown) =>
+const post = (costTotal: unknown, more: object = {}) =>
   POST(
     new Request("http://localhost/api/vehicles/1/fuel", {
       method: "POST",
-      body: JSON.stringify({ date: "2026-07-12", odometer: 1000, litres: 20, costTotal }),
+      body: JSON.stringify({ date: "2026-07-12", odometer: 1000, litres: 20, costTotal, ...more }),
     }),
     { params: Promise.resolve({ id: "1" }) }
   );
@@ -58,5 +58,26 @@ describe("POST /api/vehicles/:id/fuel", () => {
   it.each([undefined, null, "", -1, "abc"])("refuses the cost %s", async (cost) => {
     expect((await post(cost)).status).toBe(400);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM fuel_logs").get()).toEqual({ n: 0 });
+  });
+
+  it("saves a fill one time when the app sends it again", async () => {
+    const first = await post(40, { clientId: "abc" });
+    const again = await post(40, { clientId: "abc" });
+    expect([first.status, again.status]).toEqual([201, 200]);
+    expect((await again.json()).id).toBe((await first.json()).id);
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM fuel_logs").get()).toEqual({ n: 1 });
+    await post(40);
+    await post(40);
+    expect(sqlite.prepare("SELECT COUNT(*) AS n FROM fuel_logs").get()).toEqual({ n: 3 });
+  });
+
+  it("keeps the photos of a fill", async () => {
+    expect((await post(40, { photos: ["fuel/1-ab.jpg"] })).status).toBe(201);
+    expect(testDb.select().from(schema.fuelLogs).all()[0].photos).toEqual(["fuel/1-ab.jpg"]);
+  });
+
+  it.each([["../secret.jpg"], ["https://example.com/a.jpg"], [1], "fuel/1.jpg"])("refuses the photos %s", async (photos) => {
+    const value = typeof photos === "string" && photos.startsWith("fuel") ? photos : [photos];
+    expect((await post(40, { photos: value })).status).toBe(400);
   });
 });

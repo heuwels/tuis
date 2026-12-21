@@ -15,7 +15,14 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "NSCameraUsageDescription": "Tuis uses the camera to scan the pairing QR code from your Tuis server.",
+        "NSCameraUsageDescription": "Tuis uses the camera to scan the pairing QR code from your Tuis server, and to read the odometer and the pump at a fill-up.",
+        "UIApplicationShortcutItems": [
+          {
+            "UIApplicationShortcutItemType": "tuis://refuel",
+            "UIApplicationShortcutItemTitle": "Quick refuel",
+            "UIApplicationShortcutItemIconSymbolName": "fuelpump"
+          }
+        ],
         "NSLocalNetworkUsageDescription": "Tuis uses the local network to connect to the Tuis server in your home.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
@@ -55,6 +62,7 @@
         }
       ],
       "expo-background-task",
+      "./plugins/withRefuelShortcut",
       [
         "expo-image-picker",
         {
@@ -65,7 +73,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Tuis uses the camera to scan the pairing QR code from your Tuis server.",
+          "cameraPermission": "Tuis uses the camera to scan the pairing QR code from your Tuis server, and to read the odometer and the pump at a fill-up.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

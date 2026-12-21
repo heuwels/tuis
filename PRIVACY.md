@@ -8,7 +8,9 @@ This policy covers the Tuis app for iOS, Android and the web. Luke Boyle publish
 
 The app sends your data only to the Tuis server that you choose. You, or a person that you know, run that server. We do not run it, and we cannot see the data on it.
 
-We collect no data. The app has no advertisements, no analytics and no tracking.
+We collect no data. The app has no advertisements and no tracking.
+
+On Android, one part of the app comes from Google and sends technical data to Google. See "Google ML Kit" below.
 
 ## Data on your device
 
@@ -18,6 +20,8 @@ The app keeps these items on your device:
 - the access token of the device, in the secure storage of iOS or Android
 - the name of the person who uses the device
 - the settings of the app and the reminders
+- the names and the odometers of your vehicles
+- each fill-up and its photos, until your server has them
 
 To remove the token and the server address, open **Settings** and tap **Disconnect**.
 
@@ -29,10 +33,18 @@ That person can connect the server to other services, such as Google Calendar or
 
 ## Permissions
 
-- **Camera:** the app reads the pairing QR code from your server. It does not keep a picture.
+- **Camera:** the app reads the pairing QR code from your server, and keeps no picture of it. You can also take photos of the odometer and the pump at a fill-up. Your phone reads the numbers in the photos. The app sends the photos only to your server.
 - **Photos:** you can choose a photo for a recipe or for the site plan. The app sends only that photo to your server.
 - **Notifications:** the app makes the reminders on your device. It uses no push service.
 - **Local network:** the app uses it to connect to a server in your home.
+
+## Google ML Kit
+
+On Android, the app uses Google ML Kit to read QR codes and the numbers in your fill-up photos. This work happens on your phone. Google says that ML Kit does not send the photos or the text to Google.
+
+ML Kit does send technical data to Google. Examples are the phone model, the app version, an ID of the installation, the speed and the errors. Google uses this data for diagnostics and to measure how apps use ML Kit. See https://developers.google.com/ml-kit/terms.
+
+On iPhone and iPad, Apple's own software on the device does this work.
 
 ## The demo
 
@@ -40,7 +52,7 @@ The demo uses sample data on your device. It sends no data to a server. The chan
 
 ## Children
 
-The app is for the people of a household. We collect no data from children or from adults.
+The app is for the people of a household. We collect no data from children or from adults, and the section about Google ML Kit applies to all.
 
 ## Changes and questions
 

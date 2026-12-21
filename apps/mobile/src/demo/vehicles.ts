@@ -3,6 +3,7 @@
 import { ApiError } from '@/api/http'
 import type { FuelAnalytics, FuelLog, FuelMonth, Vehicle, VehicleCostSummary, VehicleService } from '@/api/vehicles'
 import { addDays, todayIso } from '@/lib/dates'
+import { tankSpans } from '@/lib/fuel'
 import { demoPlace } from './place'
 import { defineArea, NO_ROUTE } from './areas'
 
@@ -26,24 +27,9 @@ export function costSummary(logs: FuelLog[], services: { cost: number | null }[]
   const maxOdo = odos.length ? Math.max(...odos) : null
   const totalKmTracked = minOdo && maxOdo ? maxOdo - minOdo : 0
 
-  let economyLitres = 0
-  let economyKm = 0
-  let lastFullOdo: number | null = null
-  for (const log of [...logs].sort((a, b) => a.odometer - b.odometer)) {
-    const full = log.isFullTank === 1
-    if (lastFullOdo === null) {
-      if (full) lastFullOdo = log.odometer
-      continue
-    }
-    if (full) {
-      const distance = log.odometer - lastFullOdo
-      if (distance > 0) {
-        economyLitres += log.litres
-        economyKm += distance
-      }
-      lastFullOdo = log.odometer
-    }
-  }
+  const spans = tankSpans(logs)
+  const economyLitres = spans.reduce((s, x) => s + x.litres, 0)
+  const economyKm = spans.reduce((s, x) => s + x.distance, 0)
 
   const totalCost = totalFuelCost + totalServiceCost
   return {
@@ -91,22 +77,10 @@ export function fuelAnalytics(input: FuelLog[], today: string = todayIso()): Fue
     b.maxOdo = Math.max(b.maxOdo, log.odometer)
   }
 
-  let lastFullOdo: number | null = null
-  for (const log of logs) {
-    const full = log.isFullTank === 1
-    if (lastFullOdo === null) {
-      if (full) lastFullOdo = log.odometer
-      continue
-    }
-    if (full) {
-      const distance = log.odometer - lastFullOdo
-      if (distance > 0) {
-        const b = buckets.get(log.date.slice(0, 7))!
-        b.ecoLitres += log.litres
-        b.ecoKm += distance
-      }
-      lastFullOdo = log.odometer
-    }
+  for (const span of tankSpans(logs)) {
+    const b = buckets.get(span.fill.date.slice(0, 7))!
+    b.ecoLitres += span.litres
+    b.ecoKm += span.distance
   }
 
   const monthlyData: FuelMonth[] = [...buckets.values()]
@@ -228,7 +202,7 @@ function seedState(): VehiclesState {
       const litres = Math.round((partial ? tank * 0.45 : tank * (0.72 + rand() * 0.2)) * 100) / 100
       const price = Math.round((1.82 + rand() * 0.32 + (i % 5 === 0 ? 0.08 : 0)) * 1000) / 1000
       const costTotal = Math.round(litres * price * 100) / 100
-      fuel.push({ id: ++fuelId, vehicleId, date, odometer: odo, litres, costTotal, costPerLitre: costTotal / litres, station: stations[i % stations.length], isFullTank: partial ? 0 : 1, notes: null, createdAt: stamp })
+      fuel.push({ id: ++fuelId, vehicleId, date, odometer: odo, litres, costTotal, costPerLitre: costTotal / litres, station: stations[i % stations.length], isFullTank: partial ? 0 : 1, notes: null, photos: null, clientId: null, createdAt: stamp })
     }
     vehicles.find((v) => v.id === vehicleId)!.currentOdometer = odo
   }
@@ -383,6 +357,8 @@ export const vehicles = defineArea<VehiclesState>({
       case 'POST vehicles/:id/fuel': {
         if (!body?.date || !body.odometer || !body.litres || body.costTotal == null) throw new ApiError(400, 'Date, odometer, litres and total cost are required')
         if (body.costTotal < 0) throw new ApiError(400, 'The total cost must be zero or more')
+        const saved = body.clientId && state.fuel.find((l) => l.clientId === body.clientId)
+        if (saved) return { success: true, id: saved.id }
         const id = req.id()
         state.fuel.push({
           id,
@@ -395,6 +371,8 @@ export const vehicles = defineArea<VehiclesState>({
           station: body.station || null,
           isFullTank: body.isFullTank !== undefined ? (body.isFullTank ? 1 : 0) : 1,
           notes: body.notes || null,
+          photos: body.photos?.length ? body.photos : null,
+          clientId: body.clientId || null,
           createdAt: req.now(),
         })
         bumpOdometer(find(), body.odometer, req.now())

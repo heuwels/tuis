@@ -45,6 +45,19 @@ const send = (method: string, p: string, body?: unknown, headers?: Record<string
     })
   );
 
+describe("a fuel entry from the phone", () => {
+  it("saves one time with its photos on a real database", async () => {
+    const car = await (await send("POST", "/api/vehicles", { name: "Hilux" })).json();
+    const body = { date: "2026-12-22", odometer: 210500, litres: 61.2, costTotal: 110, photos: ["fuel/1-ab.jpg"], clientId: "fill-1" };
+    const first = await send("POST", `/api/vehicles/${car.id}/fuel`, body);
+    const again = await send("POST", `/api/vehicles/${car.id}/fuel`, body);
+    expect([first.status, again.status]).toEqual([201, 200]);
+    const { fuelLogs } = await (await get(`/api/vehicles/${car.id}`)).json();
+    expect(fuelLogs).toHaveLength(1);
+    expect(fuelLogs[0]).toMatchObject({ odometer: 210500, photos: ["fuel/1-ab.jpg"], clientId: "fill-1" });
+  });
+});
+
 describe("router", () => {
   const routes = buildRoutes(
     [

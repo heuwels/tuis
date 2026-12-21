@@ -46,3 +46,9 @@ export async function setSecret(key: string, value: string | null): Promise<void
   if (value === null) await SecureStore.deleteItemAsync(secureKey(key)).catch(() => {})
   else await SecureStore.setItemAsync(secureKey(key), value)
 }
+
+/** Save a value that must not be lost. It resolves after the device wrote it, and throws if it cannot. */
+export async function saveItem(key: string, value: string): Promise<void> {
+  await AsyncStorage.setItem(key, value)
+  memory.set(key, value)
+}

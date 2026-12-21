@@ -1,6 +1,7 @@
 // Pure helpers for the vehicle screens. No React Native imports, so the unit tests can load them.
 import type { FuelLog, FuelWriteRequest, ServiceWriteRequest, Vehicle, VehicleWriteRequest } from '@/api/vehicles'
 import { addDays, daysBetween, parseIsoDate, todayIso } from '@/lib/dates'
+import { per100km, tankSpans } from '@/lib/fuel'
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
@@ -148,24 +149,9 @@ export function recentStations(logs: FuelLog[], limit = 4): string[] {
   return out
 }
 
-/** The distance and economy of each fill since the previous full tank, by fuel log ID. */
+/** The distance and economy of each full tank since the full tank before it, by fuel log ID. */
 export function fillEconomy(logs: FuelLog[]): Map<number, { distance: number; economy: number }> {
-  const result = new Map<number, { distance: number; economy: number }>()
-  const sorted = [...logs].sort((a, b) => a.odometer - b.odometer || a.date.localeCompare(b.date))
-  let lastFullOdo: number | null = null
-  for (const l of sorted) {
-    const full = l.isFullTank === 1
-    if (lastFullOdo === null) {
-      if (full) lastFullOdo = l.odometer
-      continue
-    }
-    if (full) {
-      const distance = l.odometer - lastFullOdo
-      if (distance > 0) result.set(l.id, { distance, economy: (l.litres / distance) * 100 })
-      lastFullOdo = l.odometer
-    }
-  }
-  return result
+  return new Map(tankSpans(logs).map((s) => [s.fill.id, { distance: s.distance, economy: per100km(s.litres, s.distance) }]))
 }
 
 // ---------------------------------------------------------------- Service

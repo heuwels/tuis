@@ -52,7 +52,7 @@ function createTables() {
       cost_per_litre REAL,
       station TEXT,
       is_full_tank INTEGER DEFAULT 1,
-      notes TEXT,
+      notes TEXT, photos TEXT, client_id TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
   `);
@@ -190,17 +190,17 @@ describe("Fuel Analytics API", () => {
     expect(data.monthlyData[0].fuelEconomy).toBeCloseTo(8.0, 1);
   });
 
-  it("skips partial fills for economy calculation", async () => {
+  it("adds the litres of a part fill to the next full tank (#102)", async () => {
     const vId = insertVehicle();
     insertFuelLog(vId, "2026-01-05", 10000, 40, 80, 1); // full - baseline
-    insertFuelLog(vId, "2026-01-15", 10300, 20, 42, 0); // partial - skipped
+    insertFuelLog(vId, "2026-01-15", 10300, 20, 42, 0); // part fill
     insertFuelLog(vId, "2026-01-25", 10500, 40, 84, 1); // full - calc from baseline
 
     const res = await callGet(vId);
     const data = await res.json();
 
-    // Economy: 500km on 40L = 8.0 L/100km (partial fill ignored)
-    expect(data.monthlyData[0].fuelEconomy).toBeCloseTo(8.0, 1);
+    // Economy: 500 km on 20 L + 40 L = 12.0 L/100km
+    expect(data.monthlyData[0].fuelEconomy).toBeCloseTo(12, 1);
   });
 
   it("returns key metrics with rolling averages", async () => {

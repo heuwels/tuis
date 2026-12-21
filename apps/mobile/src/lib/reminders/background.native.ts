@@ -9,6 +9,7 @@ import { endpoints } from '@/api/endpoints'
 import { httpTransport } from '@/api/http'
 import { demoTransport } from '@/demo/server'
 import { storageKeys } from '@/lib/connection'
+import { sendWaitingFills } from '@/lib/refuel/send'
 import { getItem, getSecret, storageReady } from '@/lib/storage'
 import { readPrefs } from './prefs'
 import { readContext, syncReminders } from './sync'
@@ -18,16 +19,18 @@ const TASK = 'tuis-reminders'
 TaskManager.defineTask(TASK, async () => {
   try {
     await storageReady()
-    const context = readContext()
     const mode = getItem(storageKeys.mode)
-    if (!context || !readPrefs().enabled) return BackgroundTask.BackgroundTaskResult.Success
-    let transport
-    if (mode === 'demo') transport = demoTransport()
-    else {
+    let transport = demoTransport()
+    if (mode !== 'demo') {
       const server = getItem(storageKeys.server)
       if (mode !== 'server' || !server) return BackgroundTask.BackgroundTaskResult.Success
-      transport = httpTransport({ server, token: await getSecret(storageKeys.token) })
+      const token = await getSecret(storageKeys.token)
+      transport = httpTransport({ server, token })
+      // The fill-ups that had no reception at the pump.
+      await sendWaitingFills({ mode, server, token }, transport)
     }
+    const context = readContext()
+    if (!context || !readPrefs().enabled) return BackgroundTask.BackgroundTaskResult.Success
     await syncReminders(endpoints(transport), context)
     return BackgroundTask.BackgroundTaskResult.Success
   } catch {

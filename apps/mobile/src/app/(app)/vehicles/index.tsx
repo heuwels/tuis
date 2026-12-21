@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ScrollView, useWindowDimensions, View } from 'react-native'
 import { useVehicles } from '@/api/vehicles'
+import { QueuedFills } from '@/components/refuel/QueuedFills'
 import { Button, EmptyState, ErrorState, Field, Loading, Muted, Row, Screen } from '@/components/ui'
 import { VehicleCard } from '@/components/vehicles/VehicleCard'
 import { VehicleDetail } from '@/components/vehicles/VehicleDetail'
@@ -35,6 +36,8 @@ export default function VehiclesScreen() {
         </View>
         <Button label="New" icon="add" onPress={() => setCreating(true)} testID="new-vehicle" />
       </Row>
+      {list.length > 0 && <Button label="Quick refuel" kind="secondary" icon="camera-outline" onPress={() => router.push(selected ? { pathname: '/refuel', params: { vehicle: String(selected) } } : '/refuel')} testID="quick-refuel" />}
+      <QueuedFills />
       {vehicles.isPending ? (
         <Loading />
       ) : vehicles.isError ? (

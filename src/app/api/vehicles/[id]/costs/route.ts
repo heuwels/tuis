@@ -1,8 +1,9 @@
 import { NextResponse } from "@/lib/http";
 import { db } from "@/lib/db";
 import { vehicles, vehicleServices, fuelLogs } from "@/lib/db/schema";
-import { eq, sql, asc } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { validateApiRequest } from "@/lib/auth/validate";
+import { tankSpans } from "@/lib/fuel";
 
 export const dynamic = "force-dynamic";
 
@@ -48,40 +49,21 @@ export async function GET(
       .from(vehicleServices)
       .where(eq(vehicleServices.vehicleId, vehicleId));
 
-    // Calculate fuel economy from consecutive full-tank fill-ups
+    // The fuel economy between full tanks
     const allFuelLogs = await db
       .select({
+        id: fuelLogs.id,
+        date: fuelLogs.date,
         odometer: fuelLogs.odometer,
         litres: fuelLogs.litres,
         isFullTank: fuelLogs.isFullTank,
       })
       .from(fuelLogs)
-      .where(eq(fuelLogs.vehicleId, vehicleId))
-      .orderBy(asc(fuelLogs.odometer));
+      .where(eq(fuelLogs.vehicleId, vehicleId));
 
-    let totalEconomyLitres = 0;
-    let totalEconomyKm = 0;
-    let lastFullTankOdo: number | null = null;
-
-    for (const log of allFuelLogs) {
-      const isFull = log.isFullTank === 1;
-      if (lastFullTankOdo === null) {
-        // First fill-up is baseline only — no economy calculated
-        if (isFull) {
-          lastFullTankOdo = log.odometer;
-        }
-        continue;
-      }
-      if (isFull) {
-        const distance = log.odometer - lastFullTankOdo;
-        if (distance > 0) {
-          totalEconomyLitres += log.litres;
-          totalEconomyKm += distance;
-        }
-        lastFullTankOdo = log.odometer;
-      }
-      // Skip partial fills — they don't give a reliable consumption figure
-    }
+    const spans = tankSpans(allFuelLogs);
+    const totalEconomyLitres = spans.reduce((sum, s) => sum + s.litres, 0);
+    const totalEconomyKm = spans.reduce((sum, s) => sum + s.distance, 0);
 
     const totalFuelCost = fuelSummary?.totalCost ?? 0;
     const totalServiceCost = serviceSummary?.totalCost ?? 0;

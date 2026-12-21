@@ -24,6 +24,8 @@ const log = (id: number, date: string, odometer: number, litres: number, costTot
   station: null,
   isFullTank,
   notes: null,
+  photos: null,
+  clientId: null,
   createdAt: null,
 })
 
@@ -76,6 +78,15 @@ describe('demo vehicles', () => {
     expect(after.currentOdometer).toBe(odometer)
   })
 
+  it('saves a fill with the same client ID one time', () => {
+    const body = { date: todayIso(), odometer: 999000, litres: 40, costTotal: 80, clientId: 'x', photos: ['fuel/a.jpg'] }
+    const first = handle(db, 'POST', '/api/vehicles/1/fuel', body)
+    expect(handle(db, 'POST', '/api/vehicles/1/fuel', body)).toEqual(first)
+    const saved = get<FuelLog[]>('/api/vehicles/1/fuel').filter((l) => l.clientId === 'x')
+    expect(saved).toHaveLength(1)
+    expect(saved[0].photos).toEqual(['fuel/a.jpg'])
+  })
+
   it('deletes a fuel entry of the right vehicle only', () => {
     const v = get<VehicleWithDetails>('/api/vehicles/1')
     const fuelId = v.fuelLogs[0].id
@@ -109,12 +120,12 @@ describe('demo vehicles', () => {
 describe('vehicle calculations', () => {
   const logs = [log(1, '2026-01-05', 1000, 40, 80), log(2, '2026-01-20', 1500, 20, 40, 0), log(3, '2026-02-03', 2000, 45, 90), log(4, '2026-02-20', 2600, 42, 84)]
 
-  it('works out the economy from full tanks only', () => {
+  it('works out the economy from full tank to full tank', () => {
     const s = costSummary(logs, [{ cost: 100 }, { cost: null }])
     expect(s.totalKmTracked).toBe(1600)
     expect(s.totalServiceCost).toBe(100)
-    // (45 + 42) L over (1000 + 600) km. The part fill does not count.
-    expect(s.avgFuelConsumption).toBeCloseTo((87 / 1600) * 100)
+    // (20 + 45 + 42) L over (1000 + 600) km. The part fill counts with the next full tank.
+    expect(s.avgFuelConsumption).toBeCloseTo((107 / 1600) * 100)
     expect(s.costPerKm).toBeCloseTo((294 + 100) / 1600)
   })
 
@@ -126,7 +137,7 @@ describe('vehicle calculations', () => {
     const a = fuelAnalytics(logs, '2026-02-25')
     expect(a.monthlyData.map((m) => m.month)).toEqual(['2026-01', '2026-02'])
     expect(a.monthlyData[0].distanceKm).toBe(500)
-    expect(a.monthlyData[1].fuelEconomy).toBeCloseTo((87 / 1600) * 100)
+    expect(a.monthlyData[1].fuelEconomy).toBeCloseTo((107 / 1600) * 100)
     expect(a.spendBreakdown).toMatchObject({ currentMonth: '2026-02', previousMonth: '2026-01', currentSpend: 174, previousSpend: 120, spendDelta: 54 })
   })
 
@@ -134,7 +145,7 @@ describe('vehicle calculations', () => {
     const e = fillEconomy(logs)
     expect(e.has(1)).toBe(false)
     expect(e.has(2)).toBe(false)
-    expect(e.get(3)).toEqual({ distance: 1000, economy: 4.5 })
+    expect(e.get(3)).toEqual({ distance: 1000, economy: 6.5 })
   })
 
   it('lists recent stations once each', () => {

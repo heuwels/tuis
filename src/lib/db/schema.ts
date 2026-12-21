@@ -319,6 +319,10 @@ export const fuelLogs = sqliteTable("fuel_logs", {
   station: text("station"),
   isFullTank: integer("is_full_tank").default(1),
   notes: text("notes"),
+  /** The upload keys of the photos of the dash and the pump. */
+  photos: text("photos", { mode: "json" }).$type<string[]>(),
+  /** The ID that the app gave to the fill. It stops a second copy. */
+  clientId: text("client_id"),
   createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
 });
 

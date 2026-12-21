@@ -23,3 +23,6 @@ export function setItem(key: string, value: string | null): void {
 
 export const getSecret = async (key: string): Promise<string | null> => getItem(key)
 export const setSecret = async (key: string, value: string | null): Promise<void> => setItem(key, value)
+
+/** Save a value that must not be lost. It throws if the browser cannot save it. */
+export const saveItem = async (key: string, value: string): Promise<void> => globalThis.localStorage.setItem(key, value)

@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons'
+import { Image } from 'expo-image'
 import { useMemo, useState } from 'react'
-import { View } from 'react-native'
+import { Pressable, View } from 'react-native'
+import { storedImageSource } from '@/api/uploads'
 import { useDeleteFuel, useDeleteVehicle, useVehicle, useVehicleCosts, type FuelLog, type VehicleService, type VehicleWithDetails } from '@/api/vehicles'
 import { confirm } from '@/components/chores/ChoreSheets'
-import { Button, Card, Divider, ErrorState, IconButton, Loading, Muted, Row, SectionHeader, Text } from '@/components/ui'
+import { Button, Card, Divider, ErrorState, IconButton, Loading, Muted, Row, SectionHeader, Sheet, Text } from '@/components/ui'
 import { placeOf, usePlaceName } from '@/components/site/PlacePicker'
+import { useConnection } from '@/lib/connection'
 import { haptics } from '@/lib/haptics'
 import { radius, space, useColors } from '@/lib/theme'
 import { FuelEconomy } from './FuelEconomy'
@@ -76,6 +79,29 @@ function Costs({ vehicleId }: { vehicleId: number }) {
   )
 }
 
+/** The photos of a fill-up. A tap on one shows it large. */
+function FuelPhotos({ log }: { log: FuelLog }) {
+  const c = useColors()
+  const { connection } = useConnection()
+  const [open, setOpen] = useState(false)
+  const sources = (log.photos ?? []).map((p) => storedImageSource(connection, p)).filter((s) => s !== null)
+  if (sources.length === 0) return null
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="button" accessibilityLabel={`Photos of the fill-up of ${longDate(log.date)}`} style={{ flexDirection: 'row', gap: space.xs, alignSelf: 'flex-start' }}>
+        {sources.map((s) => (
+          <Image key={s.uri} source={s} style={{ width: 56, height: 44, borderRadius: radius.sm, backgroundColor: c.surface2 }} contentFit="cover" />
+        ))}
+      </Pressable>
+      <Sheet open={open} onClose={() => setOpen(false)} title={longDate(log.date)}>
+        {sources.map((s) => (
+          <Image key={s.uri} source={s} style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.md, backgroundColor: c.surface2 }} contentFit="contain" />
+        ))}
+      </Sheet>
+    </>
+  )
+}
+
 function FuelRow({ log, economy, onDelete }: { log: FuelLog; economy?: { distance: number; economy: number }; onDelete: () => void }) {
   const c = useColors()
   const details = [km(log.odometer), `${log.litres.toFixed(2)} L`, log.costPerLitre ? perLitre(log.costPerLitre) : null, log.station].filter(Boolean).join(' · ')
@@ -94,6 +120,7 @@ function FuelRow({ log, economy, onDelete }: { log: FuelLog; economy?: { distanc
           {log.isFullTank === 0 && <Pill label="Part fill" fg={c.today} bg={c.todaySoft} />}
           {economy && <Pill label={`${economy.economy.toFixed(1)} L/100 km over ${km(economy.distance)}`} fg={c.textSoft} bg={c.surface2} />}
         </Row>
+        <FuelPhotos log={log} />
         {log.notes ? <Muted style={{ fontStyle: 'italic' }}>{log.notes}</Muted> : null}
       </View>
       <IconButton icon="trash-outline" label={`Delete the fuel entry of ${longDate(log.date)}`} color={c.muted} size={18} onPress={onDelete} />
@@ -243,6 +270,7 @@ export function VehicleDetail({ id, columns = false, onDeleted }: { id: number; 
     <View style={{ gap: space.sm }}>
       <SectionHeader title="Fuel log" count={v.fuelLogs.length} action={<Button kind="ghost" label="Add" icon="add" onPress={() => show('fuel')} />} />
       <FuelLogList vehicle={v} />
+      <Muted selectable>{`Link for an NFC tag in this vehicle: tuis://refuel?vehicle=${v.id}`}</Muted>
     </View>
   )
   const services = (

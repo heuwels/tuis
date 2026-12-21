@@ -49,6 +49,20 @@ The reminders need a development build or a store build. Expo Go does not run th
 
 **Try the demo** starts the app with sample data and no server. The demo keeps changes only until the app closes. App Review uses the demo.
 
+## Quick refuel
+
+The screen `src/app/refuel.tsx` records a fill-up at the pump. It takes a photo of the odometer and a photo of the pump. The phone reads the numbers, and the person checks them before the save.
+
+- To open it, hold the app icon and tap **Quick refuel**. On Android, you can drag that shortcut to the home screen.
+- The link `tuis://refuel?vehicle=1` opens it for one vehicle. Write the link to an NFC tag in the car. The vehicle screen shows the link.
+- `src/lib/refuel/read.ts` finds the numbers in the text of the photos. It prefers three numbers that agree: litres × price = cost.
+- `src/lib/refuel/queue.ts` keeps each fill-up on the device until the server has it. Each fill-up has an ID, so the server saves it one time.
+- `modules/tuis-native` is a small native module. It reads the text with Apple Vision on iOS and with Google ML Kit on Android. It also gives the app the quick action on iOS.
+- `plugins/withRefuelShortcut.js` adds the shortcut on Android.
+- The web app has the form, but no photos.
+
+The "Native build" workflow compiles both apps when the native code changes.
+
 ## Layout
 
 The app has three layouts:
@@ -71,6 +85,7 @@ The app has three layouts:
 | `src/lib/` | The connection, the identity, the dates, the theme and the storage |
 | `src/components/` | The shared controls and the chore, recipe and navigation components |
 | `tests/` | The unit tests |
+| `modules/`, `plugins/` | The native code of the app |
 | `e2e/` | The web tests. They use the demo server. |
 
 The server rules for next due dates are in `src/lib/nextDue.ts`. The ingredient rules are in `src/lib/ingredients.ts`. Each file is a copy of a server file. If you change the server file, change the copy.

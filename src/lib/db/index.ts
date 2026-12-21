@@ -604,6 +604,14 @@ function initDb(): Db {
     sqlite.exec(`ALTER TABLE projects ADD COLUMN proposal_applied_at TEXT`);
   } catch { /* column already exists */ }
 
+  // The photos of a fill, and the ID that stops a second copy of it.
+  for (const column of ["photos TEXT", "client_id TEXT"]) {
+    try {
+      sqlite.exec(`ALTER TABLE fuel_logs ADD COLUMN ${column}`);
+    } catch { /* column already exists */ }
+  }
+  sqlite.exec(`CREATE UNIQUE INDEX IF NOT EXISTS fuel_logs_client_id ON fuel_logs(client_id)`);
+
   // A paired device has full access. Give the device tokens the scopes of
   // the areas that came after the pairing. Safe to run again.
   grantDeviceScopes(sqlite, ["projects:read", "projects:write", "sites:read", "sites:write", "inventory:read", "inventory:write"]);

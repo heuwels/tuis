@@ -60,11 +60,12 @@ THE HOUSE
 • Record your appliances, their warranties and the vendors that service them
 • Compare quotes with your budget
 • Know where you keep each item in the house
-• Log fuel and services for each car, and see the registration and insurance dates
+• Take a photo of the odometer and the pump, and Tuis fills in the numbers
+• See the fuel economy, the services, and the registration and insurance dates of each car
 • Follow the equity of a property and the household expenses
 
 PRIVATE
-• The app has no advertisements, no analytics and no account with us
+• The app has no advertisements, no tracking and no account with us
 • The app sends your records only to the server that you choose
 
 Tuis works on a phone and on a tablet. "Tuis" is the Afrikaans word for "at home".
@@ -76,7 +77,7 @@ Tuis works on a phone and on a tablet. "Tuis" is the Afrikaans word for "at home
 The first release of Tuis.
 ```
 
-**App Privacy:** select "Data Not Collected". The app sends data only to the server of the household. We get no data.
+**App Privacy:** select "Data Not Collected". The app sends data only to the server of the household. We get no data. On iOS, the app uses Apple's software to read codes and photos, not Google ML Kit.
 
 **Notes for the reviewer:**
 
@@ -90,7 +91,7 @@ To review the app with no server:
 
 The demo has sample data for each area of the app. It sends no data to a server, and it keeps changes only until the app closes. The import of a recipe from a web page needs a server, so the demo shows a message for it.
 
-The camera reads only the pairing QR code of a server. The photo library is only for a photo of a recipe or of the site plan. The app asks for the local network because most of these servers are in the home of the user.
+The camera reads the pairing QR code of a server. It also takes the photos of a fill-up: open Vehicles and tap "Quick refuel". The phone reads the numbers in the photos. The photos go only to the server of the household. The photo library is only for a photo of a recipe or of the site plan. The app asks for the local network because most of these servers are in the home of the user.
 ```
 
 ## Google Play
@@ -108,7 +109,15 @@ The camera reads only the pairing QR code of a server. The photo library is only
 
 **Full description:** use the App Store description.
 
-**Data safety:** answer "No" to the question about the collection and sharing of data. The app sends data only to the server that the user runs. Read the definition of "collect" in the form before you send it. Google can change that definition.
+**Data safety:** answer "Yes" to the question about the collection of data. The reason is Google ML Kit, which reads the QR code and the fill-up photos. It sends technical data to Google. We get no data.
+
+- Device or other IDs: collected, not shared. Purpose: Analytics. ML Kit uses an ID of the installation.
+- App info and performance > Diagnostics: collected, not shared. Purpose: Analytics.
+- Data is encrypted in transit: yes.
+- Collection is required. A person cannot turn it off.
+- Deletion requests: no. We do not have the data.
+
+Google does not say which types to select for ML Kit, so these answers are our reading. Compare them with https://developers.google.com/ml-kit/android-data-disclosure before you send the form. The records of the household go only to the server that the user runs.
 
 ## Images
 

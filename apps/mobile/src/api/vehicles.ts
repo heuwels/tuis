@@ -65,6 +65,10 @@ export interface FuelLog {
   station: string | null
   isFullTank: number | null
   notes: string | null
+  /** The upload keys of the photos of the dash and the pump. */
+  photos: string[] | null
+  /** The ID that the app gave to the fill. */
+  clientId: string | null
   createdAt: string | null
 }
 
@@ -86,6 +90,9 @@ export interface FuelWriteRequest {
   station: string | null
   isFullTank: boolean
   notes: string | null
+  photos?: string[]
+  /** The server saves each ID one time. */
+  clientId?: string
 }
 
 export interface ServiceWriteRequest {
