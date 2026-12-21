@@ -12,3 +12,7 @@ test-results/
 *.p12
 *.key
 *.mobileprovision
+google-service-account.json
+*.ipa
+*.aab
+store/screenshots/*/panorama.png

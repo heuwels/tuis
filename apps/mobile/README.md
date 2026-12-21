@@ -2,7 +2,7 @@
 
 The Tuis app for iOS, Android and the web. It is one Expo app. The app is a client for your own Tuis server. It keeps no data of its own.
 
-The app has all the areas of Tuis: Home, Chores, Shopping, Meals, Recipes, Together, Vehicles, Appliances, Vendors, Quotes, Finance, Stats and Settings. `src/lib/areas.ts` has the list. The navigation comes from it.
+The areas for each day are Home, Chores, Shopping, Meals, Recipes and Together. The areas for the house are Vehicles, Appliances, Vendors, Projects, Site plan, Inventory, Quotes, Finance and Stats. `src/lib/areas.ts` has the list. The navigation comes from it.
 
 ## Run the app
 
@@ -94,8 +94,4 @@ TUIS_LIVE_SERVER=http://127.0.0.1:3001 npx vitest run tests/live.test.ts
 
 The app uses EAS. The bundle ID is `com.lukeboyle.tuis`.
 
-1. Run `eas init` one time. It adds the project ID to the app config.
-2. Run `eas build --profile production --platform all`.
-3. Run `eas submit --platform ios` and `eas submit --platform android`.
-
-The store listing and the App Review notes are in `store/`.
+`store/RELEASE.md` gives the steps for both stores. `store/listing.md` has the text of the store pages and the notes for App Review. The privacy policy is `PRIVACY.md` in the root of the repo.

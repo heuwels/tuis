@@ -1,0 +1,44 @@
+{
+  "bg": [
+    "#3d7559",
+    "#1b3a2b"
+  ],
+  "accent": "#e9b98f",
+  "ink": "#ffffff",
+  "sub": "#dfece4",
+  "titleFont": "Inter",
+  "motif": "roof",
+  "screenHasStatusBar": false,
+  "panels": [
+    {
+      "title": "Your home,\nin one place",
+      "body": "Chores, meals and shopping,\non your own server.",
+      "shot": "raw/{device}-1-home.png"
+    },
+    {
+      "title": "Share\nthe chores",
+      "body": "See what is late, what is due,\nand who does it.",
+      "shot": "raw/{device}-2-chores.png"
+    },
+    {
+      "title": "Plan the week’s\nmeals",
+      "body": "Then add the ingredients\nto the shopping list.",
+      "shot": "raw/{device}-3-meals.png"
+    },
+    {
+      "title": "Shop from\none list",
+      "body": "Everybody adds items.\nAnybody checks them off.",
+      "shot": "raw/{device}-4-shopping.png"
+    },
+    {
+      "title": "Plan work\non the house",
+      "body": "Costs, steps and a site plan\nwith real sizes.",
+      "shot": "raw/{device}-5-project.png"
+    },
+    {
+      "title": "Keep up with\nthe car",
+      "body": "Rego, insurance, fuel\nand services.",
+      "shot": "raw/{device}-6-vehicle.png"
+    }
+  ]
+}

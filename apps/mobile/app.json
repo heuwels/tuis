@@ -16,6 +16,7 @@
       },
       "infoPlist": {
         "NSCameraUsageDescription": "Tuis uses the camera to scan the pairing QR code from your Tuis server.",
+        "NSLocalNetworkUsageDescription": "Tuis uses the local network to connect to the Tuis server in your home.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         }
@@ -57,7 +58,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Tuis uses your photo library to add a photo to a recipe.",
+          "photosPermission": "Tuis uses your photo library to add a photo to a recipe or to the site plan.",
           "microphonePermission": false
         }
       ],
