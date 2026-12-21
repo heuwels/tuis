@@ -66,7 +66,7 @@ export function BarChart({ data, height = 160, color, accessibilityLabel }: { da
           })}
           {data.map((d, i) =>
             i % step === 0 ? (
-              <SvgText key={`l${i}`} x={AXIS + i * slot + slot / 2} y={height - 4} fontSize={10} fill={c.muted} textAnchor="middle" fontFamily={fonts.regular}>
+              <SvgText key={`l${i}`} x={Math.min(AXIS + i * slot + slot / 2, width - 24)} y={height - 4} fontSize={10} fill={c.muted} textAnchor="middle" fontFamily={fonts.regular}>
                 {d.label}
               </SvgText>
             ) : null,
@@ -168,7 +168,7 @@ export function LineChart({
           })}
           {labels.map((l, i) =>
             i % step === 0 ? (
-              <SvgText key={`l${i}`} x={x(i)} y={height - 4} fontSize={10} fill={c.muted} textAnchor="middle" fontFamily={fonts.regular}>
+              <SvgText key={`l${i}`} x={Math.min(x(i), width - 24)} y={height - 4} fontSize={10} fill={c.muted} textAnchor="middle" fontFamily={fonts.regular}>
                 {l}
               </SvgText>
             ) : null,
