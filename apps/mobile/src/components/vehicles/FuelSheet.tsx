@@ -45,7 +45,7 @@ export function FuelSheet({ open, vehicleId, logs, onClose }: { open: boolean; v
         <BigNumberField label="Litres" unit="L" value={draft.litres} onChange={(v) => set('litres', v)} error={errors.litres} testID="fuel-litres" autoFocus />
         <BigNumberField label="Total cost" unit="$" value={draft.costTotal} onChange={(v) => set('costTotal', v)} error={errors.costTotal} testID="fuel-cost" />
       </Row>
-      <Muted accessibilityLiveRegion="polite">{price ? `Price ${perLitre(price)}` : 'Type the litres and the cost to see the price per litre.'}</Muted>
+      <Muted accessibilityLiveRegion="polite">{price !== null ? `Price ${perLitre(price)}` : 'Type the litres and the cost to see the price per litre.'}</Muted>
       <View style={{ gap: space.xs }}>
         <BigNumberField label="Odometer" unit="km" value={draft.odometer} onChange={(v) => set('odometer', v)} error={errors.odometer} decimal={false} testID="fuel-odometer" />
         {last && (

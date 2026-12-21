@@ -148,7 +148,7 @@ export function fuelAnalytics(input: FuelLog[], today: string = todayIso()): Fue
   return {
     monthlyData,
     keyMetrics: {
-      rolling3MonthPrice: recentLogs.length > 0 ? priceSum(recentLogs) / priced(recentLogs) : null,
+      rolling3MonthPrice: priced(recentLogs) > 0 ? priceSum(recentLogs) / priced(recentLogs) : null,
       allTimePrice: priced(logs) > 0 ? priceSum(logs) / priced(logs) : null,
       avgMonthlyDistance: withDistance.length > 0 ? withDistance.reduce((s, m) => s + (m.distanceKm ?? 0), 0) / withDistance.length : null,
       recentCostPerKm: costPerKm(monthlyData.filter((m) => m.month >= threeMonthsAgo)),
@@ -376,7 +376,8 @@ export const vehicles = defineArea<VehiclesState>({
       case 'GET vehicles/:id/fuel':
         return fuelOf()
       case 'POST vehicles/:id/fuel': {
-        if (!body?.date || !body.odometer || !body.litres || !body.costTotal) throw new ApiError(400, 'Date, odometer, litres and total cost are required')
+        if (!body?.date || !body.odometer || !body.litres || body.costTotal == null) throw new ApiError(400, 'Date, odometer, litres and total cost are required')
+        if (body.costTotal < 0) throw new ApiError(400, 'The total cost must be zero or more')
         const id = req.id()
         state.fuel.push({
           id,

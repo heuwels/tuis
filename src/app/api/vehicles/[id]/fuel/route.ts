@@ -45,9 +45,18 @@ export async function POST(
     const vehicleId = parseInt(id);
     const body = await request.json();
 
-    if (!body.date || !body.odometer || !body.litres || !body.costTotal) {
+    if (!body.date || !body.odometer || !body.litres || body.costTotal == null || body.costTotal === "") {
       return NextResponse.json(
         { error: "Date, odometer, litres and total cost are required" },
+        { status: 400 }
+      );
+    }
+
+    // Zero is a valid cost, for example for fuel from a jerry can that an
+    // earlier fill paid for.
+    if (!Number.isFinite(Number(body.costTotal)) || Number(body.costTotal) < 0) {
+      return NextResponse.json(
+        { error: "The total cost must be zero or more" },
         { status: 400 }
       );
     }

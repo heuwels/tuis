@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { FuelAnalytics, FuelLog, Vehicle, VehicleCostSummary, VehicleWithDetails } from '@/api/vehicles'
-import { blankFuel, expiryAlerts, expiryState, expiryText, fillEconomy, isIsoDate, monthLabel, parseNumber, recentStations, validateFuel, validateService, validateVehicle, vehicleDraft, blankService } from '@/components/vehicles/logic'
+import { blankFuel, draftPricePerLitre, expiryAlerts, expiryState, expiryText, fillEconomy, isIsoDate, monthLabel, parseNumber, recentStations, validateFuel, validateService, validateVehicle, vehicleDraft, blankService } from '@/components/vehicles/logic'
 import { addDays, todayIso } from '@/lib/dates'
 import { handle, type DemoDb } from '@/demo/server'
 import { seed } from '@/demo/seed'
@@ -179,6 +179,14 @@ describe('vehicle form helpers', () => {
     expect('errors' in bad && Object.keys(bad.errors).sort()).toEqual(['costTotal', 'litres', 'odometer'])
     const good = validateFuel({ ...blankFuel(today), odometer: '52,140', litres: '41.2', costTotal: '$82.36', station: ' BP ' })
     expect(good).toEqual({ body: { date: today, odometer: 52140, litres: 41.2, costTotal: 82.36, station: 'BP', isFullTank: true, notes: null } })
+  })
+
+  it('accepts fuel at no cost, but not a negative cost', () => {
+    const free = { ...blankFuel(today), odometer: '52140', litres: '20', costTotal: '0' }
+    expect(validateFuel(free)).toMatchObject({ body: { costTotal: 0 } })
+    expect(draftPricePerLitre(free)).toBe(0)
+    expect(validateFuel({ ...free, costTotal: '-1' })).toMatchObject({ errors: { costTotal: expect.any(String) } })
+    expect(validateFuel({ ...free, costTotal: '' })).toMatchObject({ errors: { costTotal: expect.any(String) } })
   })
 
   it('checks a service', () => {

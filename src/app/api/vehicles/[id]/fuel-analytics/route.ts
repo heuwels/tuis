@@ -123,13 +123,14 @@ export async function GET(
     const now = new Date();
     const threeMonthsAgo = format(subMonths(now, 3), "yyyy-MM");
 
+    // A fill at no cost has no price, so it does not change the average.
     const recentLogs = logs.filter(
-      (l) => l.date.substring(0, 7) >= threeMonthsAgo
+      (l) => l.date.substring(0, 7) >= threeMonthsAgo && l.costPerLitre
     );
     const rolling3MonthPrice =
       recentLogs.length > 0
         ? recentLogs.reduce((sum, l) => sum + (l.costPerLitre ?? 0), 0) /
-          recentLogs.filter((l) => l.costPerLitre).length
+          recentLogs.length
         : null;
 
     const allTimePrice =

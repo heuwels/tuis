@@ -100,7 +100,7 @@ export function blankFuel(today: string = todayIso()): FuelDraft {
 export function draftPricePerLitre(d: Pick<FuelDraft, 'litres' | 'costTotal'>): number | null {
   const litres = parseNumber(d.litres)
   const cost = parseNumber(d.costTotal)
-  return litres && cost && litres > 0 ? cost / litres : null
+  return litres !== null && cost !== null && litres > 0 ? cost / litres : null
 }
 
 /** Check a fuel draft. It gives the request body, or the errors. */
@@ -112,7 +112,8 @@ export function validateFuel(d: FuelDraft): { body: FuelWriteRequest } | { error
   if (!isIsoDate(d.date)) errors.date = 'Type the date as YYYY-MM-DD.'
   if (odometer === null || odometer <= 0 || !Number.isInteger(odometer)) errors.odometer = 'Type the odometer in whole km.'
   if (litres === null || litres <= 0) errors.litres = 'Type the litres.'
-  if (costTotal === null || costTotal <= 0) errors.costTotal = 'Type the total cost.'
+  // Zero is valid, for example for fuel from a jerry can that an earlier fill paid for.
+  if (costTotal === null || costTotal < 0) errors.costTotal = 'Type the total cost.'
   if (Object.keys(errors).length) return { errors }
   return {
     body: {
