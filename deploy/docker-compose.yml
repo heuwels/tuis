@@ -9,6 +9,8 @@ services:
       - tuis-data:/app/data
     environment:
       - NODE_ENV=production
+      # The time zone of the household. It decides which day is "today".
+      - TZ=${TZ:-Australia/Sydney}
       - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
       - GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
       # The public address of the server, for the Google sign-in callback.

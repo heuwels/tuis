@@ -131,6 +131,12 @@ Then type `localhost:3001` on the connect screen. See `apps/mobile/README.md` fo
 
 All the data is in the data folder: the database `chore-calendar.db` and the `uploads` folder. In Docker, the data folder is `/app/data`. Keep it in a volume. Outside Docker, it is the current folder. `TUIS_DATA_DIR` sets a different folder.
 
+### Time zone
+
+The server decides which day is "today" for the due dates, the reminders and the stats. The Docker image uses `Australia/Sydney`. Set `TZ` on the container to your time zone, for example `TZ=Europe/London`.
+
+### Database copies
+
 Each time the server starts, it copies the database into `backups/` in the data folder before it changes anything. It keeps the 10 newest copies. `TUIS_BACKUPS` sets the number of copies. Set it to `0` for no copies.
 
 To restore a copy, stop the server. Then replace `chore-calendar.db` with the copy and delete `chore-calendar.db-wal` and `chore-calendar.db-shm`.

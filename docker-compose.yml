@@ -6,6 +6,9 @@ services:
     volumes:
       # Persist database between container restarts
       - chore-data:/app/data
+    environment:
+      # The time zone of the household. It decides which day is "today".
+      - TZ=${TZ:-Australia/Sydney}
     restart: unless-stopped
 
 volumes:

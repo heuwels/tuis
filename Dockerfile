@@ -30,6 +30,9 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV PORT=3000
+# The time zone of the household. It decides which day is "today" for the due
+# dates, the reminders and the stats. Set TZ on the container to change it.
+ENV TZ=Australia/Sydney
 
 # The same user ID as the Next.js image (1001), so that the files in an
 # existing data volume stay writable.
