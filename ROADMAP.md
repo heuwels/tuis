@@ -1,67 +1,46 @@
-# Chore Calendar Roadmap
+# Tuis roadmap
 
-> **Design principle:** Mobile-first, minimal friction. Optimised for quick use on phones - especially for household members like Jules who need things to just work.
+Tuis must be quick to use on a phone. Each member of the household must be able to use it with no help.
 
-> **Platform:** PWA (Progressive Web App) - no native app needed. Add to home screen, offline support, push notifications all handled via web standards. Capacitor available as escape hatch if needed later.
+Tuis has a Bun server and one Expo app for iOS, Android and the web. The README describes the areas that exist now. This page lists only the work that is open. GitHub issues have the details.
 
-## User Identity
+## Next
 
-- [x] **One-tap user selection** - Tap your name/avatar on first visit, no passwords
-- [x] Remember selected user in localStorage (persists across sessions)
-- [x] Avatar in header showing current user, tap to switch
-- [x] Auto-assign new completions to current user
+- [ ] **Store release:** put the app on the App Store and on Google Play. See `apps/mobile/store/RELEASE.md`.
 
-## Mobile Experience (Priority)
+## Chores
 
-- [x] **PWA support** - Service worker, offline capability, install prompt
-- [x] **Mobile-first UI** - Large touch targets (44px minimum), thumb-friendly navigation
-- [x] Bottom navigation bar for mobile (Home, Chores, Shop, Us, More)
-- [x] Add to home screen with app icon
-- [ ] Swipe gestures - swipe right to complete, swipe left to snooze
-- [ ] Pull-to-refresh on task lists
-- [ ] Haptic feedback on actions
+- [ ] Snooze a chore to a date that you choose (#124)
+- [ ] Record the reason when you skip a chore
+- [ ] Turn seasonal chores on and off by date
 
-## Notifications
+## Shopping and recipes
 
-- [ ] **Push notifications** - Web push for due/overdue tasks
-- [ ] Notification preferences per user
-- [ ] Daily digest option
-- [ ] Tap notification to go directly to task
+- [ ] Sort a shopping list by aisle (#40)
+- [ ] Check off items with no connection, and send the changes later
+- [ ] Notes about ingredient substitutions (#46)
+- [ ] Use one unit system when a list mixes metric and imperial (#62)
 
-## Task Automation
+## House and money
 
-- [ ] **Recurring task improvements** - Better scheduling logic for complex frequencies
-- [ ] Auto-advance next due date on completion
-- [ ] Skip/defer functionality with reason tracking
-- [ ] Seasonal task activation/deactivation
+- [ ] Photos of appliances, completed chores and invoices
+- [ ] A summary of all costs, by category and by month (#43)
+- [ ] Subscriptions and other bills that repeat (#44)
+- [ ] Household notes (#42)
+- [ ] Time periods for the equity chart (#70)
 
-## Recipes
+## Vehicles
 
-- [ ] **Recipe import** - Paste URL, auto-parse recipe from common sites
-- [ ] **Markdown storage** - Store recipe instructions as markdown for better formatting
-- [ ] Recipe scaling (adjust servings)
-- [ ] Recipe categories/tags
-- [ ] "Cook mode" - large text, screen stays on, step-by-step view
+- [ ] Count part fills in the fuel economy (#102)
+- [ ] Miles and gallons (#63)
 
-## Photo Attachments
+## Server
 
-- [ ] **Local server storage** - Upload and store photos locally
-- [ ] **Quick camera capture** - Tap to open camera directly on mobile
-- [ ] Attach photos to appliances (product photos, serial numbers)
-- [ ] Attach photos to completions (before/after, receipts)
-- [ ] Attach photos to vendors (business cards, invoices)
+- [ ] One set of API routes for each household (#108, #101)
+- [ ] Refuse a recipe import from an address in the home network (#97)
+- [ ] A backup outside the data volume (#123)
+- [ ] More areas for the MCP tools and the command-line client (#125)
 
-## Financial Tracking
+## Not planned
 
-- [ ] **Invoice tracking** - Snap photo of invoice, link to vendor job
-- [ ] **Spend tracking** - Track costs per vendor, per category, over time
-- [ ] Cost history on task completions
-- [ ] Simple cost entry on task completion (optional field)
-- [ ] Annual maintenance cost summary
-
-## Shopping (Enhancements)
-
-- [ ] Quick-add from anywhere (floating action button)
-- [ ] Voice input for adding items
-- [ ] Check items offline, sync when back online
-- [ ] Share list via link for non-app users
+- **A push service.** The reminders are on each phone, so that no household data leaves the home network.
