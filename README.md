@@ -273,3 +273,9 @@ These apps must use a token. A session cookie does not work from a different add
 - **App**: Expo and React Native for iOS, Android and the web, with Expo Router and TanStack Query
 - **Testing**: Vitest (server and app) and Playwright (the web app)
 - **Budget Integration**: Actual Budget API
+
+## License
+
+Copyright © 2026 Luke Boyle.
+
+Tuis has the **GNU Affero General Public License v3.0** (AGPLv3). See [LICENSE](LICENSE). You can use, host, study, change and share Tuis. If you run a changed version as a network service, you must offer its source to its users. See section 13 of the license.

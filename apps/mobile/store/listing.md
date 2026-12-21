@@ -43,7 +43,7 @@ Share the chores, plan the meals and shop from one list. Tuis keeps the records 
 ```
 Tuis helps a household share the work of a home. It is the app for your own Tuis server, so your records stay with you.
 
-You need a Tuis server to use the app with your own data. The server is free, and it runs on a computer in your home. To see the app first, tap "Try the demo".
+You need a Tuis server to use the app with your own data. The server is free and open source, and it runs on a computer in your home. To see the app first, tap "Try the demo".
 
 EVERY DAY
 • See the chores that are late, the chores for today and the chores for this week
