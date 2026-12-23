@@ -61,17 +61,22 @@ test('ticks, a changed price and a new material update the totals', async ({ pag
   await expect(page.getByTestId('project-total')).toHaveText('$1,063')
 })
 
-test('the materials go to a shopping list', async ({ page }) => {
+test('the materials and the equipment go to a shopping list', async ({ page }) => {
   await startDemo(page)
   await openSample(page)
   await page.getByTestId('project-shopping').click()
   const sheet = page.getByRole('dialog', { name: 'Add to shopping' })
   await expect(sheet.getByText('Road base')).toBeVisible()
+  // Hired equipment starts unticked. Owned equipment is not in the list.
+  await expect(sheet.getByRole('checkbox', { name: 'Plate compactor' })).not.toBeChecked()
+  await expect(sheet.getByText('Wheelbarrow')).toHaveCount(0)
+  await sheet.getByRole('checkbox', { name: 'Plate compactor' }).click()
   await page.getByTestId('project-shopping-add').click()
   await expect(sheet).toBeHidden()
   // A reload starts the demo again, so open Shopping in the app.
   await page.getByRole('link', { name: 'Shopping' }).or(page.getByRole('tab', { name: 'Shopping' })).first().click()
   await expect(page.getByText('Road base')).toBeVisible()
+  await expect(page.getByText('Plate compactor')).toBeVisible()
 })
 
 test('a new project starts empty and asks for a plan from Claude', async ({ page }) => {

@@ -10,7 +10,7 @@ import { confirm } from '@/components/chores/ChoreSheets'
 import { money } from '@/components/quotes/money'
 import { Button, Card, Checkbox, Chip, ChipRow, ErrorState, Loading, Muted, ProgressBar, Row, SectionHeader, Sheet, Text } from '@/components/ui'
 import { haptics } from '@/lib/haptics'
-import { bySection, costBySection, price, quantityText, SOURCE_LABELS, statusLabel } from '@/lib/projects'
+import { bySection, costBySection, price, quantityText, shoppingItems, SOURCE_LABELS, statusLabel } from '@/lib/projects'
 import { fonts, radius, space, useColors } from '@/lib/theme'
 import { Diagram } from './Diagram'
 import { ItemSheet } from './ItemSheet'
@@ -143,8 +143,9 @@ function ShoppingSheet({ open, onClose, project }: { open: boolean; onClose: () 
   const c = useColors()
   const lists = useShoppingLists()
   const addItems = useAddItems()
-  const rows = useMemo(() => project.materials.filter((m) => !m.dropped && !m.removed && !m.done), [project.materials])
-  const [chosen, setChosen] = useState<Set<number>>(() => new Set(rows.map((r) => r.id)))
+  const { materials, equipment, chosen: toBuy } = useMemo(() => shoppingItems(project), [project])
+  const rows = [...materials, ...equipment]
+  const [chosen, setChosen] = useState<Set<number>>(() => new Set(toBuy))
   const [pickedList, setListId] = useState<number | null>(null)
   const listId = pickedList ?? lists.data?.[0]?.id ?? null
   const toggle = (id: number) =>
@@ -165,13 +166,22 @@ function ShoppingSheet({ open, onClose, project }: { open: boolean; onClose: () 
         },
       },
     )
+  const row = (r: ProjectItem) => (
+    <Row key={r.id} style={{ gap: space.md }}>
+      <Checkbox checked={chosen.has(r.id)} onPress={() => toggle(r.id)} label={r.name} />
+      <Text style={{ flex: 1 }} onPress={() => toggle(r.id)}>
+        {r.name}
+      </Text>
+      <Muted>{[r.source === 'hire' || r.source === 'borrow' ? SOURCE_LABELS[r.source] : null, quantityText(r)].filter(Boolean).join(' · ')}</Muted>
+    </Row>
+  )
   return (
     <Sheet
       open={open}
       onClose={onClose}
       title="Add to shopping"
-      footer={<Button label={`Add ${chosen.size} items`} icon="cart-outline" onPress={submit} disabled={!chosen.size || !listId} busy={addItems.isPending} testID="project-shopping-add" />}>
-      <Muted>The materials that you do not have yet.</Muted>
+      footer={<Button label={`Add ${chosen.size} ${chosen.size === 1 ? 'item' : 'items'}`} icon="cart-outline" onPress={submit} disabled={!chosen.size || !listId} busy={addItems.isPending} testID="project-shopping-add" />}>
+      <Muted>Everything you still need.</Muted>
       <Row style={{ flexWrap: 'wrap' }}>
         {(lists.data ?? []).map((l) => (
           <Chip key={l.id} label={l.name} color={l.color ?? undefined} selected={listId === l.id} onPress={() => setListId(l.id)} />
@@ -179,17 +189,14 @@ function ShoppingSheet({ open, onClose, project }: { open: boolean; onClose: () 
       </Row>
       {lists.data?.length === 0 && <Muted>Make a shopping list first.</Muted>}
       {rows.length === 0 ? (
-        <Muted>You have all the materials.</Muted>
+        <Muted>You have everything for this project.</Muted>
       ) : (
-        rows.map((r) => (
-          <Row key={r.id} style={{ gap: space.md }}>
-            <Checkbox checked={chosen.has(r.id)} onPress={() => toggle(r.id)} label={r.name} />
-            <Text style={{ flex: 1 }} onPress={() => toggle(r.id)}>
-              {r.name}
-            </Text>
-            <Muted>{quantityText(r)}</Muted>
-          </Row>
-        ))
+        <>
+          {materials.length > 0 && <SectionHeader title="Materials" />}
+          {materials.map(row)}
+          {equipment.length > 0 && <SectionHeader title="Equipment" />}
+          {equipment.map(row)}
+        </>
       )}
       {addItems.error && <Muted style={{ color: c.error }}>{addItems.error.message}</Muted>}
     </Sheet>
@@ -289,7 +296,7 @@ export function ProjectDetail({ id, onDeleted }: { id: number; onDeleted?: () =>
 
       <Row style={{ flexWrap: 'wrap' }}>
         <Button label="Edit" kind="secondary" icon="create-outline" onPress={() => setEditing(true)} testID="project-edit" />
-        <Button label="Add to shopping" kind="secondary" icon="cart-outline" onPress={() => setShopping(true)} disabled={count(p.materials) === 0} testID="project-shopping" />
+        <Button label="Add to shopping" kind="secondary" icon="cart-outline" onPress={() => setShopping(true)} disabled={count(p.materials) + count(p.equipment) === 0} testID="project-shopping" />
         <Button
           label="Delete"
           kind="ghost"

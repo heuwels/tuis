@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { ProjectDetail, ProjectItem, ProjectSummary } from '@/api/projects'
 import { handle, type DemoDb } from '@/demo/server'
 import { seed } from '@/demo/seed'
-import { boldRuns, price, bySection, costBySection, draftFrom, itemCost, itemPayload, parseMarkdown, quantityText, svgAspect, timelineBars, totalsOf } from '@/lib/projects'
+import { boldRuns, price, bySection, costBySection, draftFrom, itemCost, itemPayload, parseMarkdown, quantityText, shoppingItems, svgAspect, timelineBars, totalsOf } from '@/lib/projects'
 
 let db: DemoDb
 beforeEach(() => {
@@ -99,6 +99,28 @@ describe('costs', () => {
       ['A', [1, 3]],
       ['B', [2]],
     ])
+  })
+})
+
+describe('shopping', () => {
+  const equipment = (id: number, values: Partial<ProjectItem>) => item({ id, kind: 'equipment', ...values })
+
+  it('offers the materials and the equipment, and chooses only the items to buy', () => {
+    const result = shoppingItems({
+      materials: [item({ id: 1 })],
+      equipment: [equipment(2, { source: 'buy' }), equipment(3, { source: 'hire' }), equipment(4, { source: 'borrow' }), equipment(5, { source: 'owned' }), equipment(6, { source: null })],
+    })
+    expect(result.materials.map((i) => i.id)).toEqual([1])
+    expect(result.equipment.map((i) => i.id)).toEqual([2, 3, 4, 6])
+    expect(result.chosen).toEqual([1, 2, 6])
+  })
+
+  it('leaves out the items that are ticked, dropped or removed', () => {
+    const result = shoppingItems({
+      materials: [item({ id: 1, done: true }), item({ id: 2, dropped: true })],
+      equipment: [equipment(3, { source: 'buy', done: true }), equipment(4, { source: 'buy', removed: true })],
+    })
+    expect(result).toEqual({ materials: [], equipment: [], chosen: [] })
   })
 })
 

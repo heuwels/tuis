@@ -75,6 +75,19 @@ export function quantityText(item: Pick<ProjectItem, 'quantity' | 'unit'>): stri
   return [trimNumber(item.quantity), item.unit].filter(Boolean).join(' ')
 }
 
+/**
+ * The materials and the equipment that can go to a shopping list: the live
+ * items that are not ticked, without the equipment that the household owns.
+ * `chosen` has the items to buy. Hired and borrowed equipment starts unchosen.
+ */
+export function shoppingItems<T extends Pick<ProjectItem, 'id' | 'kind' | 'source' | 'done' | 'dropped' | 'removed'>>(project: { materials: T[]; equipment: T[] }): { materials: T[]; equipment: T[]; chosen: number[] } {
+  const open = (i: T) => !i.dropped && !i.removed && !i.done
+  const materials = project.materials.filter(open)
+  const equipment = project.equipment.filter((i) => open(i) && i.source !== 'owned')
+  const toBuy = equipment.filter((i) => i.source !== 'hire' && i.source !== 'borrow')
+  return { materials, equipment, chosen: [...materials, ...toBuy].map((i) => i.id) }
+}
+
 /** The cost of the live materials and equipment by section, most first. Items with no section go under "Other". */
 export function costBySection(items: ProjectItem[]): { label: string; value: number }[] {
   const map = new Map<string, number>()
