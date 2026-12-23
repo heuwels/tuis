@@ -687,12 +687,13 @@ export interface ChoreDue {
   nextDue: string;
   assignedTo: number | null;
 }
-export type HouseDateKind = "rego" | "insurance" | "vehicle-warranty" | "appliance-warranty";
+export type HouseDateKind = "rego" | "insurance" | "vehicle-warranty" | "appliance-warranty" | "recurring";
 export interface HouseDate {
   id: string;
   kind: HouseDateKind;
   title: string;
   date: string;
+  leadDays?: number[]; // days before to remind; missing: the device decides
 }
 export interface Upcoming {
   from: string;

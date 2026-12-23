@@ -4,6 +4,7 @@ import { vehicles, vehicleServices, fuelLogs, vendors } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { validateApiRequest } from "@/lib/auth/validate";
 import { parsePlace } from "@/lib/site/store";
+import { withCostDates } from "@/lib/finance/recurring-store";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,7 @@ export async function GET(
       .orderBy(desc(fuelLogs.date));
 
     return NextResponse.json({
-      ...vehicle,
+      ...withCostDates([vehicle])[0],
       services,
       fuelLogs: fuel,
     });

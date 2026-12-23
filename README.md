@@ -80,7 +80,11 @@ Rego, insurance and warranty dates, a fuel log, fuel economy and services.
 ![Vehicles](docs/screenshots/12-vehicles.png)
 
 ### Finance
-Properties with equity, loan payments, rates, valuations and income. Household expenses by category and month.
+Finance has three parts:
+
+- **Recurring costs**: insurance, bills, subscriptions and memberships. Tuis keeps each price, so you can see how much a renewal went up. It shows the cost per month and per year, and it reminds you before the due date. A cost for a vehicle sets the rego date or the insurance date of that vehicle.
+- **Property**: equity, loan payments, rates, valuations and income.
+- **Expenses**: the costs that come once, by category and month.
 
 ![Finance](docs/screenshots/13-finance.png)
 
@@ -90,7 +94,7 @@ A shared list of things to do as a couple: places, restaurants, films, dishes an
 ![Together](docs/screenshots/09-together.png)
 
 ### Stats
-The charts of the house on one screen: home equity, loan to value, mortgage payments, fuel economy and household expenses. Each section opens the screen with its records.
+The charts of the house on one screen: home equity, loan to value, mortgage payments, recurring costs, fuel economy and household expenses. Each section opens the screen with its records.
 
 ![Stats](docs/screenshots/10-stats.png)
 

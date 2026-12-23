@@ -5,6 +5,7 @@ import type { FuelAnalytics, FuelLog, FuelMonth, Vehicle, VehicleCostSummary, Ve
 import { addDays, todayIso } from '@/lib/dates'
 import { tankSpans } from '@/lib/fuel'
 import { demoPlace } from './place'
+import { withCostDates } from './recurring'
 import { defineArea, NO_ROUTE } from './areas'
 
 type ServiceRow = Omit<VehicleService, 'vendorName'>
@@ -280,7 +281,7 @@ export const vehicles = defineArea<VehiclesState>({
       case 'GET vehicles': {
         const search = req.params.get('search')?.toLowerCase()
         const list = search ? state.vehicles.filter((v) => [v.name, v.make, v.model, v.regoNumber].some((f) => f?.toLowerCase().includes(search))) : state.vehicles
-        return [...list].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '') || b.id - a.id)
+        return withCostDates([...list].sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? '') || b.id - a.id), core, req.today)
       }
       case 'POST vehicles': {
         if (!body?.name) throw new ApiError(400, 'Name is required')
@@ -316,7 +317,7 @@ export const vehicles = defineArea<VehiclesState>({
       }
       case 'GET vehicles/:id': {
         const v = find() ?? notFound('Vehicle')
-        return { ...v, services: servicesOf(), fuelLogs: fuelOf() }
+        return { ...withCostDates([v], core, req.today)[0], services: servicesOf(), fuelLogs: fuelOf() }
       }
       case 'PUT vehicles/:id': {
         const v = find() ?? notFound('Vehicle')

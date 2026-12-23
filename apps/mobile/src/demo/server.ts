@@ -21,6 +21,7 @@ import type {
 } from '@/api/types'
 import { addDays, todayIso } from '@/lib/dates'
 import { calculateNextDue } from '@/lib/nextDue'
+import { demoCosts, withCostDates } from './recurring'
 import { upcomingFrom, type UpcomingSource } from '@/lib/upcoming'
 import { AREA_MODULES, NO_ROUTE } from './areas'
 import { seed } from './seed'
@@ -271,7 +272,7 @@ export function handle(db: DemoDb, method: Method, url: string, body: any): unkn
       if (!Number.isInteger(days) || days < 1 || days > 60) throw new ApiError(400, 'days must be from 1 to 60')
       const vehicles = (db.areas.vehicles as { vehicles: UpcomingSource['vehicles'] } | undefined)?.vehicles ?? []
       const appliances = (db.areas.house as { appliances: UpcomingSource['appliances'] } | undefined)?.appliances ?? []
-      return upcomingFrom({ meals: db.meals, recipes: db.recipes, reminders: db.reminders, tasks: db.tasks, vehicles, appliances }, n(1), from, days)
+      return upcomingFrom({ meals: db.meals, recipes: db.recipes, reminders: db.reminders, tasks: db.tasks, vehicles: withCostDates(vehicles, db, from), appliances, costs: demoCosts(db) }, n(1), from, days)
     }
     case 'GET households/:id/stats':
       return stats(db, n(1), today)

@@ -9,9 +9,14 @@ async function startDemo(page: Page) {
   await expect(page.getByText(/Good (morning|afternoon|evening), Sam/)).toBeVisible()
 }
 
-test('the overview shows the net equity and the properties', async ({ page }) => {
+test('the overview shows each part of finance and opens it', async ({ page }) => {
   await startDemo(page)
   await page.goto('/finance')
+  await expect(page.getByTestId('finance-recurring')).toHaveText(/\$[\d,]+ a month/)
+  await expect(page.getByTestId('finance-expenses')).toContainText('$')
+  await expect(page.getByTestId('finance-property')).toHaveText(/\$[\d,]+ equity/)
+  await page.getByRole('button', { name: 'Property', exact: true }).click()
+  await expect(page).toHaveURL(/\/finance\/property$/)
   await expect(page.getByTestId('net-equity')).toContainText('$')
   await expect(page.getByText('14 Wattle Street, Brunswick VIC')).toBeVisible()
   await expect(page.getByText('3/18 Ocean Parade, Coogee NSW')).toBeVisible()
@@ -19,7 +24,7 @@ test('the overview shows the net equity and the properties', async ({ page }) =>
 
 test('a property shows its equity, chart and records', async ({ page }) => {
   await startDemo(page)
-  await page.goto('/finance')
+  await page.goto('/finance/property')
   await page.getByRole('button', { name: /14 Wattle Street/ }).click()
   await expect(page.getByTestId('metric-value')).toContainText('$935,000')
   await expect(page.getByText('Equity over time')).toBeVisible()
@@ -28,7 +33,7 @@ test('a property shows its equity, chart and records', async ({ page }) => {
 
 test('a property shows the home value, the loan to value and the payments, and a tap shows the figures', async ({ page }) => {
   await startDemo(page)
-  await page.goto('/finance')
+  await page.goto('/finance/property')
   await page.getByRole('button', { name: /14 Wattle Street/ }).click()
   await expect(page.getByText('Home value', { exact: true })).toBeVisible()
   await expect(page.getByText('Loan to value', { exact: true }).first()).toBeVisible()

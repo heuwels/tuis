@@ -1,6 +1,6 @@
 import { NextResponse } from "@/lib/http";
 import { db } from "@/lib/db";
-import { households, userHouseholds, tasks, appliances, vendors, quotes, completions, taskCalendarEvents } from "@/lib/db/schema";
+import { recurringCosts, households, userHouseholds, tasks, appliances, vendors, quotes, completions, taskCalendarEvents } from "@/lib/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { validateApiRequest } from "@/lib/auth/validate";
 
@@ -96,6 +96,7 @@ export async function DELETE(
       await db.delete(taskCalendarEvents).where(inArray(taskCalendarEvents.taskId, taskIds));
     }
 
+    await db.delete(recurringCosts).where(eq(recurringCosts.householdId, houseId));
     await db.delete(quotes).where(eq(quotes.householdId, houseId));
     await db.delete(vendors).where(eq(vendors.householdId, houseId));
     await db.delete(appliances).where(eq(appliances.householdId, houseId));

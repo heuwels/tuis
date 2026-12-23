@@ -907,6 +907,91 @@ Set accuracy: 'measured' (from a tape or a plan), 'traced' (from a photo) or 'gu
     async ({ householdId, itemId }) => text(await api(`/api/households/${householdId}/inventory/${itemId}`, { method: "DELETE" }))
   );
 
+  // ─── Recurring costs ─────────────────────────────────────────────────────────
+
+  const costFields = {
+    name: z.string().describe("e.g. Home insurance, Spotify, Driver licence"),
+    kind: z.enum(["insurance", "bill", "subscription", "membership"]).describe("bill is for rego, council rates, power and water"),
+    provider: z.string().nullable().optional().describe("The insurer or the company"),
+    everyCount: z.number().optional().describe("The number of units in one period. Quarterly is 3 with everyUnit month (default: 1)"),
+    everyUnit: z.enum(["week", "month", "year"]),
+    nextDue: z.string().describe("The next payment or renewal (YYYY-MM-DD)"),
+    autoRenews: z.boolean().optional().describe("It charges again by itself. False for a licence that lapses (default: true)"),
+    isEstimate: z.boolean().optional().describe("The price is different each time, e.g. power. The yearly cost uses the average (default: false)"),
+    remindDays: z.number().nullable().optional().describe("Remind this many days before the due date, 0 to 90, or null for no reminder. Use 30 for insurance"),
+    userId: z.number().nullable().optional().describe("The person it is for"),
+    vehicleId: z.number().nullable().optional().describe("The vehicle it is for. Insurance for a vehicle sets the insurance date of the vehicle"),
+    propertyId: z.number().nullable().optional().describe("The property it is for"),
+    isRego: z.boolean().optional().describe("The registration of the vehicle. It sets the rego date of the vehicle"),
+    url: z.string().nullable().optional(),
+    notes: z.string().nullable().optional(),
+  };
+
+  server.tool(
+    "list_recurring_costs",
+    "List insurance, bills, subscriptions and memberships, by due date. Each has its price history, the price change, the yearly and the monthly cost, and needsPrice when it renewed and nobody recorded the new price.",
+    { householdId: z.number().describe("Household ID") },
+    async ({ householdId }) => text(await api(`/api/households/${householdId}/finance/recurring`))
+  );
+
+  server.tool(
+    "create_recurring_cost",
+    "Add a recurring cost. List the costs first, so you do not add one twice. Use household expenses for a cost that comes once.",
+    {
+      householdId: z.number().describe("Household ID"),
+      ...costFields,
+      amount: z.number().describe("The current price for one period, in dollars"),
+      since: z.string().optional().describe("The date of that price (YYYY-MM-DD). The default is one period before nextDue"),
+    },
+    async ({ householdId, ...body }) => text(await api(`/api/households/${householdId}/finance/recurring`, json(body)))
+  );
+
+  server.tool(
+    "update_recurring_cost",
+    "Change a recurring cost. Only the fields you send change. Use add_recurring_price for a new price. Set endedOn when the household cancels it, which keeps its history.",
+    {
+      householdId: z.number().describe("Household ID"),
+      costId: z.number(),
+      ...costFields,
+      name: costFields.name.optional(),
+      kind: costFields.kind.optional(),
+      everyUnit: costFields.everyUnit.optional(),
+      nextDue: costFields.nextDue.optional(),
+      endedOn: z.string().nullable().optional().describe("The date it stopped (YYYY-MM-DD), or null to start it again"),
+    },
+    async ({ householdId, costId, ...body }) => text(await api(`/api/households/${householdId}/finance/recurring/${costId}`, json(body, "PUT")))
+  );
+
+  server.tool(
+    "add_recurring_price",
+    "Add a price to a recurring cost: a renewal, a bill, a price rise or an old price. Send renew: true only for the current renewal or bill, because it moves the next due date. To fill in the past, leave renew out.",
+    {
+      householdId: z.number().describe("Household ID"),
+      costId: z.number(),
+      date: z.string().describe("YYYY-MM-DD"),
+      amount: z.number().describe("The price for one period, in dollars"),
+      provider: z.string().nullable().optional().describe("The provider at that time (default: the current one)"),
+      outcome: z.enum(["stayed", "haggled", "switched"]).nullable().optional().describe("What the household did at this renewal"),
+      notes: z.string().nullable().optional(),
+      renew: z.boolean().optional(),
+    },
+    async ({ householdId, costId, ...body }) => text(await api(`/api/households/${householdId}/finance/recurring/${costId}/prices`, json(body)))
+  );
+
+  server.tool(
+    "delete_recurring_price",
+    "Delete a wrong price from a recurring cost.",
+    { householdId: z.number().describe("Household ID"), costId: z.number(), priceId: z.number() },
+    async ({ householdId, costId, priceId }) => text(await api(`/api/households/${householdId}/finance/recurring/${costId}/prices/${priceId}`, { method: "DELETE" }))
+  );
+
+  server.tool(
+    "delete_recurring_cost",
+    "Delete a recurring cost and its price history. For a cost that the household cancelled, use update_recurring_cost with endedOn.",
+    { householdId: z.number().describe("Household ID"), costId: z.number() },
+    async ({ householdId, costId }) => text(await api(`/api/households/${householdId}/finance/recurring/${costId}`, { method: "DELETE" }))
+  );
+
   server.registerPrompt(
     "draw-site",
     {

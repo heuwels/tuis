@@ -146,7 +146,9 @@ describe('the demo server', () => {
     // The stir-fry is tomorrow: its step is today at 18:00.
     expect(up.mealPrep).toContainEqual(expect.objectContaining({ text: 'Take the chicken out of the freezer', at: `${today}T18:00`, mealDate: addDays(today, 1) }))
     expect(up.chores!.some((c) => c.nextDue < today)).toBe(true)
-    expect(up.houseDates!.some((h) => h.kind === 'rego')).toBe(true)
+    // The rego of the family car is a recurring cost past the window. The home insurance is in it.
+    expect(up.houseDates).toContainEqual(expect.objectContaining({ kind: 'recurring', title: 'Home insurance', leadDays: [30] }))
+    expect(up.houseDates!.some((h) => h.kind === 'rego' && h.title.includes('Family car'))).toBe(false)
     expect(() => handle(db, 'GET', '/api/households/1/reminders?days=0', undefined)).toThrow(ApiError)
   })
 })

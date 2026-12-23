@@ -133,7 +133,7 @@ export function RemindersSection() {
               </View>
             )}
             <Divider />
-            <ToggleRow title="Rego, insurance and warranties" body="The dates of the vehicles and the appliances." checked={prefs.house} onToggle={() => savePrefs({ house: !prefs.house })} testID="reminders-house" />
+            <ToggleRow title="Renewals, bills and warranties" body="Recurring costs, rego, insurance and warranties. Each recurring cost has its own reminder time." checked={prefs.house} onToggle={() => savePrefs({ house: !prefs.house })} testID="reminders-house" />
             {prefs.house && (
               <ChipRow>
                 {LEAD_DAYS.map((l) => (

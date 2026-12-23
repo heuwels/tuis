@@ -475,6 +475,40 @@ function initDb(): Db {
       updated_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS recurring_costs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      household_id INTEGER NOT NULL REFERENCES households(id),
+      name TEXT NOT NULL,
+      kind TEXT NOT NULL,
+      provider TEXT,
+      every_count INTEGER NOT NULL DEFAULT 1,
+      every_unit TEXT NOT NULL,
+      next_due TEXT NOT NULL,
+      auto_renews INTEGER NOT NULL DEFAULT 1,
+      is_estimate INTEGER NOT NULL DEFAULT 0,
+      remind_days INTEGER,
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      vehicle_id INTEGER REFERENCES vehicles(id) ON DELETE SET NULL,
+      property_id INTEGER REFERENCES properties(id) ON DELETE SET NULL,
+      is_rego INTEGER NOT NULL DEFAULT 0,
+      url TEXT,
+      notes TEXT,
+      ended_on TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
+    CREATE TABLE IF NOT EXISTS recurring_prices (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      cost_id INTEGER NOT NULL REFERENCES recurring_costs(id) ON DELETE CASCADE,
+      date TEXT NOT NULL,
+      amount REAL NOT NULL,
+      provider TEXT,
+      outcome TEXT,
+      notes TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+
     CREATE TABLE IF NOT EXISTS property_income (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       property_id INTEGER NOT NULL REFERENCES properties(id) ON DELETE CASCADE,

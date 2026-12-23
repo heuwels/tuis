@@ -2,6 +2,7 @@ import type { HouseholdExpense, MortgagePayment, MortgageRate, Property, Propert
 import { ApiError } from '@/api/http'
 import { computeEquity, addMonths } from '@/components/finance/calc'
 import { addDays, todayIso } from '@/lib/dates'
+import { handleRecurring, seedRecurring, type DemoCost } from './recurring'
 import { defineArea, NO_ROUTE, type DemoRequest } from './areas'
 import type { DemoDb } from './server'
 
@@ -15,6 +16,7 @@ export interface FinanceState {
   valuations: PropertyValuation[]
   income: PropertyIncome[]
   expenses: Omit<HouseholdExpense, 'vendorName'>[]
+  recurring: DemoCost[]
 }
 
 const round = (n: number) => Math.round(n * 100) / 100
@@ -127,28 +129,16 @@ export function seedFinance(today: string = todayIso()): FinanceState {
     updatedAt: null,
   })
   const expenses = [
-    expense(-3, 'Utilities', 'Electricity bill', 486.2),
     expense(-9, 'Garden', 'Mulch and seedlings', 142.5),
     expense(-20, 'Repairs', 'Fix the leaking tap', 385, 'Plumber came on a Saturday'),
-    expense(-34, 'Rates', 'Council rates, quarter 2', 612.4),
-    expense(-47, 'Utilities', 'Water bill', 208.15),
     expense(-63, 'Cleaning', 'Carpet clean, three rooms', 320),
-    expense(-95, 'Utilities', 'Electricity bill', 431.8),
-    expense(-124, 'Rates', 'Council rates, quarter 1', 612.4),
     expense(-140, 'Repairs', 'Gutter guard', 1250),
-    expense(-161, 'Insurance', 'Home and contents insurance', 2140, 'Renews each year'),
-    expense(-188, 'Utilities', 'Electricity bill', 512.35),
-    expense(-214, 'Rates', 'Council rates, quarter 4', 598.9),
     expense(-240, 'Garden', 'Hedge trim', 260),
-    expense(-275, 'Utilities', 'Electricity bill', 455.1),
-    expense(-305, 'Rates', 'Council rates, quarter 3', 598.9),
     expense(-330, 'Cleaning', 'Window clean', 180),
-    expense(-420, 'Insurance', 'Home and contents insurance', 1985),
   ]
-  for (let i = 0; i < 12; i++) expenses.push(expense(-(5 + i * 30), 'Internet', 'NBN plan', 89))
   expenses.sort((a, b) => b.date.localeCompare(a.date))
 
-  return { properties: [home, unit], payments, rates, valuations, income, expenses }
+  return { properties: [home, unit], payments, rates, valuations, income, expenses, recurring: seedRecurring() }
 }
 
 function notFound(what: string): never {
@@ -183,6 +173,8 @@ function handle(state: FinanceState, req: DemoRequest, core: DemoDb): unknown {
   const route = req.route.replace(/^(\w+) households\/:id\/finance/, '$1 ')
   const ownProperty = () => state.properties.find((p) => p.id === Number(parts[4]) && p.householdId === hid) ?? notFound('Property')
   const withVendor = (e: FinanceState['expenses'][number]): HouseholdExpense => ({ ...e, vendorName: vendorName(core, e.vendorId) })
+
+  if (parts[3] === 'recurring') return handleRecurring(state, route, req, hid)
 
   switch (route) {
     case 'GET /properties':

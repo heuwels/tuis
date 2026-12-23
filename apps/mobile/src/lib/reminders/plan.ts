@@ -56,6 +56,7 @@ function list(names: string[], max = 4): string {
 }
 
 function houseUrl(h: HouseDate) {
+  if (h.kind === 'recurring') return `/finance/recurring/${h.id.replace('cost-', '')}`
   return h.kind === 'appliance-warranty' ? '/appliances' : '/vehicles'
 }
 
@@ -88,7 +89,7 @@ export function planNotifications(data: Upcoming, prefs: ReminderPrefs, userId: 
 
   if (prefs.house) {
     for (const h of data.houseDates ?? []) {
-      for (const lead of new Set(prefs.houseLeadDays)) {
+      for (const lead of new Set(h.leadDays ?? prefs.houseLeadDays)) {
         const day = addDays(h.date, -lead)
         if (day < data.from || day > data.to) continue
         const body = lead === 0 ? 'Due today.' : lead === 1 ? 'Due tomorrow.' : `Due in ${lead} days, on ${shortDate(h.date)}.`

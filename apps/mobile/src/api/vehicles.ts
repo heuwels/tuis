@@ -26,6 +26,9 @@ export interface Vehicle {
   regoExpiry: string | null
   insuranceProvider: string | null
   insuranceExpiry: string | null
+  /** The recurring costs that hold the rego and insurance dates. A server before them leaves these out. */
+  regoCostId?: number | null
+  insuranceCostId?: number | null
   warrantyExpiryDate: string | null
   warrantyExpiryKm: number | null
   notes: string | null
@@ -79,7 +82,7 @@ export interface VehicleWithDetails extends Vehicle {
 }
 
 /** The body of POST /api/vehicles and PUT /api/vehicles/:id. Leave the place out to keep it as it is. */
-export type VehicleWriteRequest = Omit<Vehicle, 'id' | 'createdAt' | 'updatedAt' | 'imageUrl' | 'siteId' | 'featureKey'> & { imageUrl?: string | null; siteId?: number | null; featureKey?: string | null }
+export type VehicleWriteRequest = Omit<Vehicle, 'id' | 'createdAt' | 'updatedAt' | 'regoCostId' | 'insuranceCostId' | 'imageUrl' | 'siteId' | 'featureKey'> & { imageUrl?: string | null; siteId?: number | null; featureKey?: string | null }
 
 export interface FuelWriteRequest {
   date: string

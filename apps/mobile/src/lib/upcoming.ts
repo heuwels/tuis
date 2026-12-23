@@ -3,6 +3,7 @@
 // both.
 import type { ChoreDue, HouseDate, HouseDateKind, MealPrepReminder, RecipeReminder, Upcoming } from '@/api/types'
 import { addDays } from './dates'
+import { dueOn, type CostRules } from './recurring'
 
 export const HOUSE_DATE_LEAD_DAYS = 90
 export const MAX_DAYS_BEFORE = 14
@@ -12,7 +13,8 @@ export interface UpcomingSource {
   recipes: { id: number; name: string }[]
   reminders: (RecipeReminder & { recipeId: number })[]
   tasks: { id: number; name: string; area: string; nextDue: string | null; assignedTo: number | null; householdId: number | null }[]
-  vehicles: { id: number; name: string; regoExpiry: string | null; insuranceExpiry: string | null; warrantyExpiryDate: string | null }[]
+  vehicles: { id: number; name: string; regoCostId?: number | null; insuranceCostId?: number | null; regoExpiry: string | null; insuranceExpiry: string | null; warrantyExpiryDate: string | null }[]
+  costs?: (CostRules & { id: number; name: string; householdId: number; remindDays: number | null })[]
   appliances: { id: number; name: string; warrantyExpiry: string | null; householdId: number | null }[]
 }
 
@@ -38,13 +40,17 @@ export function upcomingFrom(source: UpcomingSource, householdId: number, from: 
 
   const until = addDays(to, HOUSE_DATE_LEAD_DAYS)
   const houseDates: HouseDate[] = []
-  const add = (id: string, kind: HouseDateKind, title: string, value: string | null) => {
+  const add = (id: string, kind: HouseDateKind, title: string, value: string | null, leadDays?: number[]) => {
     const date = value?.slice(0, 10)
-    if (date && date >= from && date <= until) houseDates.push({ id, kind, title, date })
+    if (date && date >= from && date <= until) houseDates.push({ id, kind, title, date, ...(leadDays && { leadDays }) })
   }
+  const costs = (source.costs ?? []).filter((c) => c.householdId === householdId && !c.endedOn)
+  for (const c of costs) if (c.remindDays !== null) add(`cost-${c.id}`, 'recurring', c.name, dueOn(c, from), [c.remindDays])
+  // A recurring cost of this household gives its own reminder.
+  const own = (id: number | null | undefined) => costs.some((c) => c.id === id)
   for (const v of source.vehicles) {
-    add(`vehicle-${v.id}-rego`, 'rego', `Rego for ${v.name}`, v.regoExpiry)
-    add(`vehicle-${v.id}-insurance`, 'insurance', `Insurance for ${v.name}`, v.insuranceExpiry)
+    if (!own(v.regoCostId)) add(`vehicle-${v.id}-rego`, 'rego', `Rego for ${v.name}`, v.regoExpiry)
+    if (!own(v.insuranceCostId)) add(`vehicle-${v.id}-insurance`, 'insurance', `Insurance for ${v.name}`, v.insuranceExpiry)
     add(`vehicle-${v.id}-warranty`, 'vehicle-warranty', `Warranty for ${v.name}`, v.warrantyExpiryDate)
   }
   for (const a of source.appliances.filter((x) => x.householdId === householdId)) {

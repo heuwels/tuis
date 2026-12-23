@@ -14,10 +14,43 @@ import { FuelEconomy } from './FuelEconomy'
 import { FuelSheet } from './FuelSheet'
 import { fillEconomy, km, longDate, money, moneyWhole, perLitre, vehicleSubtitle } from './logic'
 import { ExpiryPill, InfoRow, Pill, StatGrid, StatTile } from './parts'
+import { useRouter } from 'expo-router'
+import { useRecurringCosts } from '@/api/recurring'
+import { CostList, costHref } from '@/components/finance/Recurring'
+import { inUse, yearlyTotal } from '@/components/finance/recurringLogic'
+import { CostSheet, type CostPreset } from '@/components/finance/RecurringSheets'
+import { useHouseholdId } from '@/lib/identity'
 import { ServiceSheet } from './ServiceSheet'
 import { VehicleFormSheet } from './VehicleForm'
 
 const FUEL_PAGE = 8
+
+/** The insurance, the rego and the other recurring costs of the vehicle. */
+function VehicleCosts({ v }: { v: VehicleWithDetails }) {
+  const hid = useHouseholdId()
+  const router = useRouter()
+  const costs = useRecurringCosts(hid)
+  const [adding, setAdding] = useState<{ key: number; preset: CostPreset } | null>(null)
+  if (!costs.data) return null
+  const mine = inUse(costs.data).filter((x) => x.vehicleId === v.id)
+  const add = (preset: CostPreset) => setAdding({ key: Date.now(), preset: { vehicleId: v.id, ...preset } })
+  return (
+    <View style={{ gap: space.sm }}>
+      <SectionHeader title="Rego, insurance and other renewals" count={mine.length || undefined} />
+      {mine.length > 0 && (
+        <>
+          <Muted>{`${moneyWhole(yearlyTotal(mine))} a year, on top of fuel and services`}</Muted>
+          <CostList costs={mine} />
+        </>
+      )}
+      <Row style={{ flexWrap: 'wrap' }}>
+        {!v.regoCostId && <Button label="Add rego" kind="secondary" icon="add" onPress={() => add({ name: `${v.name} rego`, kind: 'bill', isRego: true, nextDue: v.regoExpiry })} testID="add-rego-cost" />}
+        {!v.insuranceCostId && <Button label="Add insurance" kind="secondary" icon="add" onPress={() => add({ name: `${v.name} insurance`, kind: 'insurance', provider: v.insuranceProvider, nextDue: v.insuranceExpiry })} />}
+      </Row>
+      <CostSheet key={adding?.key ?? 'closed'} hid={hid} open={!!adding} preset={adding?.preset} onClose={() => setAdding(null)} onSaved={(id) => router.push(costHref(id))} />
+    </View>
+  )
+}
 
 function Summary({ v }: { v: VehicleWithDetails }) {
   const c = useColors()
@@ -260,6 +293,7 @@ export function VehicleDetail({ id, columns = false, onDeleted }: { id: number; 
       <Costs vehicleId={v.id} />
     </View>
   )
+  const renewals = <VehicleCosts v={v} />
   const economy = (
     <View style={{ gap: space.sm }}>
       <SectionHeader title="Fuel economy" />
@@ -288,6 +322,7 @@ export function VehicleDetail({ id, columns = false, onDeleted }: { id: number; 
           <View style={{ flex: 1, gap: space.lg }}>
             {summary}
             {costs}
+            {renewals}
             {services}
           </View>
           <View style={{ flex: 1, gap: space.lg }}>
@@ -299,6 +334,7 @@ export function VehicleDetail({ id, columns = false, onDeleted }: { id: number; 
         <>
           {summary}
           {costs}
+          {renewals}
           {fuel}
           {economy}
           {services}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { AU_STATES, useSaveVehicle, type Vehicle } from '@/api/vehicles'
-import { Button, Chip, Field, Row, Sheet, Text } from '@/components/ui'
+import { Button, Chip, Field, Muted, Row, Sheet, Text } from '@/components/ui'
 import { PlacePicker, placeOf, samePlace, type Place } from '@/components/site/PlacePicker'
 import { haptics } from '@/lib/haptics'
 import { space, useColors, useLayoutClass } from '@/lib/theme'
@@ -88,18 +88,22 @@ export function VehicleFormSheet({ open, vehicle, onClose, onSaved }: { open: bo
           ))}
         </Row>
       </View>
-      <DateField label="Rego expiry" value={draft.regoExpiry} onChange={set('regoExpiry')} error={errors.regoExpiry} quick={false} />
+      {vehicle?.regoCostId ? <Muted>The rego date comes from Finance, under Recurring costs.</Muted> : <DateField label="Rego expiry" value={draft.regoExpiry} onChange={set('regoExpiry')} error={errors.regoExpiry} quick={false} />}
       <Field label="VIN" value={draft.vin} onChangeText={set('vin')} autoCapitalize="characters" maxLength={17} />
 
       {heading('Insurance and warranty')}
-      <Pair>
-        <Half>
-          <Field label="Insurer" value={draft.insuranceProvider} onChangeText={set('insuranceProvider')} placeholder="RACV" />
-        </Half>
-        <Half>
-          <DateField label="Insurance expiry" value={draft.insuranceExpiry} onChange={set('insuranceExpiry')} error={errors.insuranceExpiry} quick={false} />
-        </Half>
-      </Pair>
+      {vehicle?.insuranceCostId ? (
+        <Muted>The insurer and the insurance date come from Finance, under Recurring costs.</Muted>
+      ) : (
+        <Pair>
+          <Half>
+            <Field label="Insurer" value={draft.insuranceProvider} onChangeText={set('insuranceProvider')} placeholder="RACV" />
+          </Half>
+          <Half>
+            <DateField label="Insurance expiry" value={draft.insuranceExpiry} onChange={set('insuranceExpiry')} error={errors.insuranceExpiry} quick={false} />
+          </Half>
+        </Pair>
+      )}
       <Pair>
         <Half>
           <DateField label="Warranty expiry" value={draft.warrantyExpiryDate} onChange={set('warrantyExpiryDate')} error={errors.warrantyExpiryDate} quick={false} />

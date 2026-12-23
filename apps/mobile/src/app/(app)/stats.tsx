@@ -1,9 +1,12 @@
 import { useRouter, type Href } from 'expo-router'
 import { View } from 'react-native'
 import { useEquities, useExpenses, useProperties } from '@/api/finance'
+import { useRecurringCosts } from '@/api/recurring'
 import { useFuelAnalyticsOf, useVehicles } from '@/api/vehicles'
 import { money, totalOf, windowStart } from '@/components/finance/calc'
 import { CategoryTotals, MonthlyChart } from '@/components/finance/Expenses'
+import { CostTotals } from '@/components/finance/Recurring'
+import { inUse } from '@/components/finance/recurringLogic'
 import { Section } from '@/components/finance/parts'
 import { EquityPanel } from '@/components/finance/PropertyView'
 import { FuelEconomy } from '@/components/vehicles/FuelEconomy'
@@ -13,8 +16,8 @@ import { useHouseholdId } from '@/lib/identity'
 import { space, useLayoutClass } from '@/lib/theme'
 
 /**
- * The charts of the house in one place: the mortgage, the fuel and the
- * expenses. Each section shows only when it has data, and it opens the screen
+ * The charts of the house in one place: the mortgage, the recurring costs,
+ * the fuel and the expenses. Each section shows only when it has data, and it opens the screen
  * where the records are.
  */
 export default function StatsScreen() {
@@ -24,12 +27,14 @@ export default function StatsScreen() {
   const properties = useProperties(hid)
   const vehicles = useVehicles('')
   const expenses = useExpenses(hid)
+  const recurring = useRecurringCosts(hid)
+  const regular = inUse(recurring.data ?? [])
   const homes = properties.data ?? []
   const cars = vehicles.data ?? []
   const equities = useEquities(hid, homes.map((p) => p.id))
   const fuel = useFuelAnalyticsOf(cars.map((v) => v.id))
 
-  const queries = [properties, vehicles, expenses, ...equities, ...fuel]
+  const queries = [properties, vehicles, expenses, recurring, ...equities, ...fuel]
   const refresh = () => queries.forEach((q) => void q.refetch())
   const failed = queries.find((q) => q.isError)
 
@@ -49,13 +54,21 @@ export default function StatsScreen() {
         ]
       : []
   })
-  const running = cars
+  const running = regular.length
+    ? [
+        <Section key="recurring" title="Recurring costs" icon="repeat-outline" action={open('recurring costs', '/finance/recurring')}>
+          <CostTotals costs={regular} />
+        </Section>,
+      ]
+    : []
+  const fuelled = cars
     .filter((_, i) => (fuel[i]?.data?.monthlyData.length ?? 0) > 0)
     .map((v) => (
       <Section key={`car-${v.id}`} title={`${v.name} fuel`} icon="car-outline" action={open(v.name, `/vehicles/${v.id}`)}>
         <FuelEconomy vehicleId={v.id} />
       </Section>
     ))
+  running.push(...fuelled)
   if (spent.length > 0)
     running.push(
       <Section key="expenses" title="Household expenses" icon="receipt-outline" action={open('expenses', '/finance/expenses')}>

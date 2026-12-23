@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { useExpenses, type HouseholdExpense } from '@/api/finance'
 import { expenseCategories, filterExpenses, isIsoDate, money, totalOf, windowStart } from '@/components/finance/calc'
-import { CategoryTotals, ExpenseLedger } from '@/components/finance/Expenses'
+import { CategoryTotals, ExpenseLedger, MonthlyChart } from '@/components/finance/Expenses'
 import { ExpenseSheet } from '@/components/finance/ExpenseSheet'
 import { Button, Card, Chip, ChipRow, EmptyState, ErrorState, Field, Loading, Muted, Row, Screen, Text } from '@/components/ui'
 import { todayIso } from '@/lib/dates'
@@ -100,6 +100,26 @@ export default function ExpensesScreen() {
     </Row>
   )
 
+  const yearRows = all.filter((e) => e.date >= windowStart(today, 12) && e.date <= today)
+  const charts = all.length > 0 && (
+    <>
+      <Card>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Text variant="bodyStrong">Last 12 months</Text>
+          <Text variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
+            {money(totalOf(yearRows))}
+          </Text>
+        </Row>
+        <MonthlyChart rows={yearRows} lastMonth={today.slice(0, 7)} />
+      </Card>
+      <Card>
+        <Text variant="bodyStrong">By category</Text>
+        {wide && summaryLine}
+        <CategoryTotals rows={rows} onPick={setCategory} />
+      </Card>
+    </>
+  )
+
   const listView = expenses.isPending ? (
     <Loading />
   ) : expenses.isError ? (
@@ -140,18 +160,13 @@ export default function ExpensesScreen() {
             {filters}
             {listView}
           </View>
-          <View style={{ flex: 1, gap: space.lg }}>
-            <Card>
-              <Text variant="bodyStrong">By category</Text>
-              {summaryLine}
-              <CategoryTotals rows={rows} onPick={setCategory} />
-            </Card>
-          </View>
+          <View style={{ flex: 1, gap: space.lg }}>{charts}</View>
         </Row>
       ) : (
         <>
           {filters}
           {listView}
+          {charts}
         </>
       )}
       <ExpenseSheet key={sheet?.key ?? 'closed'} hid={hid} open={!!sheet} expense={sheet?.row} categories={categories} onClose={() => setSheet(null)} />

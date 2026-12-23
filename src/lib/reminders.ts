@@ -1,6 +1,8 @@
-import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, lte } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { appliances, mealPlan, recipes, tasks, vehicles } from "@/lib/db/schema";
+import { appliances, mealPlan, recipes, recurringCosts, tasks, vehicles } from "@/lib/db/schema";
+import { dueOn } from "@/lib/finance/recurring";
+import { withCostDates } from "@/lib/finance/recurring-store";
 import { MAX_DAYS_BEFORE, remindersFor } from "@/lib/recipe-reminders";
 
 // The dated things of a household that the app turns into notifications on
@@ -29,13 +31,15 @@ export interface ChoreDue {
   assignedTo: number | null;
 }
 
-export type HouseDateKind = "rego" | "insurance" | "vehicle-warranty" | "appliance-warranty";
+export type HouseDateKind = "rego" | "insurance" | "vehicle-warranty" | "appliance-warranty" | "recurring";
 
 export interface HouseDate {
   id: string;
   kind: HouseDateKind;
   title: string;
   date: string;
+  /** Remind this many days before. When it is missing, the device decides. */
+  leadDays?: number[];
 }
 
 export interface Upcoming {
@@ -91,7 +95,7 @@ export async function upcoming(options: {
     to,
     mealPrep: can(scopes, "meals:read", "recipes:read") ? await mealPrep(from, to) : null,
     chores: can(scopes, "tasks:read") ? await choresDue(householdId, to) : null,
-    houseDates: can(scopes, "vehicles:read") || can(scopes, "appliances:read")
+    houseDates: can(scopes, "vehicles:read") || can(scopes, "appliances:read") || can(scopes, "finance:read")
       ? await houseDates(householdId, from, addDays(to, HOUSE_DATE_LEAD_DAYS), scopes)
       : null,
   };
@@ -161,16 +165,25 @@ async function houseDates(
   scopes: string[] | null
 ): Promise<HouseDate[]> {
   const out: HouseDate[] = [];
-  const add = (id: string, kind: HouseDateKind, title: string, value: string | null) => {
+  const add = (id: string, kind: HouseDateKind, title: string, value: string | null, leadDays?: number[]) => {
     const date = dateOf(value);
-    if (date && date >= from && date <= until) out.push({ id, kind, title, date });
+    if (date && date >= from && date <= until) out.push({ id, kind, title, date, ...(leadDays && { leadDays }) });
   };
+
+  const costs = await db.select().from(recurringCosts).where(and(eq(recurringCosts.householdId, householdId), isNull(recurringCosts.endedOn)));
+  if (can(scopes, "finance:read")) {
+    for (const c of costs) {
+      if (c.remindDays !== null) add(`cost-${c.id}`, "recurring", c.name, dueOn(c, from), [c.remindDays]);
+    }
+  }
 
   if (can(scopes, "vehicles:read")) {
     // Vehicles belong to the whole server, not to a household.
-    for (const v of await db.select().from(vehicles)) {
-      add(`vehicle-${v.id}-rego`, "rego", `Rego for ${v.name}`, v.regoExpiry);
-      add(`vehicle-${v.id}-insurance`, "insurance", `Insurance for ${v.name}`, v.insuranceExpiry);
+    // A recurring cost of this household gives its own reminder, below.
+    const own = can(scopes, "finance:read") ? costs.map((c) => c.id) : [];
+    for (const v of withCostDates(await db.select().from(vehicles))) {
+      if (!own.includes(v.regoCostId!)) add(`vehicle-${v.id}-rego`, "rego", `Rego for ${v.name}`, v.regoExpiry);
+      if (!own.includes(v.insuranceCostId!)) add(`vehicle-${v.id}-insurance`, "insurance", `Insurance for ${v.name}`, v.insuranceExpiry);
       add(`vehicle-${v.id}-warranty`, "vehicle-warranty", `Warranty for ${v.name}`, v.warrantyExpiryDate);
     }
   }

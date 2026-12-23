@@ -6,6 +6,7 @@ import { useMeals, useRecentCompletions, useShoppingLists, useStats, useTasks, u
 import type { MealPlanEntry, Task } from '@/api/types'
 import { closeOpenRow, ChoreGroup, ChoreRow, RowDivider } from '@/components/chores/ChoreRow'
 import { useChoreActions } from '@/components/chores/useChoreActions'
+import { CostsDueCard } from '@/components/finance/Recurring'
 import { Card, ErrorState, Loading, Muted, ProgressBar, Row, Screen, SectionHeader, Text } from '@/components/ui'
 import { groupChores, relativeDay, shortDate, todayIso } from '@/lib/dates'
 import { useIdentity } from '@/lib/identity'
@@ -195,6 +196,7 @@ export default function HomeScreen() {
 
   const side = (
     <View style={{ gap: space.lg }}>
+      <CostsDueCard />
       <TonightCard meals={meals.data} />
       <ShoppingCard />
       <RecentCard hid={hid} />
@@ -224,6 +226,7 @@ export default function HomeScreen() {
         <>
           <TonightCard meals={meals.data} />
           {chores}
+          <CostsDueCard />
           <ShoppingCard />
           <RecentCard hid={hid} />
         </>

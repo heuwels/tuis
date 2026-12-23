@@ -4,6 +4,7 @@ import { vehicles } from "@/lib/db/schema";
 import { like, or, desc, and } from "drizzle-orm";
 import { validateApiRequest } from "@/lib/auth/validate";
 import { parsePlace } from "@/lib/site/store";
+import { withCostDates } from "@/lib/finance/recurring-store";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
         .orderBy(desc(vehicles.updatedAt));
     }
 
-    return NextResponse.json(result);
+    return NextResponse.json(withCostDates(result));
   } catch (error) {
     console.error("Error fetching vehicles:", error);
     return NextResponse.json(

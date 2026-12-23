@@ -1,4 +1,6 @@
 import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import type { CostKind, Outcome, PeriodUnit } from "@/lib/finance/recurring";
 
 export const households = sqliteTable("households", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -564,6 +566,44 @@ export const householdExpenses = sqliteTable("household_expenses", {
   householdId: integer("household_id").references(() => households.id),
   createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
   updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+});
+
+// A cost that comes back: insurance, bills, subscriptions and memberships.
+export const recurringCosts = sqliteTable("recurring_costs", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  householdId: integer("household_id").notNull().references(() => households.id),
+  name: text("name").notNull(),
+  kind: text("kind").$type<CostKind>().notNull(),
+  provider: text("provider"),
+  everyCount: integer("every_count").notNull().default(1),
+  everyUnit: text("every_unit").$type<PeriodUnit>().notNull(),
+  nextDue: text("next_due").notNull(),
+  autoRenews: integer("auto_renews", { mode: "boolean" }).notNull().default(true),
+  isEstimate: integer("is_estimate", { mode: "boolean" }).notNull().default(false),
+  /** Days before the due date. Null is no reminder. */
+  remindDays: integer("remind_days"),
+  userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+  vehicleId: integer("vehicle_id").references(() => vehicles.id, { onDelete: "set null" }),
+  propertyId: integer("property_id").references(() => properties.id, { onDelete: "set null" }),
+  /** The registration of the vehicle. Its due date is the rego expiry of the vehicle. */
+  isRego: integer("is_rego", { mode: "boolean" }).notNull().default(false),
+  url: text("url"),
+  notes: text("notes"),
+  endedOn: text("ended_on"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
+});
+
+// Each price of a recurring cost: a renewal, a bill or a price rise.
+export const recurringPrices = sqliteTable("recurring_prices", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  costId: integer("cost_id").notNull().references(() => recurringCosts.id, { onDelete: "cascade" }),
+  date: text("date").notNull(),
+  amount: real("amount").notNull(),
+  provider: text("provider"),
+  outcome: text("outcome").$type<Outcome>(),
+  notes: text("notes"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export type Property = typeof properties.$inferSelect;
