@@ -94,7 +94,8 @@ function MortgageCharts({ hid, property, equity }: { hid: number; property: Prop
   )
 }
 
-function EquityPanel({ hid, property, equity }: { hid: number; property: Property; equity: EquitySummary }) {
+/** The figures and the charts of a property. The property screen and Stats show it. */
+export function EquityPanel({ hid, property, equity }: { hid: number; property: Property; equity: EquitySummary }) {
   const c = useColors()
   const tones = useFinanceTones()
   const shares = equityShares(equity)

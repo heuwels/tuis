@@ -90,7 +90,7 @@ A shared list of things to do as a couple: places, restaurants, films, dishes an
 ![Together](docs/screenshots/09-together.png)
 
 ### Stats
-Chores done each day, by area, by person, and the chores done most.
+The charts of the house on one screen: home equity, loan to value, mortgage payments, fuel economy and household expenses. Each section opens the screen with its records.
 
 ![Stats](docs/screenshots/10-stats.png)
 

@@ -13,7 +13,8 @@ export interface ChartPoint {
   value: number
 }
 
-const AXIS = 28
+// Room for the longest axis label, such as "708.2k" or "$655k".
+const AXIS = 40
 const LABEL_HEIGHT = 18
 
 function useWidth(): [number, (e: LayoutChangeEvent) => void] {

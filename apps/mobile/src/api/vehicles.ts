@@ -1,6 +1,6 @@
 // Vehicles: the types, the endpoints and the TanStack Query hooks.
 // The shapes come from src/app/api/vehicles/** and src/lib/db/schema.ts on the server.
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useTransport } from '@/lib/connection'
 import type { Transport } from './http'
@@ -218,6 +218,12 @@ export function useVehicleCosts(id: number) {
 export function useFuelAnalytics(id: number) {
   const api = useVehiclesApi()
   return useQuery({ queryKey: vehicleKeys.analytics(id), queryFn: () => api.analytics(id) })
+}
+
+/** The fuel figures of each vehicle, for Stats. */
+export function useFuelAnalyticsOf(ids: number[]) {
+  const api = useVehiclesApi()
+  return useQueries({ queries: ids.map((id) => ({ queryKey: vehicleKeys.analytics(id), queryFn: () => api.analytics(id) })) })
 }
 
 export function useVehicleVendors(hid: number, enabled: boolean) {
