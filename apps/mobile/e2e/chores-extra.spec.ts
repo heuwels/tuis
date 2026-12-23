@@ -107,3 +107,36 @@ test('chores link to an appliance from its page, without marking them as done', 
   await goToChores(page)
   await expect(page.getByRole('button', { name: 'Mark Clean the gutters as done' }).last()).toBeVisible()
 })
+
+test('the toast takes back a chore that was ticked', async ({ page }) => {
+  await startDemo(page)
+  await goToChores(page)
+  await page.getByRole('button', { name: 'Mark Clean the oven as done' }).last().click()
+  const toast = page.getByTestId('toast')
+  await expect(toast).toContainText('Marked “Clean the oven” as done')
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  await expect(toast).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Mark Clean the oven as done' }).last()).toBeVisible()
+})
+
+test('the toast takes back a snooze and puts the old due date back', async ({ page }) => {
+  await startDemo(page)
+  const due = async () => {
+    const sheet = await openChore(page, 'Clean the gutters')
+    const text = await sheet.innerText()
+    return { sheet, text }
+  }
+  const before = await due()
+  await before.sheet.getByRole('button', { name: '2 weeks' }).click()
+  const toast = page.getByTestId('toast')
+  await expect(toast).toContainText('Snoozed “Clean the gutters” for 2 weeks')
+  const snoozed = await due()
+  expect(snoozed.text).not.toBe(before.text)
+  await snoozed.sheet.getByRole('button', { name: 'Close' }).click()
+  await toast.getByRole('button', { name: 'Undo' }).click()
+  await expect(async () => {
+    const after = await due()
+    await after.sheet.getByRole('button', { name: 'Close' }).click()
+    expect(after.text).toBe(before.text)
+  }).toPass({ timeout: 10_000 })
+})

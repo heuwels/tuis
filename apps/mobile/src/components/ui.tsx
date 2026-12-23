@@ -44,13 +44,15 @@ interface ScreenProps {
   scroll?: boolean
   refreshing?: boolean
   onRefresh?: () => void
+  /** Runs when a finger starts to scroll. */
+  onScrollStart?: () => void
   /** Use the full width, for grids on large screens. */
   wide?: boolean
   contentStyle?: StyleProp<ViewStyle>
 }
 
 /** A screen body: padding, a maximum width on large screens, and pull to refresh. */
-export function Screen({ children, scroll = true, refreshing = false, onRefresh, wide, contentStyle }: ScreenProps) {
+export function Screen({ children, scroll = true, refreshing = false, onRefresh, onScrollStart, wide, contentStyle }: ScreenProps) {
   const c = useColors()
   const layout = useLayoutClass()
   const pad = layout === 'compact' ? space.lg : space.xl
@@ -61,6 +63,7 @@ export function Screen({ children, scroll = true, refreshing = false, onRefresh,
       style={{ flex: 1, backgroundColor: c.bg }}
       contentContainerStyle={[inner, { paddingBottom: space.xxl * 2 }]}
       keyboardShouldPersistTaps="handled"
+      onScrollBeginDrag={onScrollStart}
       refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.muted} /> : undefined}>
       {children}
     </ScrollView>

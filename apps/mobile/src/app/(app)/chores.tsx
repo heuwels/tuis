@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { View } from 'react-native'
 import { useTasks, useUsers } from '@/api/hooks'
 import type { Task } from '@/api/types'
-import { ChoreGroup, ChoreRow, RowDivider } from '@/components/chores/ChoreRow'
+import { closeOpenRow, ChoreGroup, ChoreRow, RowDivider } from '@/components/chores/ChoreRow'
 import { useChoreActions } from '@/components/chores/useChoreActions'
 import { Button, Chip, ChipRow, EmptyState, ErrorState, Field, Loading, Row, Screen, SectionHeader } from '@/components/ui'
 import { BUCKET_TITLES, groupChores, type ChoreBucket } from '@/lib/dates'
@@ -64,7 +64,7 @@ export default function ChoresScreen() {
 
   const expanded = layout === 'expanded'
   return (
-    <Screen wide={expanded} refreshing={tasks.isRefetching} onRefresh={() => tasks.refetch()}>
+    <Screen wide={expanded} onScrollStart={closeOpenRow} refreshing={tasks.isRefetching} onRefresh={() => tasks.refetch()}>
       <Row style={{ flexWrap: 'wrap' }}>
         <View style={{ flex: 1, minWidth: 200 }}>
           <Field placeholder="Search chores" value={search} onChangeText={setSearch} clearButtonMode="while-editing" accessibilityLabel="Search chores" />

@@ -4,7 +4,7 @@ import { useMemo, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { useMeals, useRecentCompletions, useShoppingLists, useStats, useTasks, useUsers } from '@/api/hooks'
 import type { MealPlanEntry, Task } from '@/api/types'
-import { ChoreGroup, ChoreRow, RowDivider } from '@/components/chores/ChoreRow'
+import { closeOpenRow, ChoreGroup, ChoreRow, RowDivider } from '@/components/chores/ChoreRow'
 import { useChoreActions } from '@/components/chores/useChoreActions'
 import { Card, ErrorState, Loading, Muted, ProgressBar, Row, Screen, SectionHeader, Text } from '@/components/ui'
 import { groupChores, relativeDay, shortDate, todayIso } from '@/lib/dates'
@@ -203,7 +203,7 @@ export default function HomeScreen() {
 
   const expanded = layout === 'expanded'
   return (
-    <Screen wide={expanded} refreshing={tasks.isRefetching} onRefresh={refresh}>
+    <Screen wide={expanded} onScrollStart={closeOpenRow} refreshing={tasks.isRefetching} onRefresh={refresh}>
       <View style={{ gap: 2 }}>
         <Text variant="heading">{`${greeting(new Date().getHours())}, ${user?.name ?? 'there'}`}</Text>
         <Muted variant="body">{shortDate(today)}</Muted>

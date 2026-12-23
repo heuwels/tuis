@@ -85,15 +85,15 @@ export type CompletionDetails = {
   cost?: string
 }
 
-/** One at a time, so an undo never reaches the server before its completion. */
-const completionScope = { id: 'chore-completion' }
+/** One at a time, so an undo never reaches the server before the action that it takes back. */
+const choreScope = { id: 'chore-action' }
 
 export function useCompleteTask(hid: number, userId: number | undefined) {
   const api = useApi()
   const optimistic = useOptimisticTask(hid)
   const invalidate = useInvalidate()
   return useMutation({
-    scope: completionScope,
+    scope: choreScope,
     mutationFn: ({ task, date, cost, completedBy, vendorId }: { task: Task } & CompletionDetails) =>
       api.tasks.complete(hid, task.id, {
         completedBy: completedBy === undefined ? (userId ?? null) : completedBy,
@@ -117,10 +117,10 @@ export function useUndoCompletion(hid: number) {
   const optimistic = useOptimisticTask(hid)
   const invalidate = useInvalidate()
   return useMutation({
-    scope: completionScope,
+    scope: choreScope,
     mutationFn: (task: Task) => api.tasks.undoComplete(hid, task.id),
-    // The server knows the dates from before. The refresh brings them.
-    onMutate: (task) => optimistic.apply(task.id, (t) => ({ ...t, lastCompleted: null })),
+    // A task from before the completion has the old dates. If the task is from after it, the refresh brings them.
+    onMutate: (task) => optimistic.apply(task.id, (t) => (task.lastCompleted === todayIso() ? { ...t, lastCompleted: null } : { ...t, lastCompleted: task.lastCompleted, nextDue: task.nextDue })),
     onError: (_e, _v, previous) => optimistic.restore(previous),
     onSettled: () => invalidate(keys.tasks(hid), keys.stats(hid), keys.recent(hid), ['appliances'], ['vendors']),
   })
@@ -143,6 +143,7 @@ export function useSnoozeTask(hid: number) {
   const optimistic = useOptimisticTask(hid)
   const invalidate = useInvalidate()
   return useMutation({
+    scope: choreScope,
     mutationFn: ({ task, duration }: { task: Task; duration: SnoozeDuration }) => api.tasks.snooze(hid, task.id, duration),
     onMutate: ({ task, duration }) => {
       const days = { '1day': 1, '3days': 3, '1week': 7, '2weeks': 14 }[duration]
@@ -150,6 +151,20 @@ export function useSnoozeTask(hid: number) {
       d.setDate(d.getDate() + days)
       return optimistic.apply(task.id, (t) => ({ ...t, nextDue: todayIso(d) }))
     },
+    onError: (_e, _v, previous) => optimistic.restore(previous),
+    onSettled: () => invalidate(keys.tasks(hid), keys.stats(hid)),
+  })
+}
+
+/** Take back a snooze. The task is the one from before it, with the old due date. */
+export function useUndoSnooze(hid: number) {
+  const api = useApi()
+  const optimistic = useOptimisticTask(hid)
+  const invalidate = useInvalidate()
+  return useMutation({
+    scope: choreScope,
+    mutationFn: (task: Task) => api.tasks.update(hid, task.id, { nextDue: task.nextDue }),
+    onMutate: (task) => optimistic.apply(task.id, (t) => ({ ...t, nextDue: task.nextDue })),
     onError: (_e, _v, previous) => optimistic.restore(previous),
     onSettled: () => invalidate(keys.tasks(hid), keys.stats(hid)),
   })

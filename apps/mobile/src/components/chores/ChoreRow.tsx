@@ -15,6 +15,18 @@ export const SNOOZES: { label: string; value: SnoozeDuration }[] = [
   { label: '2 weeks', value: '2weeks' },
 ]
 
+// The row that shows its snooze buttons. Only one row is open at a time.
+let openRow: SwipeableMethods | null = null
+
+/** Close the open row. The lists call it when a scroll starts, so its buttons are not under the thumb. */
+export function closeOpenRow() {
+  openRow?.close()
+  openRow = null
+}
+
+/** The sideways distance before a swipe starts. The list scrolls after about 10, so a slanted scroll stays a scroll. */
+const SWIPE_START = 30
+
 interface Props {
   task: Task
   assignee?: User
@@ -84,7 +96,9 @@ export function ChoreRow({ task, assignee, onComplete, onUndo, onSnooze, onOpen,
   return (
     <ReanimatedSwipeable
       ref={ref}
-      friction={1.5}
+      dragOffsetFromLeft={SWIPE_START}
+      dragOffsetFromRight={-SWIPE_START}
+      friction={2}
       leftThreshold={72}
       rightThreshold={72}
       overshootLeft={false}
@@ -93,7 +107,14 @@ export function ChoreRow({ task, assignee, onComplete, onUndo, onSnooze, onOpen,
         if (direction === SwipeDirection.RIGHT) {
           toggleDone()
           ref.current?.close()
-        } else haptics.tap()
+        } else {
+          if (openRow !== ref.current) closeOpenRow()
+          openRow = ref.current
+          haptics.tap()
+        }
+      }}
+      onSwipeableClose={() => {
+        if (openRow === ref.current) openRow = null
       }}
       renderLeftActions={() => (
         <View style={[styles.action, { backgroundColor: doneToday ? c.muted : c.done, alignItems: 'flex-start' }]}>

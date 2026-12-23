@@ -6,6 +6,7 @@ import { IdentityGate } from '@/components/IdentityGate'
 import { NavBar } from '@/components/NavBar'
 import { FuelSync } from '@/components/refuel/FuelSync'
 import { ReminderSync } from '@/components/ReminderSync'
+import { ToastHost } from '@/components/ToastHost'
 import { Avatar, Chip, Loading } from '@/components/ui'
 import { useConnection } from '@/lib/connection'
 import { IdentityProvider, useIdentity } from '@/lib/identity'
@@ -61,6 +62,7 @@ export default function AppLayout() {
         <ReminderSync />
         <FuelSync />
         <AppTabs />
+        <ToastHost />
       </IdentityGate>
     </IdentityProvider>
   )
