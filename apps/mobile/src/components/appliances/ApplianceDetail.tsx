@@ -12,6 +12,7 @@ import { relativeDay } from '@/lib/dates'
 import { radius, space, useColors } from '@/lib/theme'
 import { WARRANTY_TONES, WarrantyPill } from './ApplianceCard'
 import { ApplianceFormSheet } from './ApplianceForm'
+import { LinkChoresSheet } from './LinkChoresSheet'
 import { ActionTile, Fact, Facts, IconTile, NotesBox, openLink, Pill, toneColors } from './shared'
 import { longDate, mediumDate, WARRANTY_LABELS, warrantyDistance, warrantyStatus } from './warranty'
 
@@ -22,6 +23,7 @@ export function ApplianceDetail({ id, onDeleted }: { id: number; onDeleted?: () 
   const vendors = useVendors()
   const remove = useDeleteAppliance()
   const [editing, setEditing] = useState(false)
+  const [linking, setLinking] = useState(false)
   const place = usePlaceName(placeOf(appliance.data))
 
   if (appliance.isPending) return <Loading />
@@ -89,7 +91,7 @@ export function ApplianceDetail({ id, onDeleted }: { id: number; onDeleted?: () 
       {a.notes ? <NotesBox text={a.notes} /> : null}
 
       <View style={{ gap: space.sm }}>
-        <SectionHeader title="Linked chores" count={a.tasks.length} action={<Button label="Chores" kind="ghost" icon="list-outline" onPress={() => router.navigate('/chores' as Href)} />} />
+        <SectionHeader title="Linked chores" count={a.tasks.length} action={<Button label="Link chores" kind="ghost" icon="link-outline" onPress={() => setLinking(true)} testID="link-chores" />} />
         {a.tasks.length === 0 ? (
           <Muted>No chores use this appliance.</Muted>
         ) : (
@@ -142,6 +144,7 @@ export function ApplianceDetail({ id, onDeleted }: { id: number; onDeleted?: () 
         )}
       </View>
 
+      <LinkChoresSheet key={linking ? 'link' : 'unlinked'} open={linking} appliance={a} onClose={() => setLinking(false)} />
       <ApplianceFormSheet key={editing ? 'edit' : 'closed'} open={editing} appliance={a} onClose={() => setEditing(false)} />
     </View>
   )

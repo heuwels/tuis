@@ -44,6 +44,7 @@ interface DetailProps {
   users: User[]
   onClose: () => void
   onComplete: (task: Task, details?: CompletionDetails) => void
+  onUndo: (task: Task) => void
   /** The current user. The details form uses this person as the default. */
   userId?: number
   onSnooze: (task: Task, duration: SnoozeDuration) => void
@@ -143,7 +144,7 @@ function ApplianceLink({ id, onOpen }: { id: number; onOpen: (id: number) => voi
   )
 }
 
-export function ChoreDetailSheet({ task, users, userId, onClose, onComplete, onSnooze, onEdit }: DetailProps) {
+export function ChoreDetailSheet({ task, users, userId, onClose, onComplete, onUndo, onSnooze, onEdit }: DetailProps) {
   const c = useColors()
   const router = useRouter()
   const hid = task?.householdId ?? 0
@@ -183,7 +184,19 @@ export function ChoreDetailSheet({ task, users, userId, onClose, onComplete, onS
       title={task.name}
       footer={
         <>
-          <Button label="Done today" icon="checkmark" onPress={() => done()} testID="complete-today" />
+          {task.lastCompleted === today ? (
+            <Button
+              label="Mark as not done"
+              icon="arrow-undo-outline"
+              onPress={() => {
+                onClose()
+                onUndo(task)
+              }}
+              testID="undo-complete"
+            />
+          ) : (
+            <Button label="Done today" icon="checkmark" onPress={() => done()} testID="complete-today" />
+          )}
           <Button label="Done, with details" kind="secondary" icon="list-outline" onPress={() => setWithDetails(true)} testID="complete-with-details" />
           <Row>
             <Button label="Edit" kind="secondary" icon="create-outline" style={{ flex: 1 }} onPress={() => onEdit(task)} />

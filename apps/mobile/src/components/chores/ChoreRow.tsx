@@ -19,13 +19,15 @@ interface Props {
   task: Task
   assignee?: User
   onComplete: (task: Task) => void
+  /** Take back a completion. */
+  onUndo: (task: Task) => void
   onSnooze: (task: Task, duration: SnoozeDuration) => void
   onOpen: (task: Task) => void
   /** Daily chores have no due date to show. */
   compact?: boolean
 }
 
-export function ChoreRow({ task, assignee, onComplete, onSnooze, onOpen, compact }: Props) {
+export function ChoreRow({ task, assignee, onComplete, onUndo, onSnooze, onOpen, compact }: Props) {
   const c = useColors()
   const ref = useRef<SwipeableMethods>(null)
   const today = todayIso()
@@ -33,7 +35,9 @@ export function ChoreRow({ task, assignee, onComplete, onSnooze, onOpen, compact
   const dueColor = bucket === 'overdue' ? c.late : bucket === 'today' ? c.today : c.muted
   const doneToday = task.lastCompleted === today
 
-  const complete = () => {
+  // A second tap on a chore that is done today takes it back. It must not record it again.
+  const toggleDone = () => {
+    if (doneToday) return onUndo(task)
     haptics.success()
     onComplete(task)
   }
@@ -41,9 +45,9 @@ export function ChoreRow({ task, assignee, onComplete, onSnooze, onOpen, compact
   const row = (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.lg, backgroundColor: c.surface }}>
       <Pressable
-        onPress={complete}
+        onPress={toggleDone}
         accessibilityRole="button"
-        accessibilityLabel={`Mark ${task.name} as done`}
+        accessibilityLabel={`Mark ${task.name} as ${doneToday ? 'not done' : 'done'}`}
         hitSlop={10}
         style={({ pressed }) => ({
           width: 28,
@@ -87,15 +91,15 @@ export function ChoreRow({ task, assignee, onComplete, onSnooze, onOpen, compact
       overshootRight={false}
       onSwipeableOpen={(direction) => {
         if (direction === SwipeDirection.RIGHT) {
-          complete()
+          toggleDone()
           ref.current?.close()
         } else haptics.tap()
       }}
       renderLeftActions={() => (
-        <View style={[styles.action, { backgroundColor: c.done, alignItems: 'flex-start' }]}>
-          <Ionicons name="checkmark-circle" size={24} color="#fff" />
+        <View style={[styles.action, { backgroundColor: doneToday ? c.muted : c.done, alignItems: 'flex-start' }]}>
+          <Ionicons name={doneToday ? 'arrow-undo' : 'checkmark-circle'} size={24} color="#fff" />
           <Text variant="small" color="#fff">
-            Done
+            {doneToday ? 'Not done' : 'Done'}
           </Text>
         </View>
       )}

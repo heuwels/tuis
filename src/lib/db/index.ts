@@ -549,6 +549,11 @@ function initDb(): Db {
     sqlite.exec(`ALTER TABLE completions ADD COLUMN cost_amount REAL`);
   } catch { /* column already exists */ }
 
+  // The dates of the chore before a completion, to undo it
+  try {
+    sqlite.exec(`ALTER TABLE completions ADD COLUMN previous TEXT`);
+  } catch { /* column already exists */ }
+
   // Backfill cost_amount from legacy TEXT cost field
   migrateCompletionCosts(sqlite);
 

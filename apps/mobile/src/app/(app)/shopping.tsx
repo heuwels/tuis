@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
-import { useAddItem, useClearChecked, useDeleteList, useRemoveItem, useSaveList, useShoppingList, useShoppingLists, useSuggestions, useToggleItem } from '@/api/hooks'
+import { useAddItem, useClearChecked, useDeleteList, useEditItem, useRemoveItem, useSaveList, useShoppingList, useShoppingLists, useSuggestions, useToggleItem } from '@/api/hooks'
 import type { ShoppingItem, ShoppingListSummary } from '@/api/types'
 import { confirm } from '@/components/chores/ChoreSheets'
 import { Button, Card, Checkbox, Chip, ChipRow, EmptyState, ErrorState, Field, IconButton, Loading, Muted, Row, Screen, SectionHeader, Sheet, Text } from '@/components/ui'
@@ -52,7 +52,22 @@ function ListForm({ list, onClose }: { list: ShoppingListSummary | null | undefi
   )
 }
 
-function ItemRow({ item, onToggle, onRemove }: { item: ShoppingItem; onToggle: () => void; onRemove: () => void }) {
+function EditItem({ item, listId, onClose }: { item: ShoppingItem | null; listId: number; onClose: () => void }) {
+  const c = useColors()
+  const edit = useEditItem(listId)
+  const [name, setName] = useState(item?.name ?? '')
+  const [quantity, setQuantity] = useState(item?.quantity ?? '')
+  const submit = () => item && name.trim() && edit.mutate({ id: item.id, name: name.trim(), quantity: quantity.trim() || null }, { onSuccess: onClose })
+  return (
+    <Sheet open={item !== null} onClose={onClose} title="Edit item" footer={<Button label="Save" onPress={submit} disabled={!name.trim()} busy={edit.isPending} testID="save-item" />}>
+      <Field label="Name" value={name} onChangeText={setName} onSubmitEditing={submit} testID="item-name" />
+      <Field label="Quantity (optional)" value={quantity} onChangeText={setQuantity} placeholder="500 g" onSubmitEditing={submit} testID="item-quantity" />
+      {edit.error && <Muted style={{ color: c.error }}>{edit.error.message}</Muted>}
+    </Sheet>
+  )
+}
+
+function ItemRow({ item, onToggle, onEdit, onRemove }: { item: ShoppingItem; onToggle: () => void; onEdit: () => void; onRemove: () => void }) {
   const c = useColors()
   const checked = !!item.checked
   return (
@@ -62,6 +77,7 @@ function ItemRow({ item, onToggle, onRemove }: { item: ShoppingItem; onToggle: (
         <Text style={checked ? { color: c.muted, textDecorationLine: 'line-through' } : undefined}>{item.name}</Text>
       </Pressable>
       {item.quantity ? <Muted style={{ fontFamily: fonts.medium }}>{item.quantity}</Muted> : null}
+      <IconButton icon="create-outline" label={`Edit ${item.name}`} size={18} color={c.muted} onPress={onEdit} style={{ marginRight: -space.sm }} />
       <IconButton icon="close" label={`Remove ${item.name}`} size={18} color={c.muted} onPress={onRemove} />
     </Row>
   )
@@ -126,6 +142,7 @@ function ListBody({ listId }: { listId: number }) {
   const toggle = useToggleItem(listId)
   const remove = useRemoveItem(listId)
   const clear = useClearChecked(listId)
+  const [editing, setEditing] = useState<ShoppingItem | null>(null)
   const items = list.data?.items ?? []
   const open = items.filter((i) => !i.checked)
   const bought = items.filter((i) => i.checked)
@@ -140,6 +157,7 @@ function ListBody({ listId }: { listId: number }) {
               haptics.tap()
               toggle.mutate({ id: item.id, checked: !item.checked })
             }}
+            onEdit={() => setEditing(item)}
             onRemove={() => remove.mutate(item.id)}
           />
         </View>
@@ -171,6 +189,7 @@ function ListBody({ listId }: { listId: number }) {
           )}
         </>
       )}
+      <EditItem key={editing?.id ?? 'closed'} item={editing} listId={listId} onClose={() => setEditing(null)} />
     </View>
   )
 }

@@ -68,3 +68,42 @@ test('a future date is refused', async ({ page }) => {
   await sheet.getByTestId('complete-with-details-save').click()
   await expect(sheet.getByRole('alert')).toContainText('future')
 })
+
+test('a chore ticked by mistake can be taken back, and a second tap does not record it again', async ({ page }) => {
+  await startDemo(page)
+  await goToChores(page)
+  await page.getByRole('button', { name: 'Mark Clean the oven as done' }).last().click()
+  const tick = page.getByRole('button', { name: 'Mark Clean the oven as not done' }).last()
+  await expect(tick).toBeVisible()
+
+  // Cancel keeps it done.
+  page.once('dialog', (d) => d.dismiss())
+  await tick.click()
+  await expect(tick).toBeVisible()
+
+  page.once('dialog', (d) => d.accept())
+  await tick.click()
+  await expect(page.getByRole('button', { name: 'Mark Clean the oven as done' }).last()).toBeVisible()
+})
+
+test('chores link to an appliance from its page, without marking them as done', async ({ page }) => {
+  await startDemo(page)
+  await page.goto('/appliances')
+  await page.getByRole('button', { name: 'Lawn mower', exact: true }).click()
+  await page.getByTestId('link-chores').click()
+  const sheet = page.getByRole('dialog', { name: 'Link chores' })
+  await expect(sheet.getByRole('checkbox', { name: 'Mow the lawn' })).toBeChecked()
+  await sheet.getByRole('checkbox', { name: 'Clean the gutters' }).click()
+  await sheet.getByRole('checkbox', { name: 'Mow the lawn' }).click()
+  await page.getByTestId('link-chores-save').click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.getByText('Clean the gutters').filter({ visible: true }).first()).toBeVisible()
+
+  await page.getByTestId('link-chores').click()
+  await expect(sheet.getByRole('checkbox', { name: 'Clean the gutters' })).toBeChecked()
+  await expect(sheet.getByRole('checkbox', { name: 'Mow the lawn' })).not.toBeChecked()
+  await sheet.getByRole('button', { name: 'Close' }).click()
+
+  await goToChores(page)
+  await expect(page.getByRole('button', { name: 'Mark Clean the gutters as done' }).last()).toBeVisible()
+})

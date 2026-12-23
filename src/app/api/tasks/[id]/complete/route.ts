@@ -43,6 +43,7 @@ export async function POST(
       completedBy: completedBy,
       vendorId: vendorId,
       cost: cost,
+      previous: { lastCompleted: task[0].lastCompleted, nextDue: task[0].nextDue },
     });
 
     // Update the task

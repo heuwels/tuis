@@ -53,6 +53,8 @@ export const completions = sqliteTable("completions", {
   vendorId: integer("vendor_id"),
   cost: text("cost"),
   costAmount: real("cost_amount"),
+  /** The dates of the chore before this completion, to undo it. */
+  previous: text("previous", { mode: "json" }).$type<{ lastCompleted: string | null; nextDue: string | null }>(),
 });
 
 export const googleCalendarSettings = sqliteTable("google_calendar_settings", {

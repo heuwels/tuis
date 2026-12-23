@@ -197,6 +197,10 @@ export interface AddMemberRequest { userId: number; role?: HouseholdRole /* defa
  *     3. syncTask().
  *   No validation that completedDate is not in the future (the UI blocks it).
  *
+ * DELETE /api/households/:householdId/tasks/:id/complete
+ *   Undoes the newest completion, with its exact repeats, and puts lastCompleted and nextDue back.
+ *   200 UndoCompletionResponse | 404 "Task not found" | 409 no completion | 500. Side effect: syncTask().
+ *
  * POST /api/households/:householdId/tasks/:id/snooze    Body SnoozeTaskRequest.
  *   nextDue = today + duration (server local), updatedAt = now. lastCompleted unchanged.
  *   No completion row. Unknown/missing duration -> 1 day.
@@ -275,6 +279,12 @@ export interface CompleteTaskResponse {
   success: true;
   lastCompleted: string; // yyyy-MM-dd
   nextDue: string | null;
+}
+export interface UndoCompletionResponse {
+  success: true;
+  lastCompleted: string | null;
+  nextDue: string | null;
+  undone: number; // rows removed: the newest completion and its exact repeats
 }
 export type SnoozeDuration = "1day" | "3days" | "1week" | "2weeks";
 export interface SnoozeTaskRequest { duration: SnoozeDuration }

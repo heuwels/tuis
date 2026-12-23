@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
-import { useCompleteTask, useSnoozeTask, type CompletionDetails } from '@/api/hooks'
+import { useCompleteTask, useSnoozeTask, useUndoCompletion, type CompletionDetails } from '@/api/hooks'
 import type { SnoozeDuration, Task, User } from '@/api/types'
 import { useIdentity } from '@/lib/identity'
-import { ChoreDetailSheet, ChoreFormSheet } from './ChoreSheets'
+import { ChoreDetailSheet, ChoreFormSheet, confirm } from './ChoreSheets'
 
 /** The chore actions and sheets that the home screen and the chores screen share. */
 export function useChoreActions(users: User[]) {
@@ -10,10 +10,18 @@ export function useChoreActions(users: User[]) {
   const hid = household?.id ?? 0
   const completeTask = useCompleteTask(hid, user?.id)
   const snoozeTask = useSnoozeTask(hid)
+  const undoTask = useUndoCompletion(hid)
   const [detail, setDetail] = useState<Task | null>(null)
   const [form, setForm] = useState<{ open: boolean; task: Task | null }>({ open: false, task: null })
 
   const complete = useCallback((task: Task, details?: CompletionDetails) => completeTask.mutate({ task, ...details }), [completeTask])
+  // The question stops a fast second tap from taking back the first one.
+  const undo = useCallback(
+    async (task: Task) => {
+      if (await confirm(`Mark "${task.name}" as not done?`, 'This removes it from the history and puts the old due date back.', 'Not done')) undoTask.mutate(task)
+    },
+    [undoTask],
+  )
   const snooze = useCallback((task: Task, duration: SnoozeDuration) => snoozeTask.mutate({ task, duration }), [snoozeTask])
   const open = useCallback((task: Task) => setDetail(task), [])
   const create = useCallback(() => setForm({ open: true, task: null }), [])
@@ -27,6 +35,7 @@ export function useChoreActions(users: User[]) {
         userId={user?.id}
         onClose={() => setDetail(null)}
         onComplete={complete}
+        onUndo={undo}
         onSnooze={snooze}
         onEdit={(task) => {
           setDetail(null)
@@ -37,6 +46,6 @@ export function useChoreActions(users: User[]) {
     </>
   )
 
-  const error = completeTask.error ?? snoozeTask.error
-  return { complete, snooze, open, create, sheets, error }
+  const error = completeTask.error ?? undoTask.error ?? snoozeTask.error
+  return { complete, undo, snooze, open, create, sheets, error }
 }

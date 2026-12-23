@@ -52,6 +52,24 @@ test('shopping items can be added and checked off', async ({ page }) => {
   await expect(page.getByRole('checkbox', { name: 'lemons' })).toBeChecked()
 })
 
+test('a shopping item can be edited', async ({ page }) => {
+  await startDemo(page)
+  await page.goto('/shopping')
+  await page.getByTestId('add-item').fill('3 lemons')
+  await page.getByTestId('add-item').press('Enter')
+  await page.getByRole('button', { name: 'Edit lemons' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Edit item' })
+  await expect(sheet.getByTestId('item-quantity')).toHaveValue('3')
+  await sheet.getByTestId('item-name').fill('limes')
+  await sheet.getByTestId('item-quantity').fill('6')
+  await page.getByTestId('save-item').click()
+  await expect(sheet).toHaveCount(0)
+  await expect(page.getByRole('checkbox', { name: 'limes' })).toBeVisible()
+  await page.getByRole('button', { name: 'Edit limes' }).click()
+  await expect(sheet.getByTestId('item-quantity')).toHaveValue('6')
+  await expect(page.getByRole('checkbox', { name: 'lemons' })).toHaveCount(0)
+})
+
 test('the item field keeps the focus, so items can be added one after another', async ({ page }) => {
   await startDemo(page)
   await page.goto('/shopping')

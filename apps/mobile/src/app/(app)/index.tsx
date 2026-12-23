@@ -168,7 +168,7 @@ export default function HomeScreen() {
             {now.map((task, i) => (
               <View key={task.id}>
                 {i > 0 && <RowDivider />}
-                <ChoreRow task={task} assignee={task.assignedTo ? usersById.get(task.assignedTo) : undefined} onComplete={actions.complete} onSnooze={actions.snooze} onOpen={actions.open} />
+                <ChoreRow task={task} assignee={task.assignedTo ? usersById.get(task.assignedTo) : undefined} onComplete={actions.complete} onUndo={actions.undo} onSnooze={actions.snooze} onOpen={actions.open} />
               </View>
             ))}
           </ChoreGroup>
@@ -181,7 +181,7 @@ export default function HomeScreen() {
             {soon.map((task, i) => (
               <View key={task.id}>
                 {i > 0 && <RowDivider />}
-                <ChoreRow task={task} assignee={task.assignedTo ? usersById.get(task.assignedTo) : undefined} onComplete={actions.complete} onSnooze={actions.snooze} onOpen={actions.open} />
+                <ChoreRow task={task} assignee={task.assignedTo ? usersById.get(task.assignedTo) : undefined} onComplete={actions.complete} onUndo={actions.undo} onSnooze={actions.snooze} onOpen={actions.open} />
               </View>
             ))}
           </ChoreGroup>

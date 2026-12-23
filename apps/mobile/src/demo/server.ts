@@ -30,7 +30,7 @@ export interface DemoDb {
   households: Household[]
   members: { householdId: number; userId: number; role: string }[]
   tasks: Task[]
-  completions: { id: number; taskId: number; completedAt: string; completedBy: number | null; vendorId?: number | null; cost?: string | null }[]
+  completions: { id: number; taskId: number; completedAt: string; completedBy: number | null; vendorId?: number | null; cost?: string | null; previous?: { lastCompleted: string | null; nextDue: string | null } }[]
   lists: ShoppingList[]
   items: ShoppingItem[]
   history: Map<string, number>
@@ -232,6 +232,7 @@ export function handle(db: DemoDb, method: Method, url: string, body: any): unkn
     case 'PUT households/:id/tasks/:id':
     case 'DELETE households/:id/tasks/:id':
     case 'POST households/:id/tasks/:id/complete':
+    case 'DELETE households/:id/tasks/:id/complete':
     case 'POST households/:id/tasks/:id/snooze': {
       const task = db.tasks.find((t) => t.id === n(3) && t.householdId === n(1)) ?? notFound('Task')
       if (method === 'GET') return task
@@ -240,6 +241,13 @@ export function handle(db: DemoDb, method: Method, url: string, body: any): unkn
         task.updatedAt = now()
         return ok
       }
+      if (method === 'DELETE' && parts[4] === 'complete') {
+        const newest = db.completions.filter((c) => c.taskId === task.id).sort((a, b) => b.id - a.id)[0]
+        if (!newest) throw new ApiError(409, 'This chore is not done yet')
+        db.completions = db.completions.filter((c) => c !== newest)
+        Object.assign(task, newest.previous ?? { lastCompleted: null, nextDue: today })
+        return { success: true, lastCompleted: task.lastCompleted, nextDue: task.nextDue, undone: 1 }
+      }
       if (method === 'DELETE') {
         db.tasks = db.tasks.filter((t) => t !== task)
         db.completions = db.completions.filter((c) => c.taskId !== task.id)
@@ -247,7 +255,7 @@ export function handle(db: DemoDb, method: Method, url: string, body: any): unkn
       }
       if (parts[4] === 'complete') {
         const completedAt = body?.completedDate || today
-        db.completions.push({ id: id(), taskId: task.id, completedAt, completedBy: body?.completedBy || null, vendorId: body?.vendorId || null, cost: body?.cost || null })
+        db.completions.push({ id: id(), taskId: task.id, completedAt, completedBy: body?.completedBy || null, vendorId: body?.vendorId || null, cost: body?.cost || null, previous: { lastCompleted: task.lastCompleted, nextDue: task.nextDue } })
         task.lastCompleted = completedAt
         task.nextDue = calculateNextDue(task.frequency, today)
         return { success: true, lastCompleted: completedAt, nextDue: task.nextDue }

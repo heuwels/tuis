@@ -85,11 +85,15 @@ export type CompletionDetails = {
   cost?: string
 }
 
+/** One at a time, so an undo never reaches the server before its completion. */
+const completionScope = { id: 'chore-completion' }
+
 export function useCompleteTask(hid: number, userId: number | undefined) {
   const api = useApi()
   const optimistic = useOptimisticTask(hid)
   const invalidate = useInvalidate()
   return useMutation({
+    scope: completionScope,
     mutationFn: ({ task, date, cost, completedBy, vendorId }: { task: Task } & CompletionDetails) =>
       api.tasks.complete(hid, task.id, {
         completedBy: completedBy === undefined ? (userId ?? null) : completedBy,
@@ -104,6 +108,33 @@ export function useCompleteTask(hid: number, userId: number | undefined) {
     onError: (_e, _v, previous) => optimistic.restore(previous),
     // A completion shows in the service history of the appliance and the job history of the vendor.
     onSettled: () => invalidate(keys.tasks(hid), keys.stats(hid), keys.recent(hid), ['appliances'], ['vendors']),
+  })
+}
+
+/** Take back the newest completion of a chore. */
+export function useUndoCompletion(hid: number) {
+  const api = useApi()
+  const optimistic = useOptimisticTask(hid)
+  const invalidate = useInvalidate()
+  return useMutation({
+    scope: completionScope,
+    mutationFn: (task: Task) => api.tasks.undoComplete(hid, task.id),
+    // The server knows the dates from before. The refresh brings them.
+    onMutate: (task) => optimistic.apply(task.id, (t) => ({ ...t, lastCompleted: null })),
+    onError: (_e, _v, previous) => optimistic.restore(previous),
+    onSettled: () => invalidate(keys.tasks(hid), keys.stats(hid), keys.recent(hid), ['appliances'], ['vendors']),
+  })
+}
+
+/** Link chores to an appliance, or unlink them with null. */
+export function useLinkChores(hid: number) {
+  const api = useApi()
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: async (changes: { id: number; applianceId: number | null }[]) => {
+      for (const { id, applianceId } of changes) await api.tasks.update(hid, id, { applianceId })
+    },
+    onSettled: () => invalidate(keys.tasks(hid), ['appliances']),
   })
 }
 
@@ -197,6 +228,15 @@ export function useAddItem(listId: number, userId: number | undefined) {
   return useMutation({
     mutationFn: ({ name, quantity }: { name: string; quantity: string | null }) => api.shopping.addItem({ listId, name, quantity, addedBy: userId ?? null }),
     onSettled: () => invalidate(keys.shoppingList(listId), keys.shoppingLists, ['shopping', 'suggestions'], ['meals', 'ingredients']),
+  })
+}
+
+export function useEditItem(listId: number) {
+  const api = useApi()
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: ({ id, name, quantity }: { id: number; name: string; quantity: string | null }) => api.shopping.updateItem(id, { name, quantity }),
+    onSettled: () => invalidate(keys.shoppingList(listId), ['meals', 'ingredients']),
   })
 }
 

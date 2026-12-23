@@ -50,6 +50,7 @@ export default function ChoresScreen() {
                 task={task}
                 assignee={task.assignedTo ? usersById.get(task.assignedTo) : undefined}
                 onComplete={actions.complete}
+                onUndo={actions.undo}
                 onSnooze={actions.snooze}
                 onOpen={actions.open}
                 compact={bucket === 'daily'}

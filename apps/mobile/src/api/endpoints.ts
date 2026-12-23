@@ -3,6 +3,7 @@ import type {
   ClearCheckedResponse,
   CompleteTaskRequest,
   CompleteTaskResponse,
+  UndoCompletionResponse,
   CreatedBody,
   CreateShoppingItemRequest,
   CreateShoppingListRequest,
@@ -57,6 +58,7 @@ export function endpoints(t: Transport) {
       update: (householdId: number, id: number, body: UpdateTaskRequest) => t<SuccessBody>('PUT', `${h(householdId)}/tasks/${id}`, body),
       remove: (householdId: number, id: number) => t<SuccessBody>('DELETE', `${h(householdId)}/tasks/${id}`),
       complete: (householdId: number, id: number, body: CompleteTaskRequest) => t<CompleteTaskResponse>('POST', `${h(householdId)}/tasks/${id}/complete`, body),
+      undoComplete: (householdId: number, id: number) => t<UndoCompletionResponse>('DELETE', `${h(householdId)}/tasks/${id}/complete`),
       snooze: (householdId: number, id: number, duration: SnoozeDuration) => t<SnoozeTaskResponse>('POST', `${h(householdId)}/tasks/${id}/snooze`, { duration }),
     },
     reminders: {

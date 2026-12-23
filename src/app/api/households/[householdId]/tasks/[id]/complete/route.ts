@@ -4,6 +4,7 @@ import { tasks, completions } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import { format } from "date-fns";
 import { calculateNextDue } from "@/lib/tasks/next-due";
+import { undoCompletion } from "@/lib/tasks/completion";
 import { syncTask } from "@/lib/calendar";
 import { validateApiRequest } from "@/lib/auth/validate";
 
@@ -43,6 +44,7 @@ export async function POST(
       completedBy: completedBy,
       vendorId: vendorId,
       cost: cost,
+      previous: { lastCompleted: task[0].lastCompleted, nextDue: task[0].nextDue },
     });
 
     // Update the task
@@ -73,5 +75,32 @@ export async function POST(
   } catch (error) {
     console.error("Error completing task:", error);
     return NextResponse.json({ error: "Failed to complete task" }, { status: 500 });
+  }
+}
+
+/** Undo the newest completion, for a chore that was ticked by mistake. */
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise<{ householdId: string; id: string }> }
+) {
+  try {
+    const authError = await validateApiRequest(request);
+    if (authError) return authError;
+
+    const { householdId, id } = await params;
+    const [task] = await db
+      .select()
+      .from(tasks)
+      .where(and(eq(tasks.id, parseInt(id)), eq(tasks.householdId, parseInt(householdId))));
+    if (!task) return NextResponse.json({ error: "Task not found" }, { status: 404 });
+
+    const result = undoCompletion(task);
+    if (!result) return NextResponse.json({ error: "This chore is not done yet" }, { status: 409 });
+
+    syncTask({ ...task, lastCompleted: result.lastCompleted, nextDue: result.nextDue }).catch(console.error);
+    return NextResponse.json({ success: true, ...result });
+  } catch (error) {
+    console.error("Error undoing completion:", error);
+    return NextResponse.json({ error: "Failed to undo the completion" }, { status: 500 });
   }
 }
