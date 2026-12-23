@@ -17,12 +17,13 @@ Do these steps on the Mac, in `apps/mobile`. The app is already linked to its EA
    - Choose a photo for a recipe.
    - Move the photo of the site plan with two fingers.
    - Hold the app icon, and tap **Quick refuel**. Take a photo of the odometer and of a pump. Check the numbers.
+   - Add the **Quick refuel** widget to the home screen, and tap it. On an iPhone, also add it to the Lock Screen. Each one must open the camera of Quick refuel.
    - Turn on flight mode, and save a fill-up. Turn it off, and open the app. The server must have the fill-up.
    - Close the server. The app must show that the server does not answer.
 
 ## iOS
 
-3. Build the app. At the first build, EAS asks for your Apple ID. Let EAS make the certificate and the profile.
+3. Build the app. At the first build, EAS asks for your Apple ID. Let EAS make the certificate and the profile. The widget is a second target, `com.lukeboyle.tuis.widgets`. It needs its own profile and the app group `group.com.lukeboyle.tuis`. Let EAS make these too.
 
    ```bash
    npx eas-cli@latest build -p ios --profile production --local --output tuis.ipa

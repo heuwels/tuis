@@ -54,11 +54,13 @@ The reminders need a development build or a store build. Expo Go does not run th
 The screen `src/app/refuel.tsx` records a fill-up at the pump. It takes a photo of the odometer and a photo of the pump. The phone reads the numbers, and the person checks them before the save.
 
 - To open it, hold the app icon and tap **Quick refuel**. On Android, you can drag that shortcut to the home screen.
+- The **Quick refuel** widget also opens it. Add the widget to the Home Screen or the Lock Screen on iOS, or to the home screen on Android.
 - The link `tuis://refuel?vehicle=1` opens it for one vehicle. Write the link to an NFC tag in the car. The vehicle screen shows the link.
 - `src/lib/refuel/read.ts` finds the numbers in the text of the photos. It prefers three numbers that agree: litres × price = cost.
 - `src/lib/refuel/queue.ts` keeps each fill-up on the device until the server has it. Each fill-up has an ID, so the server saves it one time.
 - `modules/tuis-native` is a small native module. It reads the text with Apple Vision on iOS and with Google ML Kit on Android. It also gives the app the quick action on iOS.
 - `plugins/withRefuelShortcut.js` adds the shortcut on Android.
+- `src/widgets/` has the widget, with one file for each platform. The `expo-widgets` plugin in `app.json` builds it into the app. The code of a widget runs without the app, so it cannot use hooks, imports or the theme.
 - The web app has the form, but no photos.
 
 The "Native build" workflow compiles both apps when the native code changes.

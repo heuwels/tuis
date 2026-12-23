@@ -11,6 +11,7 @@ on:
       - 'apps/mobile/package-lock.json'
       - 'apps/mobile/modules/**'
       - 'apps/mobile/plugins/**'
+      - 'apps/mobile/src/widgets/**'
       - '.github/workflows/native.yml'
   workflow_dispatch:
 

@@ -72,7 +72,7 @@ cli/                # The command-line client
 - `src/api/` in the app records the API contracts as types. When you change an API route that the app uses, change the type and the demo server (`src/demo/`).
 - `src/lib/nextDue.ts` and `src/lib/ingredients.ts` in the app are copies of server files. `src/lib/upcoming.ts` in the app is a copy of the rules in `src/lib/reminders.ts` on the server. `itemCost` and `totalsOf` in `src/lib/projects.ts` of the app are copies of the same functions on the server. Change both copies together.
 - `src/lib/fuel.ts` in the app is an exact copy of the server file. A server test fails when they differ.
-- `modules/tuis-native` and `plugins/` in the app are native code. The VM cannot compile them. The "Native build" workflow does.
+- `modules/tuis-native`, `plugins/` and `src/widgets/` in the app are native code or go into a native target. The VM cannot compile them. The "Native build" workflow does.
 - `src/lib/site/geometry.ts` and `src/lib/site/render.ts` in the app are exact copies of the server files. The demo uses them to draw the site. A server test fails when they differ. Copy the files after each change.
 - `bun run build:web` exports the app into `web/`. The server serves `web/` and gives `index.html` for each path that is not a file.
 - Install the app packages on the Mac, not in the VM.

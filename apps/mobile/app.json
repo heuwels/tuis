@@ -64,6 +64,35 @@
       "expo-background-task",
       "./plugins/withRefuelShortcut",
       [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "com.lukeboyle.tuis.widgets",
+          "groupIdentifier": "group.com.lukeboyle.tuis",
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "RefuelWidget",
+              "displayName": "Quick refuel",
+              "description": "Record a fill-up at the pump.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryCircular"
+                ],
+                "initialLayout": "./src/widgets/refuel.ios.tsx"
+              },
+              "android": {
+                "minWidth": 57,
+                "minHeight": 57,
+                "targetCellWidth": 2,
+                "targetCellHeight": 1,
+                "initialLayout": "./src/widgets/refuel.android.tsx"
+              }
+            }
+          ]
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "photosPermission": "Tuis uses your photo library to add a photo to a recipe or to the site plan.",
