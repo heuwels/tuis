@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
+import { primaryKey, sqliteTable, text, integer, real } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import type { CostKind, Outcome, PeriodUnit } from "@/lib/finance/recurring";
 
@@ -370,6 +370,8 @@ export const projects = sqliteTable("projects", {
   status: text("status").notNull().default("planning"),
   budget: real("budget"),
   targetDate: text("target_date"),
+  startDate: text("start_date"), // not before this date
+  durationDays: integer("duration_days"), // calendar days; null: from the steps
   notes: text("notes"),
   edited: text("edited").notNull().default("[]"),
   version: integer("version").notNull().default(0),
@@ -378,6 +380,20 @@ export const projects = sqliteTable("projects", {
   createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
   updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
 });
+
+// A project that must be done before another one can start.
+export const projectDependencies = sqliteTable(
+  "project_dependencies",
+  {
+    projectId: integer("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    dependsOnId: integer("depends_on_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.projectId, t.dependsOnId] })]
+);
 
 // The materials, the equipment, the steps and the open questions of a
 // project, in one table. `key` matches an item to the same item in the next

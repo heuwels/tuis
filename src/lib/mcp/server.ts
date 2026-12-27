@@ -638,9 +638,16 @@ export function createMcpServer(
 
   server.tool(
     "list_projects",
-    "List the household's projects with status, budget and cost totals.",
+    "List the household's projects with status, budget, cost totals, and dependsOn (the IDs of the projects that must be done first).",
     { householdId: z.number().describe("Household ID") },
     async ({ householdId }) => text(await api(`/api/households/${householdId}/projects`))
+  );
+
+  server.tool(
+    "get_project_timeline",
+    "Put all open projects on one timeline: the start and end of each, what it waits for, the last finish date, the cost, and the money still to spend by month. 'critical' projects set the finish date. Use it to answer 'when can we start X?' and 'what does it all cost?'.",
+    { householdId: z.number().describe("Household ID") },
+    async ({ householdId }) => text(await api(`/api/households/${householdId}/projects/timeline`))
   );
 
   server.tool(
@@ -660,7 +667,10 @@ export function createMcpServer(
       summary: z.string().optional().describe("Markdown overview: the goal, the scope, the main decisions"),
       status: z.enum(["planning", "ready", "in_progress", "on_hold", "done", "cancelled"]).optional(),
       budget: z.number().optional().describe("Budget in dollars"),
-      targetDate: z.string().optional().describe("YYYY-MM-DD"),
+      targetDate: z.string().optional().describe("Finish by, YYYY-MM-DD"),
+      startDate: z.string().nullable().optional().describe("Do not start before this date, YYYY-MM-DD"),
+      durationDays: z.number().nullable().optional().describe("Calendar days from start to end, with waiting time such as concrete that cures. Without it, Tuis adds up the step durations at 8 hours a day."),
+      dependsOn: z.array(z.number()).optional().describe("IDs of the projects that must be done before this one starts, e.g. move the shed before the plinth boards behind it. Replaces the whole list."),
       note: z.string().optional().describe("What changed in this push"),
       materials: z.array(material).optional(),
       equipment: z.array(equipment).optional(),
@@ -1045,6 +1055,7 @@ The plan:
 - Equipment with source: owned, buy, hire or borrow. It is owned when list_inventory has it.
 - Steps in order, grouped with phase. Each step body explains how, in plain words.
 - Diagrams where a picture helps: an SVG plan or cross-section with sizes in millimetres, a bar or pie chart of the costs, a timeline of the work. Link a diagram to its step with diagram.
+- dependsOn, when another project must be done first. Ask me when the order is not clear. Push that project first if it is not in Tuis. Set durationDays when the work has waiting time or only happens on weekends.
 - Questions for everything that is still open.
 - Give each item a short key, and keep the keys the same when you push again.
 - If the project changes the site (a new patio, a shed in a new place), send site: { siteId, add, remove }. Use new keys for new things, and the same key to move a thing. Check it with site_render and project.

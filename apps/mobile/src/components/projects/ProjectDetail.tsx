@@ -18,6 +18,7 @@ import { Markdown } from './Markdown'
 import { EditProjectSheet } from './ProjectForm'
 import { ChoresSheet } from './ChoresSheet'
 import { ProjectSite } from './ProjectSite'
+import { PlaceCard } from './Timeline'
 
 type Tab = 'overview' | 'materials' | 'equipment' | 'method' | 'diagrams' | 'site' | 'questions'
 
@@ -308,6 +309,7 @@ export function ProjectDetail({ id, onDeleted }: { id: number; onDeleted?: () =>
       </Row>
 
       <CostCard project={p} />
+      <PlaceCard id={p.id} />
 
       <ChipRow>
         {tabs.map(([key, label]) => (
@@ -414,7 +416,7 @@ export function ProjectDetail({ id, onDeleted }: { id: number; onDeleted?: () =>
       )}
 
       <View style={{ height: space.lg, borderRadius: radius.sm }} />
-      <EditProjectSheet key={editing ? `edit-${p.updatedAt}` : 'closed'} open={editing} onClose={() => setEditing(false)} project={p} />
+      <EditProjectSheet key={editing ? 'edit' : 'closed'} open={editing} onClose={() => setEditing(false)} project={p} />
       <ShoppingSheet key={shopping ? 'shop' : 'closed'} open={shopping} onClose={() => setShopping(false)} project={p} />
       <ChoresSheet key={chores ? 'chores' : 'closed'} open={chores} onClose={() => setChores(false)} project={p} />
       {sheet && <ItemSheet key={sheet.item?.id ?? `new-${sheet.kind}`} open onClose={() => setSheet(null)} projectId={p.id} kind={sheet.kind} item={sheet.item} />}

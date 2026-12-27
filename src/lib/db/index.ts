@@ -311,6 +311,12 @@ function initDb(): Db {
       updated_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
 
+    CREATE TABLE IF NOT EXISTS project_dependencies (
+      project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      depends_on_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+      PRIMARY KEY (project_id, depends_on_id)
+    );
+
     CREATE TABLE IF NOT EXISTS project_items (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -642,6 +648,13 @@ function initDb(): Db {
   try {
     sqlite.exec(`ALTER TABLE projects ADD COLUMN proposal_applied_at TEXT`);
   } catch { /* column already exists */ }
+
+  // The place of a project on the timeline.
+  for (const column of ["start_date TEXT", "duration_days INTEGER"]) {
+    try {
+      sqlite.exec(`ALTER TABLE projects ADD COLUMN ${column}`);
+    } catch { /* column already exists */ }
+  }
 
   // The photos of a fill, and the ID that stops a second copy of it.
   for (const column of ["photos TEXT", "client_id TEXT"]) {

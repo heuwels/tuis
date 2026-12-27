@@ -4,12 +4,13 @@
 import { ApiError } from '@/api/http'
 import type { ItemKind, ProjectDetail, ProjectDiagram, ProjectHeader, ProjectItem } from '@/api/projects'
 import { addDays, todayIso } from '@/lib/dates'
+import { estimateDays, projectsBefore } from '@/lib/schedule'
 import { itemCost, PROJECT_STATUSES, totalsOf, type ProjectStatus } from '@/lib/projects'
 import { defineArea, NO_ROUTE, type DemoRequest } from './areas'
 import { DEMO_PROPOSAL } from './site'
 import type { Feature } from '@/lib/site/geometry'
 
-interface ProjectRow extends Omit<ProjectHeader, 'site'> {
+interface ProjectRow extends Omit<ProjectHeader, 'site' | 'estimatedDays'> {
   versions: { version: number; note: string | null; createdAt: string | null }[]
   /** The changes to the site plan, with the shapes. The API shows a summary. */
   proposal: { siteId: number; add: Feature[]; remove: string[] } | null
@@ -73,6 +74,9 @@ function seed(): ProjectsState {
     status: 'planning',
     budget: 2500,
     targetDate: addDays(today, 60),
+    startDate: addDays(today, 7),
+    durationDays: 15,
+    dependsOn: [],
     notes: null,
     proposal: structuredClone(DEMO_PROPOSAL),
     proposalAppliedAt: null,
@@ -85,8 +89,26 @@ function seed(): ProjectsState {
       { version: 2, note: 'Added the cross-section', createdAt: stamp },
     ],
   }
+  // The boards are behind the shed, and the painting comes after the boards.
+  const older = `${addDays(today, -9)}T09:00:00.000Z`
+  const later = (values: Pick<ProjectRow, 'id' | 'title' | 'summary'> & Partial<ProjectRow>): ProjectRow => ({
+    ...project,
+    budget: null,
+    targetDate: null,
+    startDate: null,
+    durationDays: null,
+    proposal: null,
+    version: 1,
+    createdAt: older,
+    updatedAt: older,
+    versions: [{ version: 1, note: 'First plan', createdAt: older }],
+    ...values,
+  })
+  const boards = later({ id: 2, title: 'Replace the plinth boards', summary: 'Take off the rotten boards along the back wall and fit new ones. The shed is in the way until it moves.', dependsOn: [1], targetDate: addDays(today, 21) })
+  const paint = later({ id: 3, title: 'Paint the back wall', summary: 'Two coats, after the new boards are on.', dependsOn: [2], budget: 350, durationDays: 4 })
+  const gutters = later({ id: 4, title: 'Clean and patch the gutters', summary: 'Before the autumn rain.', budget: 120, durationDays: 2, startDate: addDays(today, 10) })
   let n = 0
-  const item = (kind: ItemKind, values: Partial<ProjectItem> & { name: string }): ProjectsState['items'][number] => {
+  const item = (kind: ItemKind, values: Partial<ProjectsState['items'][number]> & { name: string }): ProjectsState['items'][number] => {
     const row = {
       id: 100 + ++n,
       projectId: 1,
@@ -119,7 +141,7 @@ function seed(): ProjectsState {
   }
   const priced = addDays(today, -3)
   return {
-    projects: [project],
+    projects: [project, boards, paint, gutters],
     items: [
       item('material', { key: 'pavers', section: 'Paving', name: 'Concrete pavers 400 × 400', quantity: 85, unit: 'each', unitPrice: 6.5, supplier: 'Bunnings', priceDate: priced }),
       item('material', { key: 'road-base', section: 'Base', name: 'Road base', quantity: 1.8, unit: 'tonne', unitPrice: 85, supplier: 'Landscape yard', priceDate: priced }),
@@ -137,6 +159,10 @@ function seed(): ProjectsState {
       item('step', { key: 'base', section: 'Day 2', name: 'Lay and compact the road base', body: 'Lay it in two layers of 50 mm. Compact each layer with the plate compactor.', duration: '3 h' }),
       item('step', { key: 'lay', section: 'Day 3', name: 'Screed the sand and lay the pavers', duration: 'full day' }),
       item('step', { key: 'finish', section: 'Day 3', name: 'Fit the edging and sweep in the jointing sand', duration: '2 h' }),
+      item('material', { projectId: 2, key: 'boards', section: 'Boards', name: 'Treated pine boards 150 × 25', quantity: 24, unit: 'm', unitPrice: 9.5, supplier: 'Bunnings', priceDate: priced }),
+      item('material', { projectId: 2, key: 'screws', section: 'Boards', name: 'Galvanised screws', quantity: 1, unit: 'box', unitPrice: 22, supplier: 'Bunnings', priceDate: priced }),
+      item('step', { projectId: 2, key: 'remove', name: 'Take off the old boards', duration: 'half a day' }),
+      item('step', { projectId: 2, key: 'fit', name: 'Cut and fit the new boards', duration: 'full day' }),
       item('question', { key: 'permit', name: 'Does the new shed position need a permit or a setback from the fence?', body: null }),
       item('question', { key: 'drain', name: 'Where does the stormwater from the patio go?', body: null }),
     ],
@@ -164,10 +190,11 @@ function seed(): ProjectsState {
   }
 }
 
-function header(p: ProjectRow): ProjectHeader {
+function header(state: ProjectsState, p: ProjectRow): ProjectHeader {
   const { versions: _versions, proposal, proposalAppliedAt, ...rest } = p
   const site = proposal ? { siteId: proposal.siteId, add: proposal.add.map((f) => ({ key: f.key, kind: f.kind, name: f.name })), remove: proposal.remove, appliedAt: proposalAppliedAt } : null
-  return { ...rest, site }
+  const steps = state.items.filter((i) => i.projectId === p.id && i.kind === 'step' && !i.dropped)
+  return { ...rest, site, estimatedDays: estimateDays(steps) }
 }
 
 function detail(state: ProjectsState, p: ProjectRow): ProjectDetail {
@@ -177,7 +204,7 @@ function detail(state: ProjectsState, p: ProjectRow): ProjectDetail {
     .map(({ projectId: _p, sortOrder: _s, ...rest }) => ({ ...rest, cost: itemCost(rest) }))
   const byKind = (kind: ItemKind) => items.filter((i) => i.kind === kind)
   return {
-    ...header(p),
+    ...header(state, p),
     materials: byKind('material'),
     equipment: byKind('equipment'),
     steps: byKind('step'),
@@ -208,13 +235,13 @@ function handle(state: ProjectsState, req: DemoRequest) {
       return state.projects
         .filter((p) => p.householdId === hid)
         .sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))
-        .map((p) => ({ ...header(p), totals: detail(state, p).totals }))
+        .map((p) => ({ ...header(state, p), totals: detail(state, p).totals }))
     case 'POST projects': {
       const title = typeof body?.title === 'string' ? body.title.trim() : ''
       if (!title) throw new ApiError(400, 'title is required')
       const newId = req.id()
       const stamp = req.now()
-      state.projects.push({ id: newId, householdId: hid, title, summary: body.summary ?? null, status: 'planning', budget: null, targetDate: null, notes: null, proposal: null, proposalAppliedAt: null, edited: [], version: 1, createdAt: stamp, updatedAt: stamp, versions: [{ version: 1, note: null, createdAt: stamp }] })
+      state.projects.push({ id: newId, householdId: hid, title, summary: body.summary ?? null, status: 'planning', budget: null, targetDate: null, startDate: null, durationDays: null, dependsOn: [], notes: null, proposal: null, proposalAppliedAt: null, edited: [], version: 1, createdAt: stamp, updatedAt: stamp, versions: [{ version: 1, note: null, createdAt: stamp }] })
       return { id: newId, version: 1, created: true, kept: [], dropped: [], warnings: [] }
     }
     case 'GET projects/:id':
@@ -222,7 +249,13 @@ function handle(state: ProjectsState, req: DemoRequest) {
     case 'PATCH projects/:id': {
       const p = find()
       if (body?.status !== undefined && !(PROJECT_STATUSES as readonly string[]).includes(body.status)) throw new ApiError(400, 'status is not valid')
-      for (const field of ['title', 'summary', 'status', 'budget', 'targetDate', 'notes'] as const) {
+      for (const id of (body?.dependsOn ?? []) as number[]) {
+        const other = state.projects.find((x) => x.id === id && x.householdId === hid)
+        if (!other) throw new ApiError(400, `dependsOn: project ${id} is not in the household`)
+        if (id === p.id) throw new ApiError(400, 'dependsOn: a project cannot depend on itself')
+        if (projectsBefore(id, state.projects).has(p.id)) throw new ApiError(400, `dependsOn: "${other.title}" already waits for "${p.title}"`)
+      }
+      for (const field of ['title', 'summary', 'status', 'budget', 'targetDate', 'startDate', 'durationDays', 'dependsOn', 'notes'] as const) {
         if (body?.[field] === undefined) continue
         ;(p as unknown as Record<string, unknown>)[field] = field === 'status' ? (body.status as ProjectStatus) : body[field]
         if (field !== 'notes' && !p.edited.includes(field)) p.edited.push(field)
@@ -233,6 +266,7 @@ function handle(state: ProjectsState, req: DemoRequest) {
     case 'DELETE projects/:id': {
       const p = find()
       state.projects = state.projects.filter((x) => x !== p)
+      for (const x of state.projects) x.dependsOn = x.dependsOn.filter((id) => id !== p.id)
       state.items = state.items.filter((i) => i.projectId !== p.id)
       state.diagrams = state.diagrams.filter((d) => d.projectId !== p.id)
       return { success: true }

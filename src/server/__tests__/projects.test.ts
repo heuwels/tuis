@@ -361,3 +361,58 @@ describe("helpers", () => {
     expect(text).toContain("push_project");
   });
 });
+
+describe("projects that depend on other projects", () => {
+  const base = () => `/api/households/${hid}/projects`;
+  const patch = (id: number, body: unknown) => send("PATCH", `${base()}/${id}`, body);
+
+  it("keeps the links, the dates and the timeline", async () => {
+    const shed = await create({ title: "Move the shed", durationDays: 3, budget: 200 });
+    const boards = await create({ title: "Remove the plinth boards", dependsOn: [shed.id], steps: [{ title: "Pull them off", duration: "2 days" }] });
+    expect(await detail(boards.id)).toMatchObject({ dependsOn: [shed.id], durationDays: null, estimatedDays: 2 });
+
+    const timeline = await json(get(`${base()}/timeline`));
+    const row = (id: number) => timeline.projects.find((p: { id: number }) => p.id === id);
+    expect(row(shed.id)).toMatchObject({ days: 3, durationFrom: "set", cost: 200, costFrom: "budget" });
+    expect(row(boards.id)).toMatchObject({ days: 2, durationFrom: "steps", waitsFor: [shed.id] });
+    expect(row(boards.id).start > row(shed.id).end).toBe(true);
+
+    // A deleted project takes its links with it, and nothing else.
+    expect((await send("DELETE", `${base()}/${shed.id}`)).status).toBe(200);
+    expect(await detail(boards.id)).toMatchObject({ title: "Remove the plinth boards", dependsOn: [] });
+  });
+
+  it("refuses a loop, itself, and a project of another household", async () => {
+    const a = await create({ title: "A" });
+    const b = await create({ title: "B", dependsOn: [a.id] });
+    const c = await create({ title: "C", dependsOn: [b.id] });
+    const loop = await patch(a.id, { dependsOn: [c.id], title: "Changed" });
+    expect(loop.status).toBe(400);
+    expect((await loop.json()).error).toBe('dependsOn: "C" already waits for "A"');
+    expect(await detail(a.id)).toMatchObject({ title: "A", dependsOn: [] });
+    expect((await push(a.id, { dependsOn: [c.id] })).status).toBe(400);
+    expect((await patch(a.id, { dependsOn: [a.id] })).status).toBe(400);
+
+    const other = await json(send("POST", `/api/households/${otherHid}/projects`, { title: "Elsewhere" }));
+    expect((await patch(a.id, { dependsOn: [other.id] })).status).toBe(400);
+    for (const bad of [{ dependsOn: "1" }, { dependsOn: [1.5] }, { durationDays: 0 }, { durationDays: 1.5 }, { startDate: "soon" }]) {
+      expect((await patch(a.id, bad)).status).toBe(400);
+    }
+  });
+
+  it("keeps the links that the household changed when Claude pushes again", async () => {
+    const a = await create({ title: "A2" });
+    const b = await create({ title: "B2" });
+    const c = await create({ title: "C2", dependsOn: [a.id] });
+    // A push that leaves the list out does not change it.
+    await push(c.id, { summary: "More" });
+    expect((await detail(c.id)).dependsOn).toEqual([a.id]);
+    await push(c.id, { dependsOn: [b.id] });
+    expect((await detail(c.id)).dependsOn).toEqual([b.id]);
+
+    expect(await json(patch(c.id, { dependsOn: [a.id, b.id], startDate: "2030-01-01" }))).toMatchObject({ dependsOn: [a.id, b.id], edited: ["startDate", "dependsOn"] });
+    const outcome = await json(push(c.id, { dependsOn: [], startDate: "2031-01-01" }));
+    expect(outcome.kept).toEqual(["project.startDate", "project.dependsOn"]);
+    expect(await detail(c.id)).toMatchObject({ dependsOn: [a.id, b.id], startDate: "2030-01-01" });
+  });
+});

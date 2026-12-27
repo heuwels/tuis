@@ -3,7 +3,7 @@ import { NextResponse } from "@/lib/http";
 import { db } from "@/lib/db";
 import { projects } from "@/lib/db/schema";
 import { validateApiRequest } from "@/lib/auth/validate";
-import { applyPush, findProject, parseHeaderEdit, parsePush, projectDetail, withEdited } from "@/lib/projects";
+import { applyPush, checkDependencies, findProject, parseHeaderEdit, parsePush, projectDetail, withEdited, writeDependencies } from "@/lib/projects";
 
 export const dynamic = "force-dynamic";
 
@@ -62,11 +62,20 @@ export async function PATCH(request: Request, { params }: Ctx) {
     if ("error" in parsed) return NextResponse.json({ error: parsed.error }, { status: 400 });
     const project = findProject(householdId, id);
     if (!project) return notFound();
-    const fields = Object.keys(parsed.ok).filter((f) => f !== "notes");
-    db.update(projects)
-      .set({ ...(parsed.ok as Partial<typeof projects.$inferInsert>), edited: withEdited(project, fields), updatedAt: new Date().toISOString() })
-      .where(eq(projects.id, id))
-      .run();
+    const { fields, dependsOn } = parsed.ok;
+    if (dependsOn) {
+      const problem = checkDependencies(householdId, id, dependsOn);
+      if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+    }
+    const marked = Object.keys(fields).filter((f) => f !== "notes");
+    if (dependsOn) marked.push("dependsOn");
+    db.transaction((tx) => {
+      tx.update(projects)
+        .set({ ...(fields as Partial<typeof projects.$inferInsert>), edited: withEdited(project, marked), updatedAt: new Date().toISOString() })
+        .where(eq(projects.id, id))
+        .run();
+      if (dependsOn) writeDependencies(tx, id, dependsOn);
+    });
     return NextResponse.json(projectDetail(householdId, id));
   } catch (error) {
     console.error("Error updating project:", error);
@@ -80,7 +89,7 @@ export async function DELETE(request: Request, { params }: Ctx) {
     if (authError) return authError;
     const { householdId, id } = await ids(params);
     if (!findProject(householdId, id)) return notFound();
-    // The items, the diagrams and the versions go with ON DELETE CASCADE.
+    // The items, the diagrams, the versions and the links to other projects go with ON DELETE CASCADE.
     db.delete(projects).where(eq(projects.id, id)).run();
     return NextResponse.json({ success: true });
   } catch (error) {

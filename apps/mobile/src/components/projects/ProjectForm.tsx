@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { View } from 'react-native'
-import { PROJECT_STATUSES, useCreateProject, useUpdateProject, type ProjectDetail, type ProjectHeaderEdit } from '@/api/projects'
+import { PROJECT_STATUSES, useCreateProject, useProjects, useUpdateProject, type ProjectDetail, type ProjectHeaderEdit } from '@/api/projects'
 import { validDate } from '@/components/appliances/warranty'
 import { parseAmount } from '@/components/quotes/money'
 import { Button, Chip, Field, Muted, Row, Sheet } from '@/components/ui'
 import { addDays, todayIso } from '@/lib/dates'
 import { haptics } from '@/lib/haptics'
 import { STATUS_LABELS } from '@/lib/projects'
+import { isOpen, projectsBefore } from '@/lib/schedule'
 import { space, useColors } from '@/lib/theme'
 
 /** A new project: a title and an idea. Claude fills in the plan. */
@@ -47,6 +48,13 @@ export function EditProjectSheet({ open, onClose, project }: { open: boolean; on
   const [target, setTarget] = useState(project.targetDate ?? '')
   const [summary, setSummary] = useState(project.summary ?? '')
   const [notes, setNotes] = useState(project.notes ?? '')
+  const [startDate, setStartDate] = useState(project.startDate ?? '')
+  const [days, setDays] = useState(project.durationDays === null ? '' : String(project.durationDays))
+  const [dependsOn, setDependsOn] = useState(project.dependsOn)
+  const projects = useProjects()
+  // Leave out the projects that already wait for this one. Keep a chosen project in the list when it is finished.
+  const others = (projects.data ?? []).filter((p) => p.id !== project.id && (isOpen(p.status) || project.dependsOn.includes(p.id)) && !projectsBefore(p.id, projects.data ?? []).has(project.id))
+  const toggle = (id: number) => setDependsOn((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]))
   const [error, setError] = useState<string | null>(null)
   const today = todayIso()
 
@@ -60,6 +68,12 @@ export function EditProjectSheet({ open, onClose, project }: { open: boolean; on
     if (amount !== project.budget) body.budget = amount
     if (target && !validDate(target)) return setError('Type the date as YYYY-MM-DD.')
     if ((target || null) !== project.targetDate) body.targetDate = target || null
+    if (startDate && !validDate(startDate)) return setError('Type the date as YYYY-MM-DD.')
+    if ((startDate || null) !== project.startDate) body.startDate = startDate || null
+    const duration = days.trim() ? Number(days) : null
+    if (duration !== null && (!Number.isInteger(duration) || duration < 1)) return setError('Type the days as a whole number.')
+    if (duration !== project.durationDays) body.durationDays = duration
+    if ([...dependsOn].sort().join() !== [...project.dependsOn].sort().join()) body.dependsOn = dependsOn
     if ((summary.trim() || null) !== project.summary) body.summary = summary.trim() || null
     if ((notes.trim() || null) !== project.notes) body.notes = notes.trim() || null
     if (Object.keys(body).length === 0) return onClose()
@@ -98,6 +112,25 @@ export function EditProjectSheet({ open, onClose, project }: { open: boolean; on
           {target ? <Chip label="Clear" onPress={() => setTarget('')} /> : null}
         </Row>
       </View>
+      {others.length > 0 && (
+        <View style={{ gap: space.xs }}>
+          <Muted>Do these projects first</Muted>
+          <Row gap={space.xs} style={{ flexWrap: 'wrap' }}>
+            {others.map((p) => (
+              <Chip key={p.id} label={p.title} icon={dependsOn.includes(p.id) ? 'checkmark' : undefined} selected={dependsOn.includes(p.id)} onPress={() => toggle(p.id)} />
+            ))}
+          </Row>
+        </View>
+      )}
+      <Field label="Don’t start before" value={startDate} onChangeText={setStartDate} placeholder="YYYY-MM-DD" autoCapitalize="none" maxLength={10} testID="project-start" />
+      <Field
+        label="Days from start to finish"
+        value={days}
+        onChangeText={setDays}
+        keyboardType="number-pad"
+        placeholder={project.estimatedDays !== null ? `${project.estimatedDays}, from the steps` : '1'}
+        testID="project-days"
+      />
       <Field label="Summary" value={summary} onChangeText={setSummary} multiline style={{ minHeight: 120, textAlignVertical: 'top' }} />
       <Field label="Your notes" value={notes} onChangeText={setNotes} multiline style={{ minHeight: 80, textAlignVertical: 'top' }} />
       <Muted>Claude keeps the fields that you change when it updates the plan.</Muted>

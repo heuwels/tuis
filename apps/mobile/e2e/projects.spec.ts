@@ -95,3 +95,37 @@ test('a new project starts empty and asks for a plan from Claude', async ({ page
   await expect(page.getByText('In progress').first()).toBeVisible()
   await expect(page.getByText('$400 under the budget')).toBeVisible()
 })
+
+test('the timeline shows the order, the dates and the cost', async ({ page }) => {
+  await startDemo(page)
+  await page.goto('/projects')
+  await page.getByTestId('open-timeline').click()
+  await expect(page.getByTestId('gantt')).toBeVisible()
+  await expect(page.getByText('All done by')).toBeVisible()
+  // The items of two projects, and the budgets of the other two.
+  await expect(page.getByText('$1,802', { exact: true }).first()).toBeVisible()
+  await expect(page.getByText('After Move the shed and lay a patio')).toBeVisible()
+  await expect(page.getByText('2 days late')).toBeVisible()
+  await expect(page.getByText('When the money goes')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Open Replace the plinth boards' }).click()
+  await expect(page.getByRole('heading', { name: 'Replace the plinth boards' })).toBeVisible()
+  await expect(page.getByText('Do first')).toBeVisible()
+  await expect(page.getByText('$1,332')).toBeVisible()
+})
+
+test('a project can wait for another project', async ({ page }) => {
+  await startDemo(page)
+  await openSample(page)
+  await page.getByTestId('project-edit').click()
+  const sheet = page.getByRole('dialog', { name: 'Change the project' })
+  await expect(sheet.getByText('Do these projects first')).toBeVisible()
+  // The boards wait for this project, so they cannot come first.
+  await expect(sheet.getByRole('button', { name: 'Replace the plinth boards' })).toHaveCount(0)
+  await sheet.getByRole('button', { name: 'Clean and patch the gutters' }).click()
+  await sheet.getByTestId('project-days').fill('5')
+  await page.getByTestId('project-save').click()
+  await expect(sheet).toBeHidden()
+  await expect(page.getByRole('link', { name: /Clean and patch the gutters · done by/ })).toBeVisible()
+  await expect(page.getByText('5 days', { exact: true })).toBeVisible()
+})

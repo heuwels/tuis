@@ -231,6 +231,21 @@ The server refuses an SVG with a script, an event attribute, an embedded element
 
 A plan can also change the site plan, for example a new patio or the shed in a new place. The app draws these changes over the site in green. The site itself does not change until you tap "The work is done: update the site plan". The "Make chores" button on the Method tab makes a chore from each open step.
 
+### Put the projects in order
+
+A project can depend on other projects. For example, you must move the shed before you replace the boards behind it. Open the project, tap **Edit** and choose the projects under "Do these projects first". Claude can also set them, with `dependsOn` in `push_project`.
+
+Tap **Timeline and cost** in Projects to see all the open projects on one chart:
+
+- A project starts on the day after the last project that it waits for. It does not start before today, or before the start date that you set.
+- The length is the number of days that you type. With no number, Tuis adds up the times of the steps, at 8 hours for each day. With no times, it uses one day.
+- A dark bar sets the last finish date. A delay to that project delays the last finish date.
+- An orange bar shows a project that ends after its "Finish by" date.
+- The cost comes from the materials and the equipment. If no item has a price, Tuis uses the budget.
+- The money still to spend shows in the month that each project starts.
+
+Finished and cancelled projects are not on the chart, and no project waits for them. Tuis refuses a loop, for example two projects that wait for each other. Claude reads the same timeline with the `get_project_timeline` tool.
+
 ## Draw the site plan with Claude
 
 The site plan is a drawing of your block and your house. All sizes are in millimetres, from a corner of the block. Claude reads the plan to measure, to find things and to plan projects.

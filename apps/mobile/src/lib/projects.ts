@@ -1,7 +1,7 @@
 // Pure helpers for projects. They do not load React Native, so the unit tests
 // can use them. itemCost and totalsOf are copies of the rules in
 // src/lib/projects.ts on the server: change both copies together.
-import type { ProjectItem, ProjectTotals } from '@/api/projects'
+import type { ProjectHeader, ProjectItem, ProjectTotals } from '@/api/projects'
 
 export const PROJECT_STATUSES = ['planning', 'ready', 'in_progress', 'on_hold', 'done', 'cancelled'] as const
 export type ProjectStatus = (typeof PROJECT_STATUSES)[number]
@@ -52,6 +52,11 @@ export function totalsOf(items: Pick<ProjectItem, 'kind' | 'cost' | 'done' | 'dr
   t.total = round(t.materials + t.equipment)
   t.spent = round(t.spent)
   return t
+}
+
+/** Fill in the timeline fields. A server from before the timeline does not send them. */
+export function withPlace<T extends ProjectHeader>(p: T): T {
+  return { ...p, startDate: p.startDate ?? null, durationDays: p.durationDays ?? null, estimatedDays: p.estimatedDays ?? null, dependsOn: p.dependsOn ?? [] }
 }
 
 /** The items in the plan, in groups by section, in the order of the plan. */

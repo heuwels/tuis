@@ -186,7 +186,7 @@ describe('the item form', () => {
 describe('demo projects', () => {
   it('lists the sample project with totals that match its items', () => {
     const list = get<ProjectSummary[]>('/api/households/1/projects')
-    expect(list).toHaveLength(1)
+    expect(list).toHaveLength(4)
     const p = get<ProjectDetail>(`/api/households/1/projects/${list[0].id}`)
     expect(p.title).toBe('Move the shed and lay a patio')
     expect(list[0].totals).toEqual(p.totals)

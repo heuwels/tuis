@@ -10,7 +10,7 @@ import type { SuccessBody } from './types'
 
 // ---------------------------------------------------------------- Types
 
-import type { ProjectStatus } from '@/lib/projects'
+import { withPlace, type ProjectStatus } from '@/lib/projects'
 
 export { PROJECT_STATUSES, type ProjectStatus } from '@/lib/projects'
 export type ItemKind = 'material' | 'equipment' | 'step' | 'question'
@@ -37,6 +37,14 @@ export interface ProjectHeader {
   status: ProjectStatus
   budget: number | null
   targetDate: string | null // yyyy-MM-dd
+  /** Do not start before this date (yyyy-MM-dd). */
+  startDate: string | null
+  /** Calendar days from start to end. null: use estimatedDays. */
+  durationDays: number | null
+  /** The days from the times of the steps, or null when no step has a time. */
+  estimatedDays: number | null
+  /** The IDs of the projects that must be done first. */
+  dependsOn: number[]
   notes: string | null
   /** The changes that the project makes to a site plan, or null. */
   site: ProjectSite | null
@@ -154,6 +162,9 @@ export interface ProjectHeaderEdit {
   status?: ProjectStatus
   budget?: number | null
   targetDate?: string | null
+  startDate?: string | null
+  durationDays?: number | null
+  dependsOn?: number[]
   notes?: string | null
 }
 
@@ -182,8 +193,8 @@ export interface ItemEdit extends ItemFields {
 export function projectsApi(t: Transport) {
   const base = (hid: number) => `/api/households/${hid}/projects`
   return {
-    list: (hid: number) => t<ProjectSummary[]>('GET', base(hid)),
-    get: (hid: number, id: number) => t<ProjectDetail>('GET', `${base(hid)}/${id}`),
+    list: (hid: number) => t<ProjectSummary[]>('GET', base(hid)).then((list) => list.map(withPlace)),
+    get: (hid: number, id: number) => t<ProjectDetail>('GET', `${base(hid)}/${id}`).then(withPlace),
     create: (hid: number, body: { title: string; summary?: string | null }) => t<PushOutcome>('POST', base(hid), body),
     update: (hid: number, id: number, body: ProjectHeaderEdit) => t<ProjectDetail>('PATCH', `${base(hid)}/${id}`, body),
     remove: (hid: number, id: number) => t<SuccessBody>('DELETE', `${base(hid)}/${id}`),

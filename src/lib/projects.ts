@@ -1,6 +1,8 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
+import { format } from "date-fns";
 import { db } from "@/lib/db";
 import {
+  projectDependencies,
   projectDiagrams,
   projectItems,
   projects,
@@ -12,6 +14,7 @@ import {
   sites,
 } from "@/lib/db/schema";
 import { parseProposal, readProposal, type StoredProposal } from "@/lib/site/store";
+import { buildSchedule, estimateDays, projectsBefore } from "@/lib/schedule";
 
 // Projects: a plan that Claude pushes ("Move the shed and lay a patio") and
 // that the household ticks off in the app.
@@ -34,6 +37,7 @@ export const CHART_TYPES = ["bar", "pie", "timeline"] as const;
 
 export const MAX_ITEMS = 300;
 export const MAX_DIAGRAMS = 30;
+export const MAX_DURATION_DAYS = 3650;
 export const MAX_SVG_BYTES = 200_000;
 const MAX_TEXT = 200;
 const MAX_BODY = 20_000;
@@ -86,6 +90,10 @@ export interface PushInput {
   status?: ProjectStatus;
   budget?: number | null;
   targetDate?: string | null;
+  startDate?: string | null;
+  durationDays?: number | null;
+  /** The IDs of the projects that must be done first. */
+  dependsOn?: number[];
   note?: string | null;
   items: Partial<Record<ItemKind, ItemInput[]>>;
   diagrams?: DiagramInput[];
@@ -145,6 +153,20 @@ function url(value: unknown, field: string): string | null {
   if (s === null) return null;
   if (!/^https?:\/\//i.test(s)) throw new Invalid(`${field} must start with http:// or https://`);
   return s;
+}
+
+function wholeDays(value: unknown, field: string): number | null {
+  const n = num(value, field);
+  if (n !== null && (!Number.isInteger(n) || n < 1 || n > MAX_DURATION_DAYS)) {
+    throw new Invalid(`${field} must be a whole number of days from 1 to ${MAX_DURATION_DAYS}`);
+  }
+  return n;
+}
+
+function projectIds(value: unknown, field: string): number[] {
+  if (value === null) return [];
+  if (!Array.isArray(value) || !value.every((v) => Number.isInteger(v) && v > 0)) throw new Invalid(`${field} must be a list of project IDs`);
+  return [...new Set(value as number[])].sort((a, b) => a - b);
 }
 
 /** Check one field of an item. */
@@ -345,6 +367,9 @@ export function parsePush(body: unknown, creating: boolean): Result<PushInput> {
     }
     if (b.budget !== undefined) out.budget = num(b.budget, "budget");
     if (b.targetDate !== undefined) out.targetDate = date(b.targetDate, "targetDate");
+    if (b.startDate !== undefined) out.startDate = date(b.startDate, "startDate");
+    if (b.durationDays !== undefined) out.durationDays = wholeDays(b.durationDays, "durationDays");
+    if (b.dependsOn !== undefined) out.dependsOn = projectIds(b.dependsOn, "dependsOn");
     if (b.note !== undefined) out.note = str(b.note, "note", 1000);
     for (const kind of ITEM_KINDS) {
       const plural = PLURALS[kind];
@@ -380,11 +405,11 @@ export function parseItemEdit(kind: ItemKind, body: Record<string, unknown>, req
   }
 }
 
-export const HEADER_FIELDS = ["title", "summary", "status", "budget", "targetDate"] as const;
+export const HEADER_FIELDS = ["title", "summary", "status", "budget", "targetDate", "startDate", "durationDays"] as const;
 type HeaderField = (typeof HEADER_FIELDS)[number];
 
 /** Check a change to the header of a project from the app. */
-export function parseHeaderEdit(body: Record<string, unknown>): Result<Partial<Record<HeaderField | "notes", string | number | null>>> {
+export function parseHeaderEdit(body: Record<string, unknown>): Result<{ fields: Partial<Record<HeaderField | "notes", string | number | null>>; dependsOn?: number[] }> {
   try {
     const out: Partial<Record<HeaderField | "notes", string | number | null>> = {};
     if (body.title !== undefined) {
@@ -399,8 +424,10 @@ export function parseHeaderEdit(body: Record<string, unknown>): Result<Partial<R
     }
     if (body.budget !== undefined) out.budget = num(body.budget, "budget");
     if (body.targetDate !== undefined) out.targetDate = date(body.targetDate, "targetDate");
+    if (body.startDate !== undefined) out.startDate = date(body.startDate, "startDate");
+    if (body.durationDays !== undefined) out.durationDays = wholeDays(body.durationDays, "durationDays");
     if (body.notes !== undefined) out.notes = str(body.notes, "notes", MAX_BODY);
-    return { ok: out };
+    return { ok: { fields: out, ...(body.dependsOn !== undefined && { dependsOn: projectIds(body.dependsOn, "dependsOn") }) } };
   } catch (e) {
     if (e instanceof Invalid) return { error: e.message };
     throw e;
@@ -439,6 +466,43 @@ function checkVendors(householdId: number, input: PushInput): string | null {
   return null;
 }
 
+/** The links between the projects of a household: project ID to the IDs that must be done first. */
+function dependencyMap(householdId: number): Map<number, number[]> {
+  const rows = db
+    .select({ projectId: projectDependencies.projectId, dependsOnId: projectDependencies.dependsOnId })
+    .from(projectDependencies)
+    .innerJoin(projects, eq(projects.id, projectDependencies.projectId))
+    .where(eq(projects.householdId, householdId))
+    .orderBy(asc(projectDependencies.dependsOnId))
+    .all();
+  const map = new Map<number, number[]>();
+  for (const r of rows) map.set(r.projectId, [...(map.get(r.projectId) ?? []), r.dependsOnId]);
+  return map;
+}
+
+/** The projects to do first must be in the household, and they cannot wait for this project. */
+export function checkDependencies(householdId: number, projectId: number | null, dependsOn: number[]): string | null {
+  const rows = db.select({ id: projects.id, title: projects.title }).from(projects).where(eq(projects.householdId, householdId)).all();
+  const titles = new Map(rows.map((r) => [r.id, r.title]));
+  const map = dependencyMap(householdId);
+  const links = rows.map((r) => ({ id: r.id, dependsOn: map.get(r.id) ?? [] }));
+  for (const id of dependsOn) {
+    if (!titles.has(id)) return `dependsOn: project ${id} is not in the household`;
+    if (id === projectId) return "dependsOn: a project cannot depend on itself";
+    if (projectId !== null && projectsBefore(id, links).has(projectId)) {
+      return `dependsOn: "${titles.get(id)}" already waits for "${titles.get(projectId)}"`;
+    }
+  }
+  return null;
+}
+
+type Writer = Pick<typeof db, "delete" | "insert">;
+
+export function writeDependencies(tx: Writer, projectId: number, dependsOn: number[]): void {
+  tx.delete(projectDependencies).where(eq(projectDependencies.projectId, projectId)).run();
+  for (const dependsOnId of dependsOn) tx.insert(projectDependencies).values({ projectId, dependsOnId }).run();
+}
+
 export interface PushOutcome {
   id: number;
   version: number;
@@ -460,6 +524,11 @@ export function applyPush(householdId: number, projectId: number | null, input: 
   if (input.site) {
     const site = db.select({ id: sites.id }).from(sites).where(and(eq(sites.id, input.site.siteId), eq(sites.householdId, householdId))).get();
     if (!site) return { error: `site.siteId: site ${input.site.siteId} is not in the household` };
+  }
+
+  if (input.dependsOn) {
+    const problem = checkDependencies(householdId, projectId, input.dependsOn);
+    if (problem) return { error: problem };
   }
 
   const warnings: string[] = [];
@@ -489,6 +558,11 @@ export function applyPush(householdId: number, projectId: number | null, input: 
         continue;
       }
       (header as Record<string, unknown>)[field] = input[field];
+    }
+    if (input.dependsOn !== undefined) {
+      const current = dependencyMap(householdId).get(project.id) ?? [];
+      if (!editedHeader.includes("dependsOn")) writeDependencies(tx, project.id, input.dependsOn);
+      else if (current.join() !== input.dependsOn.join()) kept.push("project.dependsOn");
     }
     // The changes to the site plan. After the household puts them into the
     // site, a push cannot change them.
@@ -588,6 +662,7 @@ function questionDoneChanged(kind: ItemKind, set: Record<string, unknown>, row: 
 function serialisePush(input: Omit<PushInput, "note">) {
   const out: Record<string, unknown> = {};
   for (const field of HEADER_FIELDS) if (input[field] !== undefined) out[field] = input[field];
+  if (input.dependsOn !== undefined) out.dependsOn = input.dependsOn;
   for (const kind of ITEM_KINDS) {
     const list = input.items[kind];
     if (list) out[PLURALS[kind]] = list.map((i) => ({ key: i.key, ...i.values }));
@@ -730,7 +805,7 @@ export function totalsOf(items: ItemView[]): Totals {
   return t;
 }
 
-function headerView(p: Project) {
+function headerView(p: Project, items: ItemView[], dependsOn: number[]) {
   return {
     id: p.id,
     householdId: p.householdId,
@@ -739,6 +814,11 @@ function headerView(p: Project) {
     status: p.status as ProjectStatus,
     budget: p.budget,
     targetDate: p.targetDate,
+    startDate: p.startDate,
+    durationDays: p.durationDays,
+    /** From the times of the steps, for a project with no durationDays. */
+    estimatedDays: estimateDays(items.filter((i) => i.kind === "step" && !i.dropped)),
+    dependsOn,
     notes: p.notes,
     site: siteView(p),
     edited: editedOf(p),
@@ -768,9 +848,18 @@ export function listProjects(householdId: number) {
   const items = rows.length
     ? db.select().from(projectItems).where(inArray(projectItems.projectId, rows.map((r) => r.id))).all()
     : [];
+  const links = dependencyMap(householdId);
   return rows
-    .map((p) => ({ ...headerView(p), totals: totalsOf(items.filter((i) => i.projectId === p.id).map(itemView)) }))
+    .map((p) => {
+      const own = items.filter((i) => i.projectId === p.id).map(itemView);
+      return { ...headerView(p, own, links.get(p.id) ?? []), totals: totalsOf(own) };
+    })
     .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+}
+
+/** The open projects on a timeline, with the cost (src/lib/schedule.ts). */
+export function projectTimeline(householdId: number) {
+  return buildSchedule(listProjects(householdId), format(new Date(), "yyyy-MM-dd"));
 }
 
 export function projectDetail(householdId: number, id: number) {
@@ -792,7 +881,7 @@ export function projectDetail(householdId: number, id: number) {
     .all();
   const byKind = (kind: ItemKind) => items.filter((i) => i.kind === kind);
   return {
-    ...headerView(project),
+    ...headerView(project, items, dependencyMap(householdId).get(id) ?? []),
     materials: byKind("material"),
     equipment: byKind("equipment"),
     steps: byKind("step"),
