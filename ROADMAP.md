@@ -17,7 +17,6 @@ Tuis has a Bun server and one Expo app for iOS, Android and the web. The README 
 ## Shopping and recipes
 
 - [ ] Sort a shopping list by aisle (#40)
-- [ ] Check off items with no connection, and send the changes later
 - [ ] Notes about ingredient substitutions (#46)
 - [ ] Use one unit system when a list mixes metric and imperial (#62)
 

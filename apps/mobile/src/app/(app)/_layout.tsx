@@ -5,6 +5,7 @@ import { AREAS } from '@/lib/areas'
 import { IdentityGate } from '@/components/IdentityGate'
 import { NavBar } from '@/components/NavBar'
 import { FuelSync } from '@/components/refuel/FuelSync'
+import { ShoppingSync } from '@/components/shopping/ShoppingSync'
 import { ReminderSync } from '@/components/ReminderSync'
 import { ToastHost } from '@/components/ToastHost'
 import { Avatar, Chip, Loading } from '@/components/ui'
@@ -61,6 +62,7 @@ export default function AppLayout() {
       <IdentityGate>
         <ReminderSync />
         <FuelSync />
+        <ShoppingSync />
         <AppTabs />
         <ToastHost />
       </IdentityGate>

@@ -37,7 +37,7 @@ Chores in groups: late, today, this week, later and when needed. Swipe a chore t
 </details>
 
 ### Shopping
-Shopping lists with colours, quantities and suggestions.
+Shopping lists with colours, quantities and suggestions. On a phone, the lists work with no connection. Tuis sends the changes when it can reach the server again.
 
 ![Shopping](docs/screenshots/03-shopping.png)
 

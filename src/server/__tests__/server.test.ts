@@ -45,6 +45,22 @@ const send = (method: string, p: string, body?: unknown, headers?: Record<string
     })
   );
 
+describe("a shopping item from the phone", () => {
+  it("saves one time, and needs a list that exists", async () => {
+    const list = await (await send("POST", "/api/shopping/lists", { name: "Groceries" })).json();
+    const body = { listId: list.id, name: "milk", quantity: "2", clientId: "item-1" };
+    const first = await send("POST", "/api/shopping/items", body);
+    const again = await send("POST", "/api/shopping/items", body);
+    expect([first.status, again.status]).toEqual([201, 200]);
+    expect((await again.json()).id).toBe((await first.json()).id);
+    // Other clients send no ID, and can add the same name again.
+    for (let i = 0; i < 2; i++) expect((await send("POST", "/api/shopping/items", { listId: list.id, name: "eggs" })).status).toBe(201);
+    const { items } = await (await get(`/api/shopping/lists/${list.id}`)).json();
+    expect(items.map((i: { name: string }) => i.name)).toEqual(["milk", "eggs", "eggs"]);
+    expect((await send("POST", "/api/shopping/items", { listId: 9999, name: "milk" })).status).toBe(404);
+  });
+});
+
 describe("a fuel entry from the phone", () => {
   it("saves one time with its photos on a real database", async () => {
     const car = await (await send("POST", "/api/vehicles", { name: "Hilux" })).json();

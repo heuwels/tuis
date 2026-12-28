@@ -1,12 +1,14 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, StyleSheet, TextInput, View } from 'react-native'
-import { useAddItem, useClearChecked, useDeleteList, useEditItem, useRemoveItem, useSaveList, useShoppingList, useShoppingLists, useSuggestions, useToggleItem } from '@/api/hooks'
+import { useDeleteList, useSaveList, useShoppingList, useShoppingLists, useSuggestions } from '@/api/hooks'
 import type { ShoppingItem, ShoppingListSummary } from '@/api/types'
 import { confirm } from '@/components/chores/ChoreSheets'
+import { WaitingChanges } from '@/components/shopping/WaitingChanges'
 import { Button, Card, Checkbox, Chip, ChipRow, EmptyState, ErrorState, Field, IconButton, Loading, Muted, Row, Screen, SectionHeader, Sheet, Text } from '@/components/ui'
 import { haptics } from '@/lib/haptics'
 import { useIdentity } from '@/lib/identity'
+import { useChangeItems } from '@/lib/offline/useShopping'
 import { getItem, setItem } from '@/lib/storage'
 import { LIST_COLORS, parseItem } from '@/lib/shopping'
 import { fonts, radius, space, useColors, useLayoutClass } from '@/lib/theme'
@@ -14,6 +16,7 @@ import { fonts, radius, space, useColors, useLayoutClass } from '@/lib/theme'
 const KEY_LIST = 'tuis:shopping-list'
 
 function ListForm({ list, onClose }: { list: ShoppingListSummary | null | undefined; onClose: (createdId?: number) => void }) {
+  const c = useColors()
   const save = useSaveList()
   const remove = useDeleteList()
   const [name, setName] = useState(list?.name ?? '')
@@ -48,21 +51,24 @@ function ListForm({ list, onClose }: { list: ShoppingListSummary | null | undefi
           </Pressable>
         ))}
       </Row>
+      {(save.error ?? remove.error) && <Muted style={{ color: c.error }}>{(save.error ?? remove.error)!.message}</Muted>}
     </Sheet>
   )
 }
 
 function EditItem({ item, listId, onClose }: { item: ShoppingItem | null; listId: number; onClose: () => void }) {
-  const c = useColors()
-  const edit = useEditItem(listId)
+  const { edit } = useChangeItems(listId)
   const [name, setName] = useState(item?.name ?? '')
   const [quantity, setQuantity] = useState(item?.quantity ?? '')
-  const submit = () => item && name.trim() && edit.mutate({ id: item.id, name: name.trim(), quantity: quantity.trim() || null }, { onSuccess: onClose })
+  const submit = () => {
+    if (!item || !name.trim()) return
+    edit(item.id, { name: name.trim(), quantity: quantity.trim() || null })
+    onClose()
+  }
   return (
-    <Sheet open={item !== null} onClose={onClose} title="Edit item" footer={<Button label="Save" onPress={submit} disabled={!name.trim()} busy={edit.isPending} testID="save-item" />}>
+    <Sheet open={item !== null} onClose={onClose} title="Edit item" footer={<Button label="Save" onPress={submit} disabled={!name.trim()} testID="save-item" />}>
       <Field label="Name" value={name} onChangeText={setName} onSubmitEditing={submit} testID="item-name" />
       <Field label="Quantity (optional)" value={quantity} onChangeText={setQuantity} placeholder="500 g" onSubmitEditing={submit} testID="item-quantity" />
-      {edit.error && <Muted style={{ color: c.error }}>{edit.error.message}</Muted>}
     </Sheet>
   )
 }
@@ -84,9 +90,8 @@ function ItemRow({ item, onToggle, onEdit, onRemove }: { item: ShoppingItem; onT
 }
 
 function AddItem({ listId }: { listId: number }) {
-  const c = useColors()
   const { user } = useIdentity()
-  const add = useAddItem(listId, user?.id)
+  const { add } = useChangeItems(listId)
   const [text, setText] = useState('')
   const [debounced, setDebounced] = useState('')
   const input = useRef<React.ComponentRef<typeof TextInput>>(null)
@@ -97,7 +102,7 @@ function AddItem({ listId }: { listId: number }) {
   const suggestions = useSuggestions(debounced)
   const submit = (value = text) => {
     if (!value.trim()) return
-    add.mutate(parseItem(value))
+    add({ ...parseItem(value), addedBy: user?.id ?? null })
     haptics.tap()
     setText('')
     input.current?.focus()
@@ -131,7 +136,6 @@ function AddItem({ listId }: { listId: number }) {
           ))}
         </ChipRow>
       )}
-      {add.error && <Muted style={{ color: c.error }}>{add.error.message}</Muted>}
     </View>
   )
 }
@@ -139,9 +143,7 @@ function AddItem({ listId }: { listId: number }) {
 function ListBody({ listId }: { listId: number }) {
   const c = useColors()
   const list = useShoppingList(listId)
-  const toggle = useToggleItem(listId)
-  const remove = useRemoveItem(listId)
-  const clear = useClearChecked(listId)
+  const { edit, remove } = useChangeItems(listId)
   const [editing, setEditing] = useState<ShoppingItem | null>(null)
   const items = list.data?.items ?? []
   const open = items.filter((i) => !i.checked)
@@ -155,10 +157,10 @@ function ListBody({ listId }: { listId: number }) {
             item={item}
             onToggle={() => {
               haptics.tap()
-              toggle.mutate({ id: item.id, checked: !item.checked })
+              edit(item.id, { checked: !item.checked })
             }}
             onEdit={() => setEditing(item)}
-            onRemove={() => remove.mutate(item.id)}
+            onRemove={() => remove([item.id])}
           />
         </View>
       ))}
@@ -170,7 +172,7 @@ function ListBody({ listId }: { listId: number }) {
       <AddItem listId={listId} />
       {list.isPending ? (
         <Loading />
-      ) : list.isError ? (
+      ) : !list.data ? (
         <ErrorState error={list.error} onRetry={() => list.refetch()} />
       ) : items.length === 0 ? (
         <EmptyState icon="basket-outline" title="This list is empty" body="Add the things you need." />
@@ -182,7 +184,7 @@ function ListBody({ listId }: { listId: number }) {
               <SectionHeader
                 title="Bought"
                 count={bought.length}
-                action={<Button label="Clear bought" kind="ghost" icon="trash-outline" onPress={() => clear.mutate()} busy={clear.isPending} />}
+                action={<Button label="Clear bought" kind="ghost" icon="trash-outline" onPress={() => remove(bought.map((i) => i.id))} />}
               />
               {group(bought)}
             </View>
@@ -229,7 +231,7 @@ export default function ShoppingScreen() {
   }
 
   if (lists.isPending) return <Screen><Loading /></Screen>
-  if (lists.isError) return <Screen><ErrorState error={lists.error} onRetry={() => lists.refetch()} /></Screen>
+  if (!lists.data) return <Screen><ErrorState error={lists.error} onRetry={() => lists.refetch()} /></Screen>
 
   const body = current ? (
     <View style={{ gap: space.md, flex: 1 }}>
@@ -245,6 +247,7 @@ export default function ShoppingScreen() {
 
   return (
     <Screen wide={layout === 'expanded'} refreshing={lists.isRefetching} onRefresh={() => lists.refetch()}>
+      <WaitingChanges lists={all} noServer={lists.isError} />
       {layout === 'expanded' ? (
         <Row style={{ alignItems: 'flex-start', gap: space.xl }}>
           <Card style={{ width: 260, padding: space.sm, gap: 2 }}>

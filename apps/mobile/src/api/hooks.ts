@@ -3,6 +3,8 @@ import { useMemo } from 'react'
 import { useTransport } from '@/lib/connection'
 import { calculateNextDue } from '@/lib/nextDue'
 import { todayIso } from '@/lib/dates'
+import { applyChanges } from '@/lib/offline/changes'
+import { useWaitingChanges } from '@/lib/offline/useWaitingChanges'
 import { endpoints, type Api } from './endpoints'
 import type { MealSlot, ShoppingListWithItems, SnoozeDuration, Task, UpsertMealRequest } from './types'
 
@@ -203,74 +205,38 @@ export function useDeleteTask(hid: number) {
 
 // ---------------------------------------------------------------- Shopping
 
+/** The lists. The counts include the changes that wait on this device. */
 export function useShoppingLists() {
   const api = useApi()
-  return useQuery({ queryKey: keys.shoppingLists, queryFn: api.shopping.lists })
+  const client = useQueryClient()
+  const { changes } = useWaitingChanges()
+  const query = useQuery({ queryKey: keys.shoppingLists, queryFn: api.shopping.lists })
+  const data = useMemo(
+    () =>
+      query.data?.map((l) => {
+        const list = changes.some((ch) => ch.listId === l.id) && client.getQueryData<ShoppingListWithItems>(keys.shoppingList(l.id))
+        if (!list) return l
+        const items = applyChanges(list.items, l.id, changes)
+        return { ...l, itemCount: items.length, checkedCount: items.filter((i) => i.checked).length }
+      }),
+    [query.data, changes, client],
+  )
+  return { ...query, data }
 }
 
+/** One list, with the changes that wait on this device. The changes to its items are in lib/offline. */
 export function useShoppingList(id: number | undefined) {
   const api = useApi()
-  return useQuery({ queryKey: keys.shoppingList(id ?? 0), queryFn: () => api.shopping.list(id!), enabled: !!id })
+  const { changes } = useWaitingChanges()
+  const query = useQuery({ queryKey: keys.shoppingList(id ?? 0), queryFn: () => api.shopping.list(id!), enabled: !!id })
+  const data = useMemo(() => query.data && { ...query.data, items: applyChanges(query.data.items, query.data.id, changes) }, [query.data, changes])
+  return { ...query, data }
 }
 
 export function useSuggestions(text: string) {
   const api = useApi()
   const value = text.trim().toLowerCase()
   return useQuery({ queryKey: keys.suggestions(value), queryFn: () => api.shopping.suggestions(value), enabled: value.length > 0, staleTime: 60_000 })
-}
-
-export function useToggleItem(listId: number) {
-  const api = useApi()
-  const client = useQueryClient()
-  const invalidate = useInvalidate()
-  return useMutation({
-    mutationFn: ({ id, checked }: { id: number; checked: boolean }) => api.shopping.updateItem(id, { checked }),
-    onMutate: async ({ id, checked }) => {
-      const key = keys.shoppingList(listId)
-      await client.cancelQueries({ queryKey: key })
-      const previous = client.getQueryData<ShoppingListWithItems>(key)
-      client.setQueryData<ShoppingListWithItems>(key, (list) => list && { ...list, items: list.items.map((i) => (i.id === id ? { ...i, checked } : i)) })
-      return previous
-    },
-    onError: (_e, _v, previous) => previous && client.setQueryData(keys.shoppingList(listId), previous),
-    onSettled: () => invalidate(keys.shoppingList(listId), keys.shoppingLists),
-  })
-}
-
-export function useAddItem(listId: number, userId: number | undefined) {
-  const api = useApi()
-  const invalidate = useInvalidate()
-  return useMutation({
-    mutationFn: ({ name, quantity }: { name: string; quantity: string | null }) => api.shopping.addItem({ listId, name, quantity, addedBy: userId ?? null }),
-    onSettled: () => invalidate(keys.shoppingList(listId), keys.shoppingLists, ['shopping', 'suggestions'], ['meals', 'ingredients']),
-  })
-}
-
-export function useEditItem(listId: number) {
-  const api = useApi()
-  const invalidate = useInvalidate()
-  return useMutation({
-    mutationFn: ({ id, name, quantity }: { id: number; name: string; quantity: string | null }) => api.shopping.updateItem(id, { name, quantity }),
-    onSettled: () => invalidate(keys.shoppingList(listId), ['meals', 'ingredients']),
-  })
-}
-
-export function useRemoveItem(listId: number) {
-  const api = useApi()
-  const invalidate = useInvalidate()
-  return useMutation({
-    mutationFn: (id: number) => api.shopping.removeItem(id),
-    onSettled: () => invalidate(keys.shoppingList(listId), keys.shoppingLists),
-  })
-}
-
-export function useClearChecked(listId: number) {
-  const api = useApi()
-  const invalidate = useInvalidate()
-  return useMutation({
-    mutationFn: () => api.shopping.clearChecked(listId),
-    onSettled: () => invalidate(keys.shoppingList(listId), keys.shoppingLists),
-  })
 }
 
 export function useSaveList() {

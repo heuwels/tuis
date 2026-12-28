@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { useHouseholds, useUsers } from '@/api/hooks'
 import type { Household, User } from '@/api/types'
 import { storageKeys } from './connection'
+import { mustStop } from './offline/saved'
 import { getItem, setItem } from './storage'
 
 // The person who uses the device and the household they look at. A person is
@@ -64,11 +65,11 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
   const household = list.find((h) => h.id === householdId) ?? (list.length === 1 ? list[0] : null)
 
   let status: IdentityStatus
-  if (users.isError) status = 'error'
+  if (mustStop(users)) status = 'error'
   else if (!users.data) status = 'loading'
   else if (users.data.length === 0) status = 'needsSetup'
   else if (!user) status = 'chooseUser'
-  else if (households.isError) status = 'error'
+  else if (mustStop(households)) status = 'error'
   else if (!households.data) status = 'loading'
   else if (list.length === 0) status = 'noHousehold'
   else if (!household) status = 'chooseHousehold'

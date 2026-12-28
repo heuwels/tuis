@@ -3,8 +3,9 @@
 // its own ID, so the server does not save it two times.
 import { ApiError } from '@/api/http'
 import type { FuelWriteRequest } from '@/api/vehicles'
-import type { Connection } from '@/lib/connection'
 import { getItem, saveItem } from '@/lib/storage'
+
+export { serverKey } from '@/lib/offline/server'
 
 export interface QueuedPhoto {
   /** The name of the file on this device. */
@@ -28,8 +29,6 @@ export interface QueuedFill {
 }
 
 const KEY = 'tuis:refuel:queue'
-
-export const serverKey = (c: Connection): string => (c.mode === 'demo' ? 'demo' : c.server)
 
 let cache: { text: string | null; list: QueuedFill[] } = { text: null, list: [] }
 const listeners = new Set<() => void>()

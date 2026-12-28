@@ -3,6 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Platform } from 'react-native'
 import { httpTransport, fetchServerInfo, type Transport } from '@/api/http'
 import { demoTransport } from '@/demo/server'
+import { clearSaved, loadSaved } from './offline/saved'
+import { serverKey } from './offline/server'
 import { resetReminders } from './reminders/sync'
 import { getItem, getSecret, setItem, setSecret } from './storage'
 
@@ -74,17 +76,20 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
     let cancelled = false
     void loadConnection().then((c) => {
       if (cancelled) return
+      // Show what this device has. The queries then ask the server for the new data.
+      if (c) loadSaved(queryClient, serverKey(c))
       setConnection(c)
       setReady(true)
     })
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [queryClient])
 
   const connect = useCallback(
     async (next: Connection) => {
       queryClient.clear()
+      clearSaved()
       // The reminders were for the old server.
       await resetReminders().catch(() => {})
       setItem(KEY_USER, null)
@@ -97,6 +102,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
         setItem(KEY_SERVER, null)
         await setSecret(KEY_TOKEN, null)
       }
+      loadSaved(queryClient, serverKey(next))
       setConnection(next)
     },
     [queryClient],
@@ -104,6 +110,7 @@ export function ConnectionProvider({ children }: { children: ReactNode }) {
 
   const disconnect = useCallback(async () => {
     queryClient.clear()
+    clearSaved()
     await resetReminders().catch(() => {})
     for (const key of [KEY_MODE, KEY_SERVER, KEY_USER, KEY_HOUSEHOLD]) setItem(key, null)
     await setSecret(KEY_TOKEN, null)

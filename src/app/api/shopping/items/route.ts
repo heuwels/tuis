@@ -1,6 +1,6 @@
 import { NextResponse } from "@/lib/http";
 import { db } from "@/lib/db";
-import { shoppingItems, itemHistory } from "@/lib/db/schema";
+import { shoppingItems, shoppingLists, itemHistory } from "@/lib/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { validateApiRequest } from "@/lib/auth/validate";
 
@@ -19,12 +19,32 @@ export async function POST(request: Request) {
       );
     }
 
+    // The app gives each item its own ID. It sends an item again when it got
+    // no answer, so an item that is already here must not make a second row.
+    const clientId = typeof body.clientId === "string" && body.clientId ? body.clientId.slice(0, 64) : null;
+    if (clientId) {
+      const [saved] = await db
+        .select({ id: shoppingItems.id })
+        .from(shoppingItems)
+        .where(eq(shoppingItems.clientId, clientId));
+      if (saved) return NextResponse.json({ success: true, id: saved.id });
+    }
+
+    const [list] = await db
+      .select({ id: shoppingLists.id })
+      .from(shoppingLists)
+      .where(eq(shoppingLists.id, listId));
+    if (!list) {
+      return NextResponse.json({ error: "List not found" }, { status: 404 });
+    }
+
     // Add item to list
     const result = await db.insert(shoppingItems).values({
       listId,
       name: name.trim(),
       quantity: quantity || null,
       addedBy: addedBy || null,
+      clientId,
     });
 
     // Update item history for autocomplete

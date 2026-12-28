@@ -664,6 +664,12 @@ function initDb(): Db {
   }
   sqlite.exec(`CREATE UNIQUE INDEX IF NOT EXISTS fuel_logs_client_id ON fuel_logs(client_id)`);
 
+  // The ID that stops a second copy of a shopping item.
+  try {
+    sqlite.exec(`ALTER TABLE shopping_items ADD COLUMN client_id TEXT`);
+  } catch { /* column already exists */ }
+  sqlite.exec(`CREATE UNIQUE INDEX IF NOT EXISTS shopping_items_client_id ON shopping_items(client_id)`);
+
   // A paired device has full access. Give the device tokens the scopes of
   // the areas that came after the pairing. Safe to run again.
   grantDeviceScopes(sqlite, ["projects:read", "projects:write", "sites:read", "sites:write", "inventory:read", "inventory:write"]);

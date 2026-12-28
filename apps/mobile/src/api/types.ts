@@ -350,7 +350,7 @@ export interface RecentCompletion {
  *   on (better-sqlite3 default); no explicit PRAGMA in src/lib/db/index.ts.
  *
  * POST /api/shopping/items                Body CreateShoppingItemRequest.
- *   201 CreatedBody | 400 "listId and name are required" | 500
+ *   201 CreatedBody | 200 if clientId is already saved | 400 "listId and name are required" | 404 | 500
  *   name is trimmed. Side effect: upserts item_history (lowercased name, useCount+1,
  *   lastUsed=now) for suggestions. No duplicate check: adding "milk" twice gives two rows.
  * PUT /api/shopping/items/:id             Body UpdateShoppingItemRequest.
@@ -390,7 +390,7 @@ export interface ShoppingListWithItems extends ShoppingList {
 }
 export interface CreateShoppingListRequest { name: string; color?: ShoppingListColor | string /* default "#3b82f6" */ }
 export interface UpdateShoppingListRequest { name?: string; color?: string; sortOrder?: number }
-export interface CreateShoppingItemRequest { listId: number; name: string; quantity?: string | null; addedBy?: number | null }
+export interface CreateShoppingItemRequest { listId: number; name: string; quantity?: string | null; addedBy?: number | null; /** The server saves one item for each ID. */ clientId?: string }
 export interface UpdateShoppingItemRequest { checked?: boolean; name?: string; quantity?: string | null; sortOrder?: number }
 export interface ClearCheckedRequest { listId: number }
 export interface ClearCheckedResponse { success: true; deleted: number /* rows removed */ }

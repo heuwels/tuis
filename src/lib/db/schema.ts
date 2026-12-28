@@ -101,6 +101,8 @@ export const shoppingItems = sqliteTable("shopping_items", {
   checked: integer("checked", { mode: "boolean" }).default(false),
   sortOrder: integer("sort_order").default(0),
   addedBy: integer("added_by").references(() => users.id),
+  // The ID that the app gave the item. It stops a second copy.
+  clientId: text("client_id"),
   createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 

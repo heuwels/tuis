@@ -61,6 +61,7 @@ function createTables() {
       checked INTEGER DEFAULT 0,
       sort_order INTEGER DEFAULT 0,
       added_by INTEGER REFERENCES users(id),
+      client_id TEXT,
       created_at TEXT DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE IF NOT EXISTS recipes (
