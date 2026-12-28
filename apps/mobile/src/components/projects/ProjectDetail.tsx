@@ -8,6 +8,7 @@ import { Pill, toneColors, type Tone } from '@/components/appliances/shared'
 import { PieChart } from '@/components/charts'
 import { confirm } from '@/components/chores/ChoreSheets'
 import { money } from '@/components/quotes/money'
+import { formatServerDate } from '@/components/settings/logic'
 import { Button, Card, Checkbox, Chip, ChipRow, ErrorState, Loading, Muted, ProgressBar, Row, SectionHeader, Sheet, Text } from '@/components/ui'
 import { haptics } from '@/lib/haptics'
 import { bySection, costBySection, price, quantityText, shoppingItems, SOURCE_LABELS, statusLabel } from '@/lib/projects'
@@ -360,7 +361,7 @@ export function ProjectDetail({ id, onDeleted }: { id: number; onDeleted?: () =>
             <View style={{ gap: space.xs }}>
               <SectionHeader title="Plan history" />
               {[...p.versions].reverse().map((v) => (
-                <Muted key={v.version}>{[`Version ${v.version}`, v.createdAt ? longDate(v.createdAt.slice(0, 10)) : null, v.note].filter(Boolean).join(' · ')}</Muted>
+                <Muted key={v.version}>{[`Version ${v.version}`, formatServerDate(v.createdAt), v.note].filter(Boolean).join(' · ')}</Muted>
               ))}
             </View>
           )}

@@ -152,6 +152,8 @@ describe('tokens', () => {
     expect(parseServerDate('2026-03-04T05:06:07.000Z')?.getTime()).toBe(Date.parse('2026-03-04T05:06:07Z'))
     expect(parseServerDate('soon')).toBeNull()
     expect(formatServerDate(null)).toBeNull()
+    // Servers before the fix sent this text in place of a time.
+    expect(formatServerDate('CURRENT_TIMESTAMP')).toBeNull()
     expect(isPast(new Date('2020-01-01'))).toBe(true)
   })
 })

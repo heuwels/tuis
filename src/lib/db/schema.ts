@@ -5,14 +5,14 @@ import type { CostKind, Outcome, PeriodUnit } from "@/lib/finance/recurring";
 export const households = sqliteTable("households", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const users = sqliteTable("users", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
   color: text("color").notNull().default("#3b82f6"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const userHouseholds = sqliteTable("user_households", {
@@ -24,7 +24,7 @@ export const userHouseholds = sqliteTable("user_households", {
     .notNull()
     .references(() => households.id),
   role: text("role").notNull().default("member"), // owner, member
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const tasks = sqliteTable("tasks", {
@@ -41,8 +41,8 @@ export const tasks = sqliteTable("tasks", {
   householdId: integer("household_id").references(() => households.id),
   lastCompleted: text("last_completed"),
   nextDue: text("next_due"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const completions = sqliteTable("completions", {
@@ -67,8 +67,8 @@ export const googleCalendarSettings = sqliteTable("google_calendar_settings", {
   calendarId: text("calendar_id").default("primary"),
   connectedEmail: text("connected_email").notNull(),
   syncEnabled: integer("sync_enabled", { mode: "boolean" }).default(true),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const taskCalendarEvents = sqliteTable("task_calendar_events", {
@@ -78,8 +78,8 @@ export const taskCalendarEvents = sqliteTable("task_calendar_events", {
     .references(() => tasks.id),
   googleEventId: text("google_event_id").notNull(),
   eventDate: text("event_date").notNull(),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const shoppingLists = sqliteTable("shopping_lists", {
@@ -87,8 +87,8 @@ export const shoppingLists = sqliteTable("shopping_lists", {
   name: text("name").notNull(),
   color: text("color").default("#3b82f6"),
   sortOrder: integer("sort_order").default(0),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const shoppingItems = sqliteTable("shopping_items", {
@@ -101,14 +101,14 @@ export const shoppingItems = sqliteTable("shopping_items", {
   checked: integer("checked", { mode: "boolean" }).default(false),
   sortOrder: integer("sort_order").default(0),
   addedBy: integer("added_by").references(() => users.id),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const itemHistory = sqliteTable("item_history", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull().unique(),
   useCount: integer("use_count").default(1),
-  lastUsed: text("last_used").default("CURRENT_TIMESTAMP"),
+  lastUsed: text("last_used").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const MEAL_SLOTS = ["side", "main", "dessert"] as const;
@@ -124,8 +124,8 @@ export const recipes = sqliteTable("recipes", {
   servings: integer("servings"),
   category: text("category").default("main"),
   imageUrl: text("image_url"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const recipeIngredients = sqliteTable("recipe_ingredients", {
@@ -165,7 +165,7 @@ export const mealPlan = sqliteTable("meal_plan", {
   servingsMultiplier: real("servings_multiplier").default(1),
   customMeal: text("custom_meal"),
   notes: text("notes"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const activities = sqliteTable("activities", {
@@ -185,8 +185,8 @@ export const activities = sqliteTable("activities", {
   priority: text("priority").default("medium"), // low, medium, high
   tags: text("tags"), // JSON array as string
   review: text("review"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const appliances = sqliteTable("appliances", {
@@ -203,8 +203,8 @@ export const appliances = sqliteTable("appliances", {
   notes: text("notes"),
   siteId: integer("site_id").references(() => sites.id, { onDelete: "set null" }),
   featureKey: text("feature_key"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const vendors = sqliteTable("vendors", {
@@ -217,8 +217,8 @@ export const vendors = sqliteTable("vendors", {
   notes: text("notes"),
   rating: integer("rating"), // 1-5
   householdId: integer("household_id").references(() => households.id),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export type Household = typeof households.$inferSelect;
@@ -263,8 +263,8 @@ export const quotes = sqliteTable("quotes", {
   receivedDate: text("received_date"),
   householdId: integer("household_id").references(() => households.id),
   notes: text("notes"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const vehicles = sqliteTable("vehicles", {
@@ -289,8 +289,8 @@ export const vehicles = sqliteTable("vehicles", {
   notes: text("notes"),
   siteId: integer("site_id").references(() => sites.id, { onDelete: "set null" }),
   featureKey: text("feature_key"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const vehicleServices = sqliteTable("vehicle_services", {
@@ -307,7 +307,7 @@ export const vehicleServices = sqliteTable("vehicle_services", {
   receiptUrl: text("receipt_url"),
   isDiy: integer("is_diy").default(0),
   notes: text("notes"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const fuelLogs = sqliteTable("fuel_logs", {
@@ -327,7 +327,7 @@ export const fuelLogs = sqliteTable("fuel_logs", {
   photos: text("photos", { mode: "json" }).$type<string[]>(),
   /** The ID that the app gave to the fill. It stops a second copy. */
   clientId: text("client_id"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export type Vendor = typeof vendors.$inferSelect;
@@ -345,7 +345,7 @@ export const personalAccessTokens = sqliteTable("personal_access_tokens", {
   scopes: text("scopes").notNull(), // JSON string array
   lastUsedAt: text("last_used_at"),
   expiresAt: text("expires_at"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const pairingCodes = sqliteTable("pairing_codes", {
@@ -353,7 +353,7 @@ export const pairingCodes = sqliteTable("pairing_codes", {
   codeHash: text("code_hash").notNull().unique(),
   expiresAt: text("expires_at").notNull(),
   usedAt: text("used_at"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 // A project, for example "Move the shed and lay a patio". Claude pushes the
@@ -377,8 +377,8 @@ export const projects = sqliteTable("projects", {
   version: integer("version").notNull().default(0),
   proposal: text("proposal"), // JSON: { siteId, add, remove }
   proposalAppliedAt: text("proposal_applied_at"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 // A project that must be done before another one can start.
@@ -449,7 +449,7 @@ export const projectVersions = sqliteTable("project_versions", {
   version: integer("version").notNull(),
   note: text("note"),
   payload: text("payload").notNull(),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 // The site plan of a household: the land and the house as shapes in
@@ -463,8 +463,8 @@ export const sites = sqliteTable("sites", {
   name: text("name").notNull(),
   northDeg: real("north_deg"),
   backdrop: text("backdrop"), // JSON: the photo under the drawing
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const siteFeatures = sqliteTable("site_features", {
@@ -480,7 +480,7 @@ export const siteFeatures = sqliteTable("site_features", {
   accuracy: text("accuracy").notNull().default("guessed"),
   props: text("props").notNull().default("{}"), // JSON
   notes: text("notes"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 // A copy of the site before each change, so that a change can be undone.
@@ -491,7 +491,7 @@ export const siteHistory = sqliteTable("site_history", {
     .references(() => sites.id, { onDelete: "cascade" }),
   reason: text("reason").notNull(),
   snapshot: text("snapshot").notNull(),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 // Things in the house and where they are: "the drill, garage, shelf 2".
@@ -508,8 +508,8 @@ export const inventoryItems = sqliteTable("inventory_items", {
   featureKey: text("feature_key"),
   spot: text("spot"),
   notes: text("notes"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export type Site = typeof sites.$inferSelect;
@@ -536,8 +536,8 @@ export const properties = sqliteTable("properties", {
   lender: text("lender"),
   notes: text("notes"),
   householdId: integer("household_id").references(() => households.id),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const mortgageRates = sqliteTable("mortgage_rates", {
@@ -546,7 +546,7 @@ export const mortgageRates = sqliteTable("mortgage_rates", {
   effectiveDate: text("effective_date").notNull(),
   annualRate: real("annual_rate").notNull(),
   notes: text("notes"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const mortgagePayments = sqliteTable("mortgage_payments", {
@@ -557,7 +557,7 @@ export const mortgagePayments = sqliteTable("mortgage_payments", {
   interestAmount: real("interest_amount").notNull(),
   principalAmount: real("principal_amount").notNull(),
   notes: text("notes"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const propertyValuations = sqliteTable("property_valuations", {
@@ -567,7 +567,7 @@ export const propertyValuations = sqliteTable("property_valuations", {
   estimatedValue: real("estimated_value").notNull(),
   source: text("source"),
   notes: text("notes"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export const householdExpenses = sqliteTable("household_expenses", {
@@ -580,8 +580,8 @@ export const householdExpenses = sqliteTable("household_expenses", {
   receiptUrl: text("receipt_url"),
   notes: text("notes"),
   householdId: integer("household_id").references(() => households.id),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 // A cost that comes back: insurance, bills, subscriptions and memberships.
@@ -639,8 +639,8 @@ export const propertyIncome = sqliteTable("property_income", {
   description: text("description"),
   tenant: text("tenant"),
   notes: text("notes"),
-  createdAt: text("created_at").default("CURRENT_TIMESTAMP"),
-  updatedAt: text("updated_at").default("CURRENT_TIMESTAMP"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });
 
 export type HouseholdExpense = typeof householdExpenses.$inferSelect;

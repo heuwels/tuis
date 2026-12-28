@@ -668,6 +668,8 @@ function initDb(): Db {
   // the areas that came after the pairing. Safe to run again.
   grantDeviceScopes(sqlite, ["projects:read", "projects:write", "sites:read", "sites:write", "inventory:read", "inventory:write"]);
 
+  clearFalseTimestamps(sqlite);
+
   _db = drizzle(sqlite, { schema }) as unknown as Db;
   return _db;
 }
@@ -849,6 +851,25 @@ export function grantDeviceScopes(sqlite: Database, scopes: string[]) {
     const missing = scopes.filter((s) => !current.includes(s));
     if (missing.length > 0) update.run(JSON.stringify([...current, ...missing]), row.id);
   }
+}
+
+/**
+ * Older versions saved the text "CURRENT_TIMESTAMP" in place of the time. The
+ * true time is not known, so the value becomes NULL. Safe to run again.
+ */
+export function clearFalseTimestamps(sqlite: Database) {
+  const columns = sqlite
+    .prepare(
+      `SELECT m.name AS tableName, c.name AS columnName
+       FROM sqlite_master m JOIN pragma_table_info(m.name) c
+       WHERE m.type = 'table' AND c.name IN ('created_at', 'updated_at', 'last_used')`
+    )
+    .all() as { tableName: string; columnName: string }[];
+  sqlite.transaction(() => {
+    for (const { tableName, columnName } of columns) {
+      sqlite.exec(`UPDATE "${tableName}" SET ${columnName} = NULL WHERE ${columnName} = 'CURRENT_TIMESTAMP'`);
+    }
+  })();
 }
 
 export function configureConnection(sqlite: Database) {
