@@ -11,6 +11,8 @@ export interface QueuedPhoto {
   file: string
   /** The upload key, after the server has the photo. */
   key?: string
+  /** How many times the photo failed while the server did answer. */
+  failures?: number
 }
 
 export interface QueuedFill {
@@ -63,10 +65,19 @@ export const addFill = (fill: QueuedFill): Promise<void> => write([...queuedFill
 export const removeFill = (clientId: string): Promise<void> => write(queuedFills().filter((f) => f.clientId !== clientId))
 const changeFill = (clientId: string, change: Partial<QueuedFill>): Promise<void> => write(queuedFills().map((f) => (f.clientId === clientId ? { ...f, ...change } : f)))
 
+/** Send a fill to a different server, for example after the address of the server changed. */
+export const moveFill = (fill: QueuedFill, server: string, vehicleId: number): Promise<void> =>
+  changeFill(fill.clientId, { server, vehicleId, error: null, photos: fill.photos.map(({ file }) => ({ file })) })
+
+/** After this number of failures, the fill goes without the photo. */
+const MAX_PHOTO_FAILURES = 3
+
 export interface SendDeps {
   server: string
   /** Send a photo and give its key, or null if the file is gone. */
   upload: (file: string) => Promise<string | null>
+  /** True if the server answers. */
+  reachable: () => Promise<boolean>
   post: (vehicleId: number, body: FuelWriteRequest) => Promise<unknown>
   /** The server has the photo, so the copy on this device can go. */
   drop: (photo: QueuedPhoto) => void
@@ -82,7 +93,7 @@ export function sendFills(deps: SendDeps): Promise<number> {
   return running
 }
 
-async function send({ server, upload, post, drop }: SendDeps): Promise<number> {
+async function send({ server, upload, reachable, post, drop }: SendDeps): Promise<number> {
   const tried = new Set<string>()
   let sent = 0
   for (;;) {
@@ -93,7 +104,24 @@ async function send({ server, upload, post, drop }: SendDeps): Promise<number> {
     try {
       const photos: QueuedPhoto[] = []
       for (const [i, photo] of fill.photos.entries()) {
-        const key = photo.key ?? (await upload(photo.file))
+        let key: string | null
+        try {
+          key = photo.key ?? (await upload(photo.file))
+        } catch (e) {
+          const status = e instanceof ApiError ? e.status : 400
+          // The device is not paired, or the server has a fault. The photo is not the problem.
+          if (status === 401 || status === 403 || status >= 500) throw e
+          if (status === 0) {
+            if (!(await reachable())) throw e
+            const failures = (photo.failures ?? 0) + 1
+            if (failures < MAX_PHOTO_FAILURES) {
+              await changeFill(fill.clientId, { photos: [...photos, { ...photo, failures }, ...fill.photos.slice(i + 1)] })
+              throw e
+            }
+          }
+          // The numbers are more important than the photo.
+          key = null
+        }
         // A photo that is gone must not stop the fill.
         if (!key) continue
         photos.push({ ...photo, key })

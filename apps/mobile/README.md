@@ -59,6 +59,7 @@ The screen `src/app/refuel.tsx` records a fill-up at the pump. It takes a photo 
 - `src/lib/refuel/read.ts` finds the numbers in the text of the photos. It prefers three numbers that agree: litres × price = cost.
 - `src/lib/refuel/queue.ts` keeps each fill-up on the device until the server has it. Each fill-up has an ID, so the server saves it one time.
 - `modules/tuis-native` is a small native module. It reads the text with Apple Vision on iOS and with Google ML Kit on Android. It also gives the app the quick action on iOS.
+- On Android, that module also closes a connection that died, for example after a VPN change. See `TuisNativePackage.kt`.
 - `plugins/withRefuelShortcut.js` adds the shortcut on Android.
 - `src/widgets/` has the widget, with one file for each platform. The `expo-widgets` plugin in `app.json` builds it into the app. The code of a widget runs without the app, so it cannot use hooks, imports or the theme.
 - The web app has the form, but no photos.

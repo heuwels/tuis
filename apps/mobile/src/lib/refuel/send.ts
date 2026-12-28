@@ -1,4 +1,4 @@
-import type { Transport } from '@/api/http'
+import { ApiError, type Transport } from '@/api/http'
 import { uploadFile } from '@/api/uploads'
 import { vehiclesApi } from '@/api/vehicles'
 import type { Connection } from '@/lib/connection'
@@ -13,6 +13,11 @@ export function sendWaitingFills(connection: Connection, transport: Transport): 
       const uri = photoUri(file)
       return uri ? (await uploadFile(connection, { uri, name: file, type: 'image/jpeg' }, { category: 'fuel' })).key : null
     },
+    reachable: () =>
+      transport('GET', '/api/info').then(
+        () => true,
+        (e: unknown) => e instanceof ApiError && e.status > 0,
+      ),
     post: (id, body) => vehiclesApi(transport).addFuel(id, body),
     // The demo shows the photo from this device, so it stays.
     drop: (photo) => connection.mode === 'server' && dropPhoto(photo.file),

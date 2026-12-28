@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
+import { convertFormDataAsync } from 'expo/src/winter/fetch/convertFormData'
+import { installFormDataPatch } from 'expo/src/winter/FormData'
 import { ApiError } from '@/api/http'
 import { demoUpload, fileName, fileType, isLocalUri, storedImageSource, uploadFile, uploadProblem } from '@/api/uploads'
+
+vi.mock('@/lib/fileBytes', () => ({ fileBytes: async (uri: string) => (uri.includes('gone') ? Promise.reject(new Error('No file')) : new TextEncoder().encode('photo data')) }))
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const server = { mode: 'server' as const, server: 'https://tuis.example.com', token: 'abc' }
@@ -83,6 +87,34 @@ describe('uploadFile', () => {
     const r = await uploadFile(server, { uri: 'blob:http://localhost/1', type: 'image/jpeg' }, { fetchImpl: fetchImpl as unknown as typeof fetch })
     expect(r.key).toBe('general/k.jpg')
     expect(fetchImpl).toHaveBeenCalledTimes(2)
+  })
+
+  it('sends a file of the phone in the form that the fetch of Expo accepts', async () => {
+    // The form data of React Native with the patch of Expo, as on a phone.
+    class PhoneFormData {
+      _parts: [string, unknown][] = []
+    }
+    installFormDataPatch(PhoneFormData as unknown as typeof FormData)
+    vi.stubGlobal('FormData', PhoneFormData)
+    let sent: Response | undefined
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      const { body, boundary } = await convertFormDataAsync(init.body as FormData)
+      sent = new Response(body as BodyInit, { headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` } })
+      return json(200, { key: 'fuel/k.jpg' })
+    })
+    try {
+      const r = await uploadFile(server, { uri: 'file:///refuel/1.jpg', name: '1.jpg', type: 'image/jpeg' }, { category: 'fuel', fetchImpl: fetchImpl as unknown as typeof fetch })
+      expect(r.key).toBe('fuel/k.jpg')
+    } finally {
+      vi.unstubAllGlobals()
+    }
+    const form = (await sent!.formData()) as unknown as globalThis.Map<string, File | string>
+    const file = form.get('file') as File
+    expect([file.name, file.type, await file.text(), form.get('category')]).toEqual(['1.jpg', 'image/jpeg', 'photo data', 'fuel'])
+  })
+
+  it('does not call a file problem a network problem', async () => {
+    await expect(uploadFile(server, { uri: 'file:///gone.jpg' }, { fetchImpl: vi.fn() })).rejects.toMatchObject({ status: 400 })
   })
 
   it('refuses a file type that the server does not accept', async () => {

@@ -4,6 +4,7 @@
 // optional "category" part, and the answer is { key, url }. The app stores the key,
 // as the web app did, and src/lib/recipes.ts imageSource makes the key into a URL.
 import type { Connection } from '@/lib/connection'
+import { fileBytes } from '@/lib/fileBytes'
 import { imageSource } from '@/lib/recipes'
 import { ApiError } from './http'
 
@@ -101,11 +102,22 @@ export interface UploadOptions {
   fetchImpl?: typeof fetch
 }
 
-/** Make the form data part for a file. The web needs a Blob. React Native takes { uri, name, type }. */
-async function filePart(file: PickedFile, fetchImpl: typeof fetch): Promise<{ blob: Blob } | { native: { uri: string; name: string; type: string } }> {
+/** A file part for the fetch of Expo. It refuses the { uri, name, type } of React Native, and calls bytes() instead. */
+interface NativePart {
+  name: string
+  type: string
+  bytes: () => Promise<Uint8Array>
+}
+
+/** Make the form data part for a file. The web needs a Blob. */
+async function filePart(file: PickedFile, fetchImpl: typeof fetch): Promise<{ blob: Blob } | { native: NativePart }> {
   if (file.file) return { blob: file.file }
   if (/^(blob:|data:)/i.test(file.uri)) return { blob: await (await fetchImpl(file.uri)).blob() }
-  return { native: { uri: file.uri, name: fileName(file), type: fileType(file) ?? 'image/jpeg' } }
+  // Read the file here, so that a file problem does not look like a network problem.
+  const data = await fileBytes(file.uri).catch(() => {
+    throw new ApiError(400, 'Tuis could not read the photo on this device.')
+  })
+  return { native: { name: fileName(file), type: fileType(file) ?? 'image/jpeg', bytes: async () => data } }
 }
 
 /** Upload a file. In the demo, the file stays on the device. */
@@ -118,7 +130,6 @@ export async function uploadFile(connection: Connection | null, file: PickedFile
   const form = new FormData()
   const part = await filePart(file, fetchImpl)
   if ('blob' in part) form.append('file', part.blob, fileName(file))
-  // React Native reads this object as a file part.
   else form.append('file', part.native as unknown as Blob)
   form.append('category', category)
 
@@ -138,9 +149,8 @@ export async function uploadFile(connection: Connection | null, file: PickedFile
       // Same-origin web builds use the browser session cookie.
       credentials: 'same-origin',
     })
-  } catch (e) {
-    const aborted = e instanceof Error && e.name === 'AbortError'
-    throw new ApiError(0, aborted ? 'The server did not answer in time.' : 'Tuis cannot connect to the server. Check the address and the network.')
+  } catch {
+    throw new ApiError(0, controller.signal.aborted ? 'The server did not answer in time.' : 'Tuis cannot connect to the server. Check the address and the network.')
   } finally {
     clearTimeout(timer)
   }

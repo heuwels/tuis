@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError, fetchServerInfo, httpTransport, normaliseServer, pairDevice, parsePairingLink, REQUEST_TIMEOUT_MS, shouldRetry } from '@/api/http'
+import { ApiError, fetchServerInfo, httpTransport, normaliseServer, pairDevice, parsePairingLink, REQUEST_TIMEOUT_MS, shouldRetry, isLocalServer } from '@/api/http'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 
@@ -73,11 +73,20 @@ describe('httpTransport', () => {
   })
 })
 
+describe('isLocalServer', () => {
+  it.each(['http://192.168.1.20:3000', 'http://localhost:3000', 'http://nas.local', 'http://nas:3000', 'http://10.0.0.4'])('%s works only at home', (server) => {
+    expect(isLocalServer(server)).toBe(true)
+  })
+  it.each(['https://tuis.example.com', 'http://100.64.1.2:3000', 'https://nas.tail1234.ts.net'])('%s can work away from home', (server) => {
+    expect(isLocalServer(server)).toBe(false)
+  })
+})
+
 describe('timeouts and retries', () => {
   it('marks a request that timed out', async () => {
     const fetchImpl = ((_url: string, init: RequestInit) =>
       new Promise((_resolve, reject) => {
-        init.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+        init.signal?.addEventListener('abort', () => reject(new Error('fetch failed: Fetch request has been canceled')))
       })) as unknown as typeof fetch
     vi.useFakeTimers()
     const call = httpTransport({ server: 'http://tuis.test', token: null, fetchImpl })('GET', '/api/info').catch((e: unknown) => e)
@@ -87,6 +96,19 @@ describe('timeouts and retries', () => {
     expect(error).toBeInstanceOf(ApiError)
     expect(error.timedOut).toBe(true)
     expect(error.message).toContain('VPN')
+  })
+
+  it('stops when the connection dies in the middle of an answer', async () => {
+    const fetchImpl = (async (_url: string, init: RequestInit) => ({
+      ok: true,
+      status: 200,
+      text: () => new Promise((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(new Error('canceled')))),
+    })) as unknown as typeof fetch
+    vi.useFakeTimers()
+    const call = httpTransport({ server: 'http://tuis.test', token: null, fetchImpl })('GET', '/api/info').catch((e: unknown) => e)
+    await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 1)
+    vi.useRealTimers()
+    expect(((await call) as ApiError).timedOut).toBe(true)
   })
 
   it('retries a failed connection once, and never a timeout or a server answer', () => {

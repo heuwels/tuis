@@ -15,13 +15,17 @@ export function useFuelQueue() {
   const server = connection ? serverKey(connection) : null
   const fills = useMemo(() => all.filter((f) => f.server === server), [all, server])
 
+  // A server can change its address. Its fills must not go out of sight.
+  const elsewhere = useMemo(() => (server === null || server === 'demo' ? [] : all.filter((f) => f.server !== server && f.server !== 'demo')), [all, server])
+
   const send = useCallback(async () => {
-    if (!connection) return
+    if (!connection) return 0
     const sent = await sendWaitingFills(connection, transport)
     if (sent > 0) await client.invalidateQueries({ queryKey: vehicleKeys.all })
+    return sent
   }, [connection, transport, client])
 
-  return { fills, send }
+  return { fills, elsewhere, server, send }
 }
 
 const RETRY_MS = 30_000

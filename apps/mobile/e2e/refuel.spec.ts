@@ -74,3 +74,47 @@ test('a fill-up with no server stays on the device, and goes to the server later
   expect(posts[0].body.clientId).toBeTruthy()
   await expect.poll(() => page.evaluate(() => localStorage.getItem('tuis:refuel:queue'))).toBe('[]')
 })
+
+test('a fill-up for an old server address shows, and can go to this server', async ({ page, baseURL }) => {
+  const posts: { path: string; body: Record<string, unknown> }[] = []
+  let online = true
+  await page.route(`${HOME}/**`, async (route) => {
+    if (!online) return route.abort()
+    const headers = { 'access-control-allow-origin': baseURL!, 'access-control-allow-headers': '*', 'access-control-allow-methods': '*', 'access-control-allow-credentials': 'true' }
+    const request = route.request()
+    const path = new URL(request.url()).pathname
+    if (request.method() === 'OPTIONS') return route.fulfill({ status: 204, headers })
+    if (request.method() === 'POST') {
+      posts.push({ path, body: request.postDataJSON() })
+      return route.fulfill({ status: 201, headers, json: { success: true, id: 1 } })
+    }
+    if (path === '/api/vehicles') return route.fulfill({ headers, json: [vehicle(2, 'Hilux', 210000)] })
+    if (path === '/api/vehicles/2') return route.fulfill({ headers, json: { ...vehicle(2, 'Hilux', 210000), services: [], fuelLogs: [] } })
+    if (path === '/api/users') return route.fulfill({ headers, json: [{ id: 1, name: 'Sam', color: '#3b82f6' }] })
+    if (path === '/api/households') return route.fulfill({ headers, json: [{ id: 1, name: 'Home', role: 'owner', members: [] }] })
+    return route.fulfill({ status: 404, headers, json: { error: 'Not found' } })
+  })
+  await page.goto('/')
+  await page.evaluate((server) => {
+    localStorage.setItem('tuis:mode', 'server')
+    localStorage.setItem('tuis:server', server)
+    localStorage.setItem('tuis:user', '1')
+    localStorage.setItem('tuis:household', '1')
+    const body = { date: '2026-12-27', odometer: 210500, litres: 40, costTotal: 80, station: null, isFullTank: true, notes: null }
+    localStorage.setItem('tuis:refuel:queue', JSON.stringify([{ clientId: 'old-1', server: 'http://old.test', vehicleId: 9, vehicleName: 'Hilux', body, photos: [], error: null }]))
+  }, HOME)
+  await page.goto('/vehicles')
+  await expect(page.getByText('1 fill-up is only on this device')).toBeVisible()
+  await expect(page.getByText('This fill-up is for http://old.test.')).toBeVisible()
+  // A failed send says so.
+  online = false
+  await page.getByRole('button', { name: 'Send now' }).click()
+  await expect(page.getByText('Tuis could not send the fill-up. It is still on this device.')).toBeVisible()
+  online = true
+  page.once('dialog', (d) => d.accept())
+  await page.getByRole('button', { name: 'Send to this server' }).click()
+  await expect.poll(() => posts.length).toBe(1)
+  expect(posts[0].path).toBe('/api/vehicles/2/fuel')
+  expect(posts[0].body).toMatchObject({ clientId: 'old-1', litres: 40, costTotal: 80 })
+  await expect(page.getByText('1 fill-up is only on this device')).toBeHidden()
+})

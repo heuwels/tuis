@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/api/http'
 import { knownCars, pickCar, rememberCars, rememberLastCar } from '@/lib/refuel/cars'
-import { addFill, queuedFills, removeFill, sendFills, type QueuedFill } from '@/lib/refuel/queue'
+import { addFill, moveFill, queuedFills, removeFill, sendFills, type QueuedFill } from '@/lib/refuel/queue'
 import { readFill, readOdometer, readPump } from '@/lib/refuel/read'
 
 const store = new Map<string, string>()
@@ -67,7 +67,7 @@ const fill = (clientId: string, more: Partial<QueuedFill> = {}): QueuedFill => (
   error: null,
   ...more,
 })
-const deps = (post = vi.fn(async () => {})) => ({ server: 'http://home', upload: vi.fn(async (f: string): Promise<string | null> => `fuel/${f}`), post, drop: vi.fn() })
+const deps = (post = vi.fn(async () => {})) => ({ server: 'http://home', upload: vi.fn(async (f: string): Promise<string | null> => `fuel/${f}`), reachable: vi.fn(async () => true), post, drop: vi.fn() })
 
 describe('the queue', () => {
   it('sends a fill with its ID and its photos, then removes it', async () => {
@@ -110,6 +110,45 @@ describe('the queue', () => {
     d.upload.mockImplementation(async (f) => (f === 'gone.jpg' ? null : 'fuel/2.jpg'))
     expect(await sendFills(d)).toBe(1)
     expect(d.post).toHaveBeenCalledWith(1, expect.objectContaining({ photos: ['fuel/2.jpg'] }))
+  })
+
+  it('does not let a photo that always fails stop the fill', async () => {
+    await addFill(fill('a', { photos: [{ file: 'bad.jpg' }, { file: '2.jpg' }] }))
+    const d = deps()
+    d.upload.mockImplementation(async (f) => (f === 'bad.jpg' ? Promise.reject(new ApiError(0, 'No answer')) : `fuel/${f}`))
+    expect(await sendFills(d)).toBe(0)
+    expect(await sendFills(d)).toBe(0)
+    expect(d.post).not.toHaveBeenCalled()
+    expect(await sendFills(d)).toBe(1)
+    expect(d.post).toHaveBeenCalledWith(1, expect.objectContaining({ litres: 45.23, photos: ['fuel/2.jpg'] }))
+  })
+
+  it('keeps the photos for as long as the server is out of reach', async () => {
+    await addFill(fill('a', { photos: [{ file: '1.jpg' }] }))
+    const off = { ...deps(), upload: vi.fn(async () => Promise.reject(new ApiError(0, 'No network'))), reachable: vi.fn(async () => false) }
+    for (let i = 0; i < 5; i++) expect(await sendFills(off)).toBe(0)
+    const d = deps()
+    expect(await sendFills(d)).toBe(1)
+    expect(d.post).toHaveBeenCalledWith(1, expect.objectContaining({ photos: ['fuel/1.jpg'] }))
+  })
+
+  it('sends a fill without a photo that the server refuses, but not when the device is not paired', async () => {
+    await addFill(fill('a', { photos: [{ file: '1.jpg' }] }))
+    const d = deps()
+    d.upload.mockRejectedValueOnce(new ApiError(401, 'Pair the device again.'))
+    expect(await sendFills(d)).toBe(0)
+    expect(queuedFills()[0].error).toBe('Pair the device again.')
+    d.upload.mockRejectedValueOnce(new ApiError(413, 'The file is too large.'))
+    expect(await sendFills(d)).toBe(1)
+    expect(d.post).toHaveBeenCalledWith(1, expect.objectContaining({ photos: [] }))
+  })
+
+  it('moves a fill to the new address of the server, and sends its photos again', async () => {
+    await addFill(fill('a', { server: 'http://old', photos: [{ file: '1.jpg', key: 'fuel/old.jpg' }] }))
+    await moveFill(queuedFills()[0], 'http://home', 7)
+    const d = deps()
+    expect(await sendFills(d)).toBe(1)
+    expect(d.post).toHaveBeenCalledWith(7, expect.objectContaining({ clientId: 'a', photos: ['fuel/1.jpg'] }))
   })
 
   it('does not send the fills of a different server', async () => {

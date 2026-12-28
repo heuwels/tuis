@@ -29,13 +29,21 @@ export function shouldRetry(failures: number, error: unknown): boolean {
 
 export const REQUEST_TIMEOUT_MS = 15_000
 
+const LOCAL_ADDRESS = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|\.local(:|\/|$)/i
+
+/** True for an address that works only on the home network. */
+export const isLocalServer = (server: string): boolean => {
+  const host = server.replace(/^https?:\/\//i, '')
+  return LOCAL_ADDRESS.test(host) || /^[^./:]+(:|\/|$)/.test(host)
+}
+
 /** Make a server address into an origin with no trailing slash. */
 export function normaliseServer(input: string): string {
   let value = input.trim()
   if (!value) throw new Error('Type the address of your Tuis server.')
   if (!/^https?:\/\//i.test(value)) {
     // Local addresses usually have no certificate.
-    const local = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|\.local(:|\/|$)/i.test(value)
+    const local = LOCAL_ADDRESS.test(value)
     value = `${local ? 'http' : 'https'}://${value}`
   }
   let url: URL
@@ -76,9 +84,8 @@ export function httpTransport({ server, token, fetchImpl = fetch }: HttpOptions)
 
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
-    let res: Response
     try {
-      res = await fetchImpl(`${server}${path}`, {
+      const res = await fetchImpl(`${server}${path}`, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -86,20 +93,23 @@ export function httpTransport({ server, token, fetchImpl = fetch }: HttpOptions)
         // Same-origin web builds use the browser session cookie.
         credentials: 'same-origin',
       })
+      if (!res.ok) throw new ApiError(res.status, await errorMessage(res))
+      if (res.status === 204) return undefined as T
+      // The timer covers the body too: a connection can die after the headers.
+      const text = await res.text()
+      return (text ? JSON.parse(text) : undefined) as T
     } catch (e) {
-      const aborted = e instanceof Error && e.name === 'AbortError'
+      if (e instanceof ApiError || e instanceof SyntaxError) throw e
+      // Expo's fetch does not give an AbortError, so look at the signal.
+      const aborted = controller.signal.aborted
       throw new ApiError(
         0,
-        aborted ? 'The server did not answer in time. Check that this device can reach it, for example that the VPN is on.' : 'Tuis cannot connect to the server. Check the address and the network.',
+        aborted ? `The server at ${server} did not answer in time. Check that this device can reach it, for example that the VPN is on.` : `Tuis cannot connect to ${server}. Check the address and the network.`,
         aborted,
       )
     } finally {
       clearTimeout(timer)
     }
-    if (!res.ok) throw new ApiError(res.status, await errorMessage(res))
-    if (res.status === 204) return undefined as T
-    const text = await res.text()
-    return (text ? JSON.parse(text) : undefined) as T
   }
 }
 

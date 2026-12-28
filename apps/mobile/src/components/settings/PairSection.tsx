@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { View } from 'react-native'
+import { isLocalServer } from '@/api/http'
 import { useStartPairing } from '@/api/settings'
 import { formatPairingCode, pairingUrl, secondsLeft } from './logic'
 import type { PairStartResponse } from '@/api/types'
@@ -56,6 +57,9 @@ export function PairSection() {
                 {formatPairingCode(pairing.code)}
               </Text>
               <Muted selectable>{`Server: ${server}`}</Muted>
+              {isLocalServer(server) && (
+                <Notice tone="info" icon="home-outline" body="This code works only on your home network. To use Tuis away from home, open Tuis at an address that works there, such as its Tailscale address. Then make a new code." />
+              )}
               <Text variant="small" color={remaining < 60 ? c.late : c.muted} aria-live="polite">{`The code expires in ${clock(remaining)}`}</Text>
               <Button label="Make a new code" kind="ghost" icon="refresh" onPress={make} busy={start.isPending} />
             </View>
