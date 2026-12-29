@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "bun --watch src/server/index.ts",
     "start": "bun src/server/index.ts",
-    "build:web": "cd apps/mobile && npx expo export --platform web --output-dir ../../web",
+    "build:web": "cd apps/mobile && TUIS_VERSION=${TUIS_VERSION:-$(git describe --tags)} npx expo export --clear --platform web --output-dir ../../web",
     "typecheck": "tsc --noEmit",
     "lint": "eslint",
     "test": "bun --bun vitest run",

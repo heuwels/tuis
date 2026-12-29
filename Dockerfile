@@ -6,7 +6,9 @@ COPY apps/mobile/package.json apps/mobile/package-lock.json ./
 RUN npm ci
 
 COPY apps/mobile/ ./
-RUN npx expo export --platform web --output-dir dist
+# The version that the settings page shows. The workflows set it from the git tag.
+ARG TUIS_VERSION=dev
+RUN TUIS_VERSION="$TUIS_VERSION" npx expo export --platform web --output-dir dist
 
 # Stage 2: the server packages
 FROM oven/bun:1-alpine AS deps
