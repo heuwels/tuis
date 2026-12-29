@@ -187,6 +187,7 @@ export const activities = sqliteTable("activities", {
   priority: text("priority").default("medium"), // low, medium, high
   tags: text("tags"), // JSON array as string
   review: text("review"),
+  media: text("media"), // the facts of a film or show as JSON (src/lib/media.ts)
   createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
   updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
 });

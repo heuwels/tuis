@@ -10,8 +10,10 @@ import { haptics } from '@/lib/haptics'
 import { radius, space, useColors, useLayoutClass } from '@/lib/theme'
 import { ActivityFormSheet, type FormPreset } from './ActivityForm'
 import { CATEGORY_LABELS, COST_LONG_LABELS, DURATION_LABELS, inputFromActivity, label, PRIORITY_LABELS, SEASON_LABELS } from './logic'
+import { mediaLine, mediaOf, tmdbImage, tmdbPage } from './media'
 import { categoryColor, imageUri } from './meta'
 import { CategoryBadge, Stars, StatusChip } from './parts'
+import { Poster } from './TitlePicker'
 
 function Fact({ icon, title, value }: { icon: IconName; title: string; value: string | null | undefined }) {
   const c = useColors()
@@ -41,7 +43,9 @@ function ActivityDetailView({ activity: a, onDeleted }: { activity: Activity; on
   const save = useSaveActivity()
   const remove = useDeleteActivity()
   const [form, setForm] = useState<{ preset?: FormPreset; n: number } | null>(null)
-  const image = imageUri(a.imageUrl)
+  const media = mediaOf(a)
+  // A picture that the household chose wins over the TMDB picture.
+  const image = imageUri(a.imageUrl) ?? tmdbImage(media?.backdropPath, 'w780')
   const done = a.status === 'completed'
 
   const openForm = (preset?: FormPreset) => setForm((old) => ({ preset, n: (old?.n ?? 0) + 1 }))
@@ -59,11 +63,12 @@ function ActivityDetailView({ activity: a, onDeleted }: { activity: Activity; on
       ) : null}
 
       <Row gap={space.md} style={{ alignItems: 'flex-start' }}>
-        {!image && <CategoryBadge category={a.category} size={52} />}
+        {media?.posterPath ? <Poster path={media.posterPath} width={layout === 'compact' ? 88 : 120} /> : !image && <CategoryBadge category={a.category} size={52} />}
         <View style={{ flex: 1, gap: space.sm }}>
           <Text variant={layout === 'compact' ? 'heading' : 'title'} role="heading" aria-level={1}>
             {a.title}
           </Text>
+          {media ? <Muted>{mediaLine(media)}</Muted> : null}
           <Row style={{ flexWrap: 'wrap' }}>
             <Chip label={label(CATEGORY_LABELS, a.category)} color={categoryColor(a.category, c.accent)} />
             <StatusChip status={a.status} />
@@ -83,6 +88,15 @@ function ActivityDetailView({ activity: a, onDeleted }: { activity: Activity; on
       {save.error ? <ErrorState error={save.error} /> : null}
 
       {a.notes ? <Text>{a.notes}</Text> : null}
+
+      {media ? (
+        <View style={{ gap: space.sm }} testID="activity-media">
+          {media.overview ? <Text>{media.overview}</Text> : null}
+          {media.genres.length ? <Muted>{media.genres.join(', ')}</Muted> : null}
+          {media.score ? <Muted>{`TMDB score: ${media.score.toFixed(1)} of 10`}</Muted> : null}
+          <Button label="See it on TMDB" kind="ghost" icon="open-outline" onPress={() => void Linking.openURL(tmdbPage(media))} style={{ alignSelf: 'flex-start' }} />
+        </View>
+      ) : null}
 
       <Row style={{ flexWrap: 'wrap', alignItems: 'flex-start' }} gap={space.lg}>
         <Fact icon="location-outline" title="Place" value={a.location} />

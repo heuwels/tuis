@@ -670,6 +670,11 @@ function initDb(): Db {
   } catch { /* column already exists */ }
   sqlite.exec(`CREATE UNIQUE INDEX IF NOT EXISTS shopping_items_client_id ON shopping_items(client_id)`);
 
+  // The facts of a film or show, as JSON (src/lib/media.ts).
+  try {
+    sqlite.exec(`ALTER TABLE activities ADD COLUMN media TEXT`);
+  } catch { /* column already exists */ }
+
   // A paired device has full access. Give the device tokens the scopes of
   // the areas that came after the pairing. Safe to run again.
   grantDeviceScopes(sqlite, ["projects:read", "projects:write", "sites:read", "sites:write", "inventory:read", "inventory:write"]);

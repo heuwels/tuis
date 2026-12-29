@@ -2,6 +2,7 @@ import { NextResponse } from "@/lib/http";
 import { db } from "@/lib/db";
 import { activities } from "@/lib/db/schema";
 import { validateApiRequest } from "@/lib/auth/validate";
+import { cleanMedia } from "@/lib/media";
 
 const VALID_CATEGORIES = ["location", "activity", "restaurant", "dish", "film"];
 const VALID_STATUSES = ["wishlist", "planned", "completed"];
@@ -26,6 +27,7 @@ interface ImportActivity {
   priority?: string | null;
   tags?: string[] | string | null;
   review?: string | null;
+  media?: unknown;
 }
 
 interface ImportData {
@@ -81,6 +83,10 @@ function validateActivity(item: ImportActivity, index: number): string[] {
     if (isNaN(rating) || rating < 1 || rating > 5) {
       errors.push(`Item ${index + 1}: rating must be between 1 and 5`);
     }
+  }
+
+  if (item.media && !cleanMedia(item.media)) {
+    errors.push(`Item ${index + 1}: media is not valid`);
   }
 
   return errors;
@@ -152,6 +158,7 @@ export async function POST(request: Request) {
           ? JSON.stringify(Array.isArray(item.tags) ? item.tags : [item.tags])
           : null,
         review: item.review || null,
+        media: item.media ? JSON.stringify(cleanMedia(item.media)) : null,
       });
       imported++;
     }

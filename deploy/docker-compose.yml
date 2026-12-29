@@ -16,6 +16,8 @@ services:
       # The public address of the server, for the Google sign-in callback.
       - NEXTAUTH_URL=${NEXTAUTH_URL:-}
       - ACTUAL_API_URL=${ACTUAL_API_URL:-http://localhost:3100}
+      # Optional: the key for film and show data from TMDB. See the README.
+      - TMDB_API_KEY=${TMDB_API_KEY:-}
       - TUIS_PASSWORD=${TUIS_PASSWORD:-}
       - TUIS_ALLOWED_ORIGINS=${TUIS_ALLOWED_ORIGINS:-}
       # The number of database copies to keep in /app/data/backups (0 for none).

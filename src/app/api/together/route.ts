@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { activities } from "@/lib/db/schema";
 import { desc, eq, and, like } from "drizzle-orm";
 import { validateApiRequest } from "@/lib/auth/validate";
+import { mediaColumn } from "@/lib/media";
+import { refreshOldMedia } from "@/lib/media-refresh";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +44,7 @@ export async function GET(request: Request) {
         .orderBy(desc(activities.updatedAt));
     }
 
+    void refreshOldMedia(allActivities);
     return NextResponse.json(allActivities);
   } catch (error) {
     console.error("Error fetching activities:", error);
@@ -74,6 +77,7 @@ export async function POST(request: Request) {
       completedDate,
       rating,
       review,
+      media,
     } = body;
 
     if (!title || !category) {
@@ -81,6 +85,11 @@ export async function POST(request: Request) {
         { error: "Title and category are required" },
         { status: 400 }
       );
+    }
+
+    const mediaValue = mediaColumn(media);
+    if (!mediaValue.ok) {
+      return NextResponse.json({ error: "Invalid media" }, { status: 400 });
     }
 
     const result = await db.insert(activities).values({
@@ -99,6 +108,7 @@ export async function POST(request: Request) {
       completedDate: completedDate || null,
       rating: rating || null,
       review: review || null,
+      media: mediaValue.value ?? null,
     });
 
     return NextResponse.json(

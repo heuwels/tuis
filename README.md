@@ -267,6 +267,27 @@ The app can also pair with the server password. When the server has no password,
 - A token cannot make tokens, make pairing codes or change the Google Calendar connection. Use a browser for these.
 - The reminders and the calendar feed accept any valid token. They leave out each area that the token cannot read.
 
+## Film and show data
+
+Tuis can get posters and details for the films and shows on the Together list. The data comes from [TMDB](https://www.themoviedb.org), the main source of film data in Jellyfin. This is optional.
+
+1. Make a free account at TMDB.
+2. In the account settings, open **API** and ask for a key. A key is free for personal use.
+3. Copy the **API Read Access Token**. The shorter **API Key** works too.
+4. Set the value on the server, then start the server again:
+
+```bash
+TMDB_API_KEY=your-token
+```
+
+Then add an idea in Together, type the title and choose **Film or show**. Tap the correct match. To add the details to an idea that exists, tap **Edit**.
+
+- The server sends the title that you type to TMDB. With no key, it sends nothing.
+- The app loads the pictures from the image server of TMDB.
+- The server keeps the details in the database. When you open the list, it gets a new copy of details that are older than 30 days. TMDB does not allow a copy that is older than 6 months.
+
+This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
+
 ## Reminders and the calendar feed
 
 **Reminders.** The iOS and Android apps can remind you of three things:

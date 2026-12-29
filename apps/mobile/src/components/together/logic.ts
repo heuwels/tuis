@@ -1,6 +1,7 @@
 // Pure logic for Together. No React Native here, so the demo server and the
 // unit tests can use it.
 import type { Activity, ActivityInput, ImportActivity } from '@/api/together'
+import { parseMedia } from './media'
 
 export const ACTIVITY_CATEGORIES = ['location', 'activity', 'restaurant', 'dish', 'film'] as const
 export const ACTIVITY_STATUSES = ['wishlist', 'planned', 'completed'] as const
@@ -95,6 +96,8 @@ export function inputFromActivity(a: Activity, changes: Partial<ActivityInput> =
     rating: a.rating,
     review: a.review,
     tags: parseTags(a.tags),
+    // Text that this app cannot read stays on the server: undefined is not sent.
+    media: a.media ? (parseMedia(a.media) ?? undefined) : null,
     ...changes,
   }
 }

@@ -9,6 +9,8 @@ services:
     environment:
       # The time zone of the household. It decides which day is "today".
       - TZ=${TZ:-Australia/Sydney}
+      # Optional: the key for film and show data from TMDB. See the README.
+      - TMDB_API_KEY=${TMDB_API_KEY:-}
     restart: unless-stopped
 
 volumes:

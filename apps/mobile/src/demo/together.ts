@@ -1,6 +1,7 @@
 import { ApiError } from '@/api/http'
 import type { Activity, ActivityExport, ImportActivity } from '@/api/together'
 import { activitiesToCsv, activitiesToMarkdown, checkImport } from '@/components/together/logic'
+import { parseMedia, type Media } from '@/components/together/media'
 import { addDays, todayIso } from '@/lib/dates'
 import { defineArea, NO_ROUTE, type DemoRequest } from './areas'
 
@@ -11,7 +12,32 @@ interface TogetherState {
   activities: Activity[]
 }
 
-type Body = Partial<Omit<Activity, 'tags'>> & { tags?: string[] | string | null }
+type Body = Partial<Omit<Activity, 'tags' | 'media'>> & { tags?: string[] | string | null; media?: Media | null }
+
+// The demo sends nothing to TMDB, so it has its own films with no pictures.
+const film = (id: number, title: string, year: number, runtime: number, genres: string[], overview: string): Media => ({
+  source: 'tmdb',
+  type: 'movie',
+  id,
+  title,
+  year,
+  overview,
+  genres,
+  runtime,
+  seasons: null,
+  score: null,
+  posterPath: null,
+  backdropPath: null,
+  fetchedAt: '2026-12-29T00:00:00.000Z',
+})
+const show = (id: number, title: string, year: number, seasons: number, genres: string[], overview: string): Media => ({ ...film(id, title, year, 0, genres, overview), type: 'tv', runtime: null, seasons })
+
+const TITLES: Media[] = [
+  film(5257, 'The Dish', 2000, 101, ['Comedy', 'Drama'], 'The crew of a radio telescope in Parkes helps to show the first moon landing to the world.'),
+  film(13852, 'The Castle', 1997, 85, ['Comedy'], 'A family fights to keep its home beside the airport.'),
+  film(116149, 'Paddington', 2014, 95, ['Comedy', 'Family'], 'A bear from Peru looks for a home in London.'),
+  show(82728, 'Bluey', 2018, 3, ['Animation', 'Family'], 'A blue heeler puppy turns each day into a game with her family.'),
+]
 
 function seedActivities(): Activity[] {
   const today = todayIso()
@@ -34,6 +60,7 @@ function seedActivities(): Activity[] {
     priority: 'medium',
     tags: null,
     review: null,
+    media: null,
     createdAt: stamp(updated - 20),
     updatedAt: stamp(updated),
     ...more,
@@ -57,7 +84,7 @@ function seedActivities(): Activity[] {
     }),
     a('Pho in Cabramatta', 'restaurant', 'wishlist', -4, { location: 'Cabramatta, NSW', estimatedCost: 'low', duration: 'quick' }),
     a('Make laksa from scratch', 'dish', 'planned', -2, { notes: 'Make the paste the day before.', duration: 'half-day', estimatedCost: 'medium' }),
-    a('Watch The Dish', 'film', 'wishlist', -6, { notes: 'The Parkes telescope film.', duration: 'quick', estimatedCost: 'low' }),
+    a('Watch The Dish', 'film', 'wishlist', -6, { notes: 'The Parkes telescope film.', duration: 'quick', estimatedCost: 'low', media: JSON.stringify(TITLES[0]) }),
     a('Hot air balloon over the Hunter Valley', 'activity', 'wishlist', -9, {
       location: 'Pokolbin, NSW',
       estimatedCost: 'splurge',
@@ -83,6 +110,7 @@ function seedActivities(): Activity[] {
 }
 
 const tagsText = (tags: Body['tags']) => (tags ? JSON.stringify(Array.isArray(tags) ? tags : [tags]) : null)
+const mediaText = (media: Media | null | undefined) => (media ? JSON.stringify(media) : null)
 
 function find(state: TogetherState, id: number): Activity {
   const found = state.activities.find((a) => a.id === id)
@@ -123,6 +151,7 @@ function handle(state: TogetherState, req: DemoRequest): unknown {
         priority: body.priority || 'medium',
         tags: tagsText(body.tags),
         review: null,
+        media: mediaText(body.media),
         createdAt: now,
         updatedAt: now,
       }
@@ -138,9 +167,19 @@ function handle(state: TogetherState, req: DemoRequest): unknown {
       const data: ActivityExport = {
         exportedAt: req.now(),
         version: '1.0',
-        activities: list.map((a) => ({ ...a, tags: a.tags ? JSON.parse(a.tags) : null })),
+        activities: list.map((a) => ({ ...a, tags: a.tags ? JSON.parse(a.tags) : null, media: parseMedia(a.media) })),
       }
       return data
+    }
+    case 'GET together/titles': {
+      const words = (req.params.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean)
+      return { configured: true, results: TITLES.filter((m) => words.length && words.some((w) => w.length > 2 && m.title.toLowerCase().includes(w))) }
+    }
+    case 'GET together/titles/movie/:id':
+    case 'GET together/titles/tv/:id': {
+      const media = TITLES.find((m) => m.type === req.parts[2] && m.id === Number(req.parts[3]))
+      if (!media) throw new ApiError(404, "TMDB doesn't have this title.")
+      return media
     }
     case 'POST together/import': {
       const check = checkImport(req.body)
@@ -164,6 +203,7 @@ function handle(state: TogetherState, req: DemoRequest): unknown {
           priority: item.priority || 'medium',
           tags: tagsText(item.tags),
           review: item.review || null,
+          media: mediaText(item.media),
           createdAt: now,
           updatedAt: now,
         })
@@ -190,6 +230,8 @@ function handle(state: TogetherState, req: DemoRequest): unknown {
         priority: body.priority || 'medium',
         tags: tagsText(body.tags),
         review: body.review || null,
+        // Like the server: a body with no media keeps the value.
+        media: body.media === undefined ? a.media : mediaText(body.media),
         updatedAt: req.now(),
       })
       return { success: true }

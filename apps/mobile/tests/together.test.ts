@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { Activity, ActivityExport } from '@/api/together'
 import { activitiesToCsv, activitiesToMarkdown, checkImport, exportFilename, groupByStatus, inputFromActivity, parseImportText, parseTags, summary } from '@/components/together/logic'
+import { mediaLine, mediaOf, parseMedia, runtimeText, searchText, tmdbImage, tmdbPage, type Media } from '@/components/together/media'
 import { handle, type DemoDb } from '@/demo/server'
 import { seed } from '@/demo/seed'
 
@@ -102,5 +103,55 @@ describe('together logic', () => {
     expect(md).toContain('- [x] **Sunday market in Glebe**')
     expect(md).toContain(`- **Total items:** ${all.length}`)
     expect(exportFilename('markdown', '2026-12-17')).toBe('to-do-together-2026-12-17.md')
+  })
+})
+
+describe('film and show data', () => {
+  const dish = () => list('?q=Watch The Dish')[0]
+
+  it('finds a title in the demo and gives its facts', () => {
+    const found = handle(db, 'GET', '/api/together/titles?q=castle', undefined) as { configured: boolean; results: Media[] }
+    expect(found.configured).toBe(true)
+    expect(found.results.map((m) => m.title)).toEqual(['The Castle'])
+    const { type, id } = found.results[0]
+    expect(handle(db, 'GET', `/api/together/titles/${type}/${id}`, undefined)).toMatchObject({ title: 'The Castle', runtime: 85 })
+    expect(() => handle(db, 'GET', `/api/together/titles/tv/${id}`, undefined)).toThrow("TMDB doesn't have this title.")
+  })
+
+  it('keeps the film data on a change, and removes it with null', () => {
+    const a = dish()
+    expect(parseMedia(a.media)?.title).toBe('The Dish')
+    handle(db, 'PUT', `/api/together/${a.id}`, inputFromActivity(a, { status: 'planned' }))
+    expect(parseMedia(dish().media)?.title).toBe('The Dish')
+    handle(db, 'PUT', `/api/together/${a.id}`, inputFromActivity(a, { media: null }))
+    expect(dish().media).toBeNull()
+  })
+
+  it('does not send film data that it cannot read', () => {
+    expect(inputFromActivity({ ...dish(), media: '{"source":"new"}' }).media).toBeUndefined()
+    expect(inputFromActivity({ ...dish(), media: undefined }).media).toBeNull()
+  })
+
+  it('shows film data only for a film or show', () => {
+    expect(mediaOf(dish())?.year).toBe(2000)
+    expect(mediaOf({ ...dish(), category: 'dish' })).toBeNull()
+    expect(parseMedia('{oops')).toBeNull()
+  })
+
+  it('writes the facts in one line', () => {
+    expect(mediaLine({ type: 'movie', year: 2000, runtime: 101 })).toBe('Film · 2000 · 1 h 41 min')
+    expect(mediaLine({ type: 'tv', year: 2018, seasons: 1 })).toBe('Show · 2018 · 1 season')
+    expect(mediaLine({ type: 'tv', year: null })).toBe('Show')
+    expect(runtimeText(120)).toBe('2 h')
+    expect(runtimeText(45)).toBe('45 min')
+  })
+
+  it('makes the TMDB addresses and the search text', () => {
+    expect(tmdbImage('/a.jpg', 'w185')).toBe('https://image.tmdb.org/t/p/w185/a.jpg')
+    expect(tmdbImage(null, 'w185')).toBeNull()
+    expect(tmdbPage({ type: 'tv', id: 82728 })).toBe('https://www.themoviedb.org/tv/82728')
+    expect(searchText(' Watch The Dish ')).toBe('The Dish')
+    expect(searchText('Watchmen')).toBe('Watchmen')
+    expect(searchText('Watch')).toBe('Watch')
   })
 })

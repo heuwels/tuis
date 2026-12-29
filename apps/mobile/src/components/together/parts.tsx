@@ -5,6 +5,7 @@ import type { Activity } from '@/api/together'
 import { Chip, Muted, Row, Text } from '@/components/ui'
 import { radius, space, useColors } from '@/lib/theme'
 import { CATEGORY_LABELS, COST_LABELS, DURATION_LABELS, label, STATUS_LABELS } from './logic'
+import { mediaLine, mediaOf, tmdbImage } from './media'
 import { categoryColor, categoryIcon, imageUri, tint } from './meta'
 
 /** A round icon in the colour of the category. */
@@ -64,12 +65,16 @@ export function StatusChip({ status }: { status: string }) {
 
 /** The short facts of an activity, for one line under the title. */
 export function factsLine(a: Activity): string {
-  return [label(CATEGORY_LABELS, a.category), label(COST_LABELS, a.estimatedCost), label(DURATION_LABELS, a.duration), a.location].filter(Boolean).join(' · ')
+  const media = mediaOf(a)
+  return [media ? mediaLine(media) : label(CATEGORY_LABELS, a.category), label(COST_LABELS, a.estimatedCost), label(DURATION_LABELS, a.duration), a.location].filter(Boolean).join(' · ')
 }
 
 export function ActivityCard({ activity, selected, onPress }: { activity: Activity; selected?: boolean; onPress: () => void }) {
   const c = useColors()
-  const image = imageUri(activity.imageUrl)
+  const own = imageUri(activity.imageUrl)
+  // A picture that the household chose wins over the poster.
+  const poster = own ? null : tmdbImage(mediaOf(activity)?.posterPath, 'w185')
+  const image = own ?? poster
   return (
     <Pressable
       onPress={onPress}
@@ -90,7 +95,7 @@ export function ActivityCard({ activity, selected, onPress }: { activity: Activi
         pressed && { opacity: 0.85 },
       ]}>
       {image ? (
-        <Image source={{ uri: image }} style={{ width: 48, height: 48, borderRadius: radius.md, backgroundColor: c.surface2 }} contentFit="cover" accessibilityIgnoresInvertColors />
+        <Image source={{ uri: image }} style={{ width: 48, height: poster ? 72 : 48, borderRadius: radius.md, backgroundColor: c.surface2 }} contentFit="cover" accessibilityIgnoresInvertColors />
       ) : (
         <CategoryBadge category={activity.category} size={48} />
       )}

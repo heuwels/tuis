@@ -1,16 +1,18 @@
 # Privacy policy of the Tuis app
 
-Last change: 22 December 2026.
+Last change: 29 December 2026.
 
 This policy covers the Tuis app for iOS, Android and the web. Luke Boyle publishes the app.
 
 ## Summary
 
-The app sends your data only to the Tuis server that you choose. You, or a person that you know, run that server. We do not run it, and we cannot see the data on it.
+The app sends the records of your household only to the Tuis server that you choose. You, or a person that you know, run that server. We do not run it, and we cannot see the data on it.
 
 We collect no data. The app has no advertisements and no tracking.
 
 On Android, one part of the app comes from Google and sends technical data to Google. See "Google ML Kit" below.
+
+If your server has film data, the app loads film pictures from TMDB. See "Film pictures" below.
 
 ## Data on your device
 
@@ -29,7 +31,7 @@ To remove the token and the server address, open **Settings** and tap **Disconne
 
 The app shows and changes the records of your household. Examples are chores, meals, recipes, vehicles and expenses. The records are on your Tuis server. The person who runs the server controls them, and can copy or delete them.
 
-That person can connect the server to other services, such as Google Calendar or an error tracker. The server then sends data to those services. The privacy policy of each service applies.
+That person can connect the server to other services, such as Google Calendar, TMDB for film data, or an error tracker. The server then sends data to those services. The privacy policy of each service applies.
 
 ## Permissions
 
@@ -45,6 +47,14 @@ On Android, the app uses Google ML Kit to read QR codes and the numbers in your 
 ML Kit does send technical data to Google. Examples are the phone model, the app version, an ID of the installation, the speed and the errors. Google uses this data for diagnostics and to measure how apps use ML Kit. See https://developers.google.com/ml-kit/terms.
 
 On iPhone and iPad, Apple's own software on the device does this work.
+
+## Film pictures
+
+The person who runs the server can turn on film data from TMDB (The Movie Database). When you search for a film or a show, the app sends the title to your server, and your server sends it to TMDB.
+
+The app then loads the pictures of the films directly from TMDB. TMDB can see the internet address of your device and the pictures that it loads. The app sends no name and no account to TMDB. See https://www.themoviedb.org/privacy-policy.
+
+With no film data on the server, the app sends nothing to TMDB.
 
 ## The demo
 

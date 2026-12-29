@@ -22,6 +22,7 @@ import {
   STATUS_LABELS,
 } from './logic'
 import { ChoiceChips, StarInput } from './parts'
+import { TitlePicker } from './TitlePicker'
 
 export type FormPreset = Partial<ActivityInput>
 
@@ -40,6 +41,7 @@ const blank = (preset: FormPreset = {}): ActivityInput => ({
   completedDate: null,
   rating: null,
   review: null,
+  media: null,
   ...preset,
 })
 
@@ -81,6 +83,8 @@ export function ActivityFormSheet({ open, activity, preset, onClose, onSaved }: 
       location: trim(v.location),
       imageUrl: trim(v.imageUrl),
       review: trim(v.review),
+      // The film data belongs only to a film or show.
+      media: v.category === 'film' ? v.media : null,
     }
     save.mutate(
       { id: activity?.id, input },
@@ -125,6 +129,10 @@ export function ActivityFormSheet({ open, activity, preset, onClose, onSaved }: 
       }>
       <Field label="Title" value={v.title} onChangeText={(t) => set('title', t)} placeholder="For example, a picnic at the botanic garden" error={errors.title} testID="activity-title" autoFocus={!activity} returnKeyType="done" />
       <ChoiceChips title="Category" options={ACTIVITY_CATEGORIES} labels={CATEGORY_LABELS} value={v.category} onChange={(x) => x && set('category', x)} />
+      {/* "We did it" asks only about the evening, so it has no search. */}
+      {v.category === 'film' && !(activity && preset) && (
+        <TitlePicker title={v.title} value={v.media ?? null} onChange={(media) => setV((old) => ({ ...old, media, title: media?.title ?? old.title }))} />
+      )}
       <ChoiceChips title="Status" options={ACTIVITY_STATUSES} labels={STATUS_LABELS} value={v.status} onChange={setStatus} />
       <Field label="Notes" value={v.notes ?? ''} onChangeText={text('notes')} placeholder="Details and ideas" multiline />
 

@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { activities } from "@/lib/db/schema";
 import { desc } from "drizzle-orm";
 import { validateApiRequest } from "@/lib/auth/validate";
+import { parseMedia } from "@/lib/media";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,7 @@ export async function GET(request: Request) {
         activities: allActivities.map((a) => ({
           ...a,
           tags: a.tags ? JSON.parse(a.tags) : null,
+          media: parseMedia(a.media),
         })),
       };
 

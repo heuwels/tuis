@@ -155,6 +155,15 @@ describe("API", () => {
     expect(idea).toMatchObject({ completedDate: "2026-12-14", rating: 5, review: "Lovely day." });
   });
 
+  it("keeps the film data of an idea on the real database, and finds the title route before the ID route", async () => {
+    vi.stubEnv("TMDB_API_KEY", "");
+    expect(await (await get("/api/together/titles?q=dish")).json()).toEqual({ configured: false, results: [] });
+    const media = { source: "tmdb", type: "movie", id: 5257, title: "The Dish", fetchedAt: new Date().toISOString() };
+    const { id } = await (await send("POST", "/api/together", { title: "The Dish", category: "film", media })).json();
+    const idea = await (await get(`/api/together/${id}`)).json();
+    expect(JSON.parse(idea.media)).toMatchObject({ id: 5257, title: "The Dish" });
+  });
+
   it("turns on foreign keys, as better-sqlite3 did", async () => {
     // A completion for a chore that does not exist breaks a foreign key.
     const { db } = await import("@/lib/db");

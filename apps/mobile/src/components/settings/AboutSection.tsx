@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import Constants from 'expo-constants'
+import { Image } from 'expo-image'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Platform, View } from 'react-native'
+import { Linking, Platform, View } from 'react-native'
 import { useSessionStatus, useSettingsApi } from '@/api/settings'
 import { Button, Card, Divider, Muted, Row, Text } from '@/components/ui'
 import { resetDemo } from '@/demo/server'
@@ -87,6 +88,15 @@ export function AboutSection() {
           <Text>Platform</Text>
           <Text color={c.muted}>{Platform.OS === 'ios' ? 'iOS' : Platform.OS === 'android' ? 'Android' : 'Web'}</Text>
         </Row>
+      </Card>
+      {/* TMDB asks for its logo, a link and this text. */}
+      <Card>
+        <Text variant="label" color={c.muted}>
+          CREDITS
+        </Text>
+        <Image source={require('../../../assets/tmdb.png')} style={{ width: 137, height: 18 }} contentFit="contain" accessibilityLabel="TMDB" />
+        <Muted>Film and show data comes from TMDB. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</Muted>
+        <Button label="Open TMDB" kind="ghost" icon="open-outline" onPress={() => void Linking.openURL('https://www.themoviedb.org')} style={{ alignSelf: 'flex-start' }} />
       </Card>
     </View>
   )

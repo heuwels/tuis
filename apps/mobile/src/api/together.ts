@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useTransport } from '@/lib/connection'
-import type { Transport } from './http'
+import type { Media, TitleMatch } from '@/components/together/media'
+import { ApiError, type Transport } from './http'
 
 // ════════════════════════════════════════════════════════════════════════════
 // together ("To-Do Together": things a couple wants to do together)
@@ -21,6 +22,12 @@ import type { Transport } from './http'
  * POST   /api/together/import  body ActivityExport | ImportActivity[]
  *   201 { success, imported } | 400 "Invalid format..." | "No activities to import" |
  *   { error: "Validation failed", details: string[] }
+ * GET    /api/together/titles?q=               200 { configured, results: TitleMatch[] } from TMDB.
+ *   configured is false when the server has no TMDB key. An older server answers 404.
+ * GET    /api/together/titles/:type/:id        200 Media | 404. type = movie | tv
+ *
+ * media: the film data. POST and PUT take an object or null. GET gives JSON text. PUT keeps the value when
+ *   the body has no such field.
  */
 
 export interface Activity {
@@ -40,6 +47,8 @@ export interface Activity {
   priority: string | null
   tags: string | null // a JSON array as text
   review: string | null
+  /** The film data as JSON text. An older server does not send it. */
+  media?: string | null
   createdAt: string | null
   updatedAt: string | null
 }
@@ -61,6 +70,8 @@ export interface ActivityInput {
   rating: number | null
   review: string | null
   tags?: string[] | null
+  /** Leave it out to keep the value on the server. */
+  media?: Media | null
 }
 
 export type ImportActivity = Partial<Omit<ActivityInput, 'tags'>> & { title: string; category: string; tags?: string[] | string | null }
@@ -68,7 +79,12 @@ export type ImportActivity = Partial<Omit<ActivityInput, 'tags'>> & { title: str
 export interface ActivityExport {
   exportedAt: string
   version: string
-  activities: (Omit<Activity, 'tags'> & { tags: string[] | null })[]
+  activities: (Omit<Activity, 'tags' | 'media'> & { tags: string[] | null; media?: Media | null })[]
+}
+
+export interface TitleSearch {
+  configured: boolean
+  results: TitleMatch[]
 }
 
 export interface ActivityFilters {
@@ -94,6 +110,8 @@ export function togetherApi(t: Transport) {
     update: (id: number, input: ActivityInput) => t<{ success: true }>('PUT', `/api/together/${id}`, input),
     remove: (id: number) => t<{ success: true }>('DELETE', `/api/together/${id}`),
     exportJson: () => t<ActivityExport>('GET', '/api/together/export?format=json'),
+    titles: (q: string) => t<TitleSearch>('GET', `/api/together/titles?q=${encodeURIComponent(q)}`),
+    title: (type: string, id: number) => t<Media>('GET', `/api/together/titles/${type}/${id}`),
     import: (data: unknown) => t<{ success: true; imported: number }>('POST', '/api/together/import', data),
   }
 }
@@ -107,6 +125,8 @@ export const togetherKeys = {
   all: ['together'] as const,
   list: (f: ActivityFilters) => ['together', 'list', f.status ?? '', f.category ?? '', f.q?.trim() ?? ''] as const,
   one: (id: number) => ['together', 'one', id] as const,
+  // Not under 'together': a save must not repeat the search.
+  titles: (q: string) => ['titles', q.toLowerCase()] as const,
 }
 
 export function useActivities(filters: ActivityFilters = {}) {
@@ -153,4 +173,23 @@ export function useImportActivities() {
   const api = useTogetherApi()
   const invalidate = useInvalidateTogether()
   return useMutation({ mutationFn: (data: unknown) => api.import(data), onSettled: invalidate })
+}
+
+/** Find films and shows by name. `missing` is true when the server is too old for it. */
+export function useTitleSearch(q: string, enabled: boolean) {
+  const api = useTogetherApi()
+  const query = useQuery({
+    queryKey: togetherKeys.titles(q),
+    queryFn: () => api.titles(q),
+    enabled: enabled && q.length >= 2,
+    placeholderData: (previous) => previous,
+    staleTime: 10 * 60_000,
+  })
+  return { ...query, missing: query.error instanceof ApiError && query.error.status === 404 }
+}
+
+/** Get the full facts of a match. */
+export function useTitleDetails() {
+  const api = useTogetherApi()
+  return useMutation({ mutationFn: (match: Pick<TitleMatch, 'type' | 'id'>) => api.title(match.type, match.id) })
 }
