@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-// Together on the demo server.
+// Activities on the demo server. The address is still /together.
 
 async function openTogether(page: Page) {
   await page.goto('/')
@@ -8,6 +8,7 @@ async function openTogether(page: Page) {
   await page.getByRole('button', { name: 'Sam' }).click()
   await expect(page.getByText(/Good (morning|afternoon|evening), Sam/)).toBeVisible()
   await page.goto('/together')
+  await expect(page.getByRole('heading', { name: 'Activities' }).first()).toBeVisible()
   await expect(page.getByText('Our list')).toBeVisible()
 }
 

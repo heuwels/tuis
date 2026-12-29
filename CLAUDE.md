@@ -30,12 +30,14 @@ src/
     auth/           # Access control: gate.ts, scopes.ts, session.ts, pairing.ts, validate.ts
     calendar/       # Google Calendar sync and the Google sign-in (oauth.ts)
     mcp/            # The MCP tools at /api/mcp
-    tmdb.ts         # Film and show data for Together. media.ts has the shape, media-refresh.ts gets new copies
+    tmdb.ts         # Film and show data for Activities. media.ts has the shape, media-refresh.ts gets new copies
     site/           # The site plan: geometry, the SVG drawing, the PNG, the store
 apps/mobile/        # The Expo app
 mcp-server/         # The MCP server for stdio
 cli/                # The command-line client
 ```
+
+**Activities** was "Together" until 2026-12-30. The people see "Activities". The code, the API path `/api/together` and the app path `/together` keep the old name, because installed apps and links use them.
 
 ## Key Patterns
 
@@ -56,9 +58,9 @@ cli/                # The command-line client
 - The server copies the database into `<data folder>/backups` at each start, before the migrations (`src/lib/db/backup.ts`). Keep this before `initDb`.
 - A push of a project plan must keep the work of the household (`src/lib/projects.ts`). Keep the ticks, the fields in `edited`, and the items with `origin = 'user'`. Delete an item that leaves the plan only if the household did not use it.
 - Each change to a site plan keeps a copy of the site first (`site_history` in `src/lib/site/store.ts`). Keep this for each new write to a site.
-- The PUT route of Together changes `media` (the film data from TMDB) only when the body has it. An older client does not send it, so the data stays.
+- The PUT route of Activities (`/api/together`) changes `media` (the film data from TMDB) only when the body has it. An older client does not send it, so the data stays.
 - The PUT routes of appliances (both route trees) and vehicles change `siteId` and `featureKey` only when the body has them. An older client does not send them, so the place stays.
-- A PUT route that replaces a whole record must get every field from the client. The app sends the whole record for recipes, vehicles and Together ideas for this reason.
+- A PUT route that replaces a whole record must get every field from the client. The app sends the whole record for recipes, vehicles and activities for this reason.
 - To check a change to the server, compare it with the previous version. Run the same API calls against both, each on a copy of one database. Then compare the responses and the rows.
 
 ### Access Control

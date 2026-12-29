@@ -5,7 +5,7 @@ import { parseMedia, type Media } from '@/components/together/media'
 import { addDays, todayIso } from '@/lib/dates'
 import { defineArea, NO_ROUTE, type DemoRequest } from './areas'
 
-// Sample data and routes for Together (the "To-Do Together" list).
+// Sample data and routes for Activities (the area had the name "Together" before).
 // The routes copy src/app/api/together/** on the server.
 
 interface TogetherState {

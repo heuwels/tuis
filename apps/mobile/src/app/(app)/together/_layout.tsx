@@ -6,7 +6,7 @@ export const unstable_settings = { initialRouteName: 'index' }
 
 export default function TogetherLayout() {
   return (
-    <AreaStack title="Together">
+    <AreaStack title="Activities">
       <Stack.Screen name="[id]" options={{ title: '' }} />
     </AreaStack>
   )

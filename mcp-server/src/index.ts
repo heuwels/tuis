@@ -302,11 +302,11 @@ server.tool(
   async ({ id }) => text(await api(`/api/recipes/${id}`, { method: "DELETE" }))
 );
 
-// ─── Together (Activities) ───────────────────────────────────────────────────
+// ─── Activities (/api/together) ───────────────────────────────────────────────────
 
 server.tool(
   "list_activities",
-  "List activities from the 'To Do Together' board. Can filter by status, category, or search.",
+  "List activities from the household's Activities list. Can filter by status, category, or search.",
   {
     status: z.string().optional().describe("Filter: wishlist, planned, completed"),
     category: z.string().optional().describe("Filter: location, activity, restaurant, dish, film"),
@@ -331,7 +331,7 @@ server.tool(
 
 server.tool(
   "create_activity",
-  "Add a new activity to the 'To Do Together' board.",
+  "Add a new activity to the household's Activities list. The category 'activity' shows as 'Outing' in the app.",
   {
     title: z.string().describe("Activity title"),
     category: z.enum(["location", "activity", "restaurant", "dish", "film"]).describe("Category"),

@@ -56,15 +56,15 @@ A meal plan for the week. One button puts the ingredients on a shopping list. Re
 <img src="docs/screenshots/05-cook-mobile.png" alt="Cook mode" width="260">
 </p>
 
-### Together
-A shared list of things to do as a couple: places, restaurants, films, dishes and activities.
+### Activities
+A shared list of things to do as a couple: places, restaurants, films, dishes and outings.
 
-![Together](docs/screenshots/09-together.png)
+![Activities](docs/screenshots/09-together.png)
 
 <details>
 <summary>Phone</summary>
 
-![Together on a phone](docs/screenshots/09-together-mobile.png)
+![Activities on a phone](docs/screenshots/09-together-mobile.png)
 </details>
 
 ### Vehicles
@@ -269,7 +269,7 @@ The app can also pair with the server password. When the server has no password,
 
 ## Film and show data
 
-Tuis can get posters and details for the films and shows on the Together list. The data comes from [TMDB](https://www.themoviedb.org), the main source of film data in Jellyfin. This is optional.
+Tuis can get posters and details for the films and shows on the Activities list. The data comes from [TMDB](https://www.themoviedb.org), the main source of film data in Jellyfin. This is optional.
 
 1. Make a free account at TMDB.
 2. In the account settings, open **API** and ask for a key. A key is free for personal use.
@@ -280,7 +280,7 @@ Tuis can get posters and details for the films and shows on the Together list. T
 TMDB_API_KEY=your-token
 ```
 
-Then add an idea in Together, type the title and choose **Film or show**. Tap the correct match. To add the details to an idea that exists, tap **Edit**.
+Then add an idea in Activities, type the title and choose **Film or show**. Tap the correct match. To add the details to an idea that exists, tap **Edit**.
 
 - The server sends the title that you type to TMDB. With no key, it sends nothing.
 - The app loads the pictures from the image server of TMDB.

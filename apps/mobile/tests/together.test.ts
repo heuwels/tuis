@@ -98,11 +98,11 @@ describe('together logic', () => {
     expect(csv).toHaveLength(all.length + 1)
     expect(activitiesToCsv([{ ...all[0], title: 'A "quoted", title' }])).toContain('"A ""quoted"", title"')
     const md = activitiesToMarkdown(all)
-    expect(md).toMatch(/^# To-Do Together/)
+    expect(md).toMatch(/^# Activities/)
     expect(md).toContain('## Dishes to Make')
     expect(md).toContain('- [x] **Sunday market in Glebe**')
     expect(md).toContain(`- **Total items:** ${all.length}`)
-    expect(exportFilename('markdown', '2026-12-17')).toBe('to-do-together-2026-12-17.md')
+    expect(exportFilename('markdown', '2026-12-17')).toBe('activities-2026-12-17.md')
   })
 })
 

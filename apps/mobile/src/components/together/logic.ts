@@ -1,4 +1,4 @@
-// Pure logic for Together. No React Native here, so the demo server and the
+// Pure logic for Activities. No React Native here, so the demo server and the
 // unit tests can use it.
 import type { Activity, ActivityInput, ImportActivity } from '@/api/together'
 import { parseMedia } from './media'
@@ -15,7 +15,8 @@ export type ActivityStatus = (typeof ACTIVITY_STATUSES)[number]
 
 export const CATEGORY_LABELS: Record<string, string> = {
   location: 'Place',
-  activity: 'Activity',
+  // Not "Activity": the area has that name.
+  activity: 'Outing',
   restaurant: 'Restaurant',
   dish: 'Dish',
   film: 'Film or show',
@@ -24,7 +25,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
 /** Plural labels for the filter chips. */
 export const CATEGORY_FILTER_LABELS: Record<string, string> = {
   location: 'Places',
-  activity: 'Activities',
+  activity: 'Outings',
   restaurant: 'Restaurants',
   dish: 'Dishes',
   film: 'Films',
@@ -181,14 +182,14 @@ export function parseImportText(text: string): { body: unknown } | { errors: str
 export type ExportFormat = 'json' | 'csv' | 'markdown'
 
 export function exportFilename(format: ExportFormat, today: string): string {
-  return `to-do-together-${today}.${format === 'markdown' ? 'md' : format}`
+  return `activities-${today}.${format === 'markdown' ? 'md' : format}`
 }
 
 // The CSV and Markdown exports copy GET /api/together/export. The server sends
 // them as plain text, and the app transport reads only JSON, so the app makes them.
 const EXPORT_CATEGORY: Record<string, string> = {
   location: 'Locations',
-  activity: 'Activities',
+  activity: 'Outings',
   restaurant: 'Restaurants',
   dish: 'Dishes to Make',
   film: 'Films & Shows',
@@ -238,7 +239,7 @@ export function activitiesToCsv(list: Activity[]): string {
 const localDate = (value: string) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value).toLocaleDateString('en-AU')
 
 export function activitiesToMarkdown(list: Activity[], now: Date = new Date()): string {
-  const lines = ['# To-Do Together', '', `*Exported ${now.toLocaleDateString('en-AU')}*`, '']
+  const lines = ['# Activities', '', `*Exported ${now.toLocaleDateString('en-AU')}*`, '']
   for (const category of ACTIVITY_CATEGORIES) {
     const items = list.filter((a) => a.category === category)
     if (!items.length) continue

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const CATEGORY_LABELS: Record<string, string> = {
   location: "Locations",
-  activity: "Activities",
+  activity: "Outings",
   restaurant: "Restaurants",
   dish: "Dishes to Make",
   film: "Films & Shows",
@@ -78,7 +78,7 @@ export async function GET(request: Request) {
       return new NextResponse(JSON.stringify(data, null, 2), {
         headers: {
           "Content-Type": "application/json",
-          "Content-Disposition": `attachment; filename="to-do-together-${new Date().toISOString().split("T")[0]}.json"`,
+          "Content-Disposition": `attachment; filename="activities-${new Date().toISOString().split("T")[0]}.json"`,
         },
       });
     }
@@ -139,7 +139,7 @@ export async function GET(request: Request) {
       return new NextResponse(csv, {
         headers: {
           "Content-Type": "text/csv",
-          "Content-Disposition": `attachment; filename="to-do-together-${new Date().toISOString().split("T")[0]}.csv"`,
+          "Content-Disposition": `attachment; filename="activities-${new Date().toISOString().split("T")[0]}.csv"`,
         },
       });
     }
@@ -147,7 +147,7 @@ export async function GET(request: Request) {
     if (format === "markdown") {
       // Markdown document export - grouped by category, then by status
       const lines: string[] = [];
-      lines.push("# To-Do Together");
+      lines.push("# Activities");
       lines.push("");
       lines.push(`*Exported ${new Date().toLocaleDateString()}*`);
       lines.push("");
@@ -251,7 +251,7 @@ export async function GET(request: Request) {
       return new NextResponse(markdown, {
         headers: {
           "Content-Type": "text/markdown",
-          "Content-Disposition": `attachment; filename="to-do-together-${new Date().toISOString().split("T")[0]}.md"`,
+          "Content-Disposition": `attachment; filename="activities-${new Date().toISOString().split("T")[0]}.md"`,
         },
       });
     }

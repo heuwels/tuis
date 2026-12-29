@@ -5,7 +5,7 @@ import type { Media, TitleMatch } from '@/components/together/media'
 import { ApiError, type Transport } from './http'
 
 // ════════════════════════════════════════════════════════════════════════════
-// together ("To-Do Together": things a couple wants to do together)
+// Activities ("Together" before: things a couple wants to do together)
 // GLOBAL: not household-scoped. Table `activities` in src/lib/db/schema.ts.
 // ════════════════════════════════════════════════════════════════════════════
 /**
