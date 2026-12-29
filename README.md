@@ -13,101 +13,175 @@ Tuis has two parts:
 
 The screenshots show the demo of the app. On a computer, the app has a side bar and two columns. On a phone, it has tabs at the bottom. The other areas open from **More**.
 
+<p>
+<img src="docs/screenshots/01-dashboard-mobile.png" alt="Home on a phone" width="260">
+<img src="docs/screenshots/02-tasks-mobile.png" alt="Chores on a phone" width="260">
+<img src="docs/screenshots/14-more-mobile.png" alt="All the areas on a phone" width="260">
+</p>
+
 ### Home
-The chores to do now, tonight's meal, the shopping and the chores done this week.
+The chores to do now, tonight's meal, the shopping, the bills that are near and the chores done this week.
 
 ![Home](docs/screenshots/01-dashboard.png)
 
 <details>
-<summary>Phone and dark mode</summary>
+<summary>Dark mode</summary>
 
-![Home on a phone](docs/screenshots/01-dashboard-mobile.png)
 ![Home in dark mode](docs/screenshots/01-dashboard-dark.png)
 </details>
 
 ### Chores
-Chores in groups: late, today, this week, later and when needed. Swipe a chore to mark it done or to snooze it.
+Chores in groups: late, today, this week, later and when needed. Swipe a chore to mark it done or to snooze it. You can undo it from the message at the bottom. A chore can belong to an appliance.
 
 ![Chores](docs/screenshots/02-tasks.png)
-
-<details>
-<summary>Phone</summary>
-
-![Chores on a phone](docs/screenshots/02-tasks-mobile.png)
-</details>
 
 ### Shopping
 Shopping lists with colours, quantities and suggestions. On a phone, the lists work with no connection. Tuis sends the changes when it can reach the server again.
 
 ![Shopping](docs/screenshots/03-shopping.png)
 
-<details>
-<summary>Phone</summary>
-
-![Shopping on a phone](docs/screenshots/03-shopping-mobile.png)
-</details>
+<p>
+<img src="docs/screenshots/03-shopping-mobile.png" alt="Shopping on a phone" width="260">
+<img src="docs/screenshots/03-shopping-offline-mobile.png" alt="Shopping with no connection" width="260">
+</p>
 
 ### Meals and recipes
-A meal plan for the week. Recipes have ingredients in sections, scaling and a cook mode.
+A meal plan for the week. One button puts the ingredients on a shopping list. Recipes have ingredients in sections, scaling, prep reminders and a cook mode.
 
 ![Meals](docs/screenshots/04-meals.png)
-![Recipes](docs/screenshots/05-recipes.png)
+![A recipe](docs/screenshots/05-recipes.png)
 
-<details>
-<summary>Phone</summary>
-
-![Meals on a phone](docs/screenshots/04-meals-mobile.png)
-</details>
-
-### Appliances, vendors and quotes
-Warranties, manuals and the service history of each appliance. Vendors with call, email and website actions. Quotes with a cost breakdown and the Home Maintenance budget from Actual Budget.
-
-| Appliances | Vendors |
-|------------|---------|
-| ![Appliances](docs/screenshots/06-appliances.png) | ![Vendors](docs/screenshots/07-vendors.png) |
-
-![Quotes](docs/screenshots/08-quotes.png)
-
-### Projects
-Jobs around the house, planned with Claude. Each project has a price list, the equipment, the method in steps, diagrams, charts and the open questions. Tick off what you buy and what you do. Make chores from the steps. See "Plan a project with Claude" below.
-
-### Site plan and inventory
-A drawing of the block and the house with real sizes, which Claude draws from a photo. The inventory lists your tools and gear, and the room or the building that each thing is in. See "Draw the site plan with Claude" below.
-
-### Vehicles
-Rego, insurance and warranty dates, a fuel log, fuel economy and services.
-
-![Vehicles](docs/screenshots/12-vehicles.png)
-
-### Finance
-Finance has three parts:
-
-- **Recurring costs**: insurance, bills, subscriptions and memberships. Tuis keeps each price, so you can see how much a renewal went up. It shows the cost per month and per year, and it reminds you before the due date. A cost for a vehicle sets the rego date or the insurance date of that vehicle.
-- **Property**: equity, loan payments, rates, valuations and income.
-- **Expenses**: the costs that come once, by category and month.
-
-![Finance](docs/screenshots/13-finance.png)
+<p>
+<img src="docs/screenshots/04-meals-mobile.png" alt="Meals on a phone" width="260">
+<img src="docs/screenshots/05-cook-mobile.png" alt="Cook mode" width="260">
+</p>
 
 ### Together
 A shared list of things to do as a couple: places, restaurants, films, dishes and activities.
 
 ![Together](docs/screenshots/09-together.png)
 
+<details>
+<summary>Phone</summary>
+
+![Together on a phone](docs/screenshots/09-together-mobile.png)
+</details>
+
+### Vehicles
+Rego, insurance and warranty dates, a fuel log, services and the full running cost. The charts show the fuel economy, the price of fuel, the spending and the distance.
+
+![Vehicles](docs/screenshots/12-vehicles.png)
+
+**Quick refuel** records a fill-up at the pump. On a phone, take a photo of the odometer and a photo of the pump, and Tuis reads the numbers. With no reception, the fill-up waits on the phone. A widget opens this screen from the home screen of the phone.
+
+<p>
+<img src="docs/screenshots/12-refuel-mobile.png" alt="Quick refuel" width="260">
+<img src="docs/screenshots/12-vehicles-mobile.png" alt="A vehicle on a phone" width="260">
+</p>
+
+<details>
+<summary>The full vehicle page</summary>
+
+![The full vehicle page, with the fuel charts](docs/screenshots/12-vehicles-full.png)
+</details>
+
+### Projects
+Jobs around the house, planned with Claude. Each project has a price list, the equipment, the method in steps, diagrams, charts and the open questions. Tick off what you buy and what you do. Make chores from the steps. See "Plan a project with Claude" below.
+
+![A project](docs/screenshots/15-projects.png)
+
+A project can wait for other projects. The timeline shows the dates, the order, the finish date and the cost in each month. See "Put the projects in order" below.
+
+![The timeline and the cost of the projects](docs/screenshots/15-timeline.png)
+
+<details>
+<summary>Materials, method and site plan of a project</summary>
+
+![Materials](docs/screenshots/15-project-materials.png)
+![Method with diagrams](docs/screenshots/15-project-method.png)
+![The changes to the site plan](docs/screenshots/15-project-site.png)
+</details>
+
+<details>
+<summary>Phone</summary>
+
+![The timeline on a phone](docs/screenshots/15-timeline-mobile.png)
+</details>
+
+### Site plan
+A drawing of the block and the house with real sizes, which Claude draws from a photo. See "Draw the site plan with Claude" below.
+
+![Site plan](docs/screenshots/16-site.png)
+
+### Inventory
+Your tools and gear, and the room or the building that each thing is in.
+
+![Inventory](docs/screenshots/17-inventory.png)
+
+### Appliances, vendors and quotes
+Warranties, manuals, linked chores and the service history of each appliance. Vendors with call, email and website actions. Quotes with a cost breakdown and the Home Maintenance budget from Actual Budget.
+
+![Appliances](docs/screenshots/06-appliances.png)
+![Vendors](docs/screenshots/07-vendors.png)
+![Quotes](docs/screenshots/08-quotes.png)
+
+<details>
+<summary>Phone</summary>
+
+![Quotes on a phone](docs/screenshots/08-quotes-mobile.png)
+</details>
+
+### Finance
+Finance has three parts.
+
+![Finance](docs/screenshots/13-finance.png)
+
+**Recurring costs** has the insurance, bills, subscriptions and memberships. It shows the cost per month and per year, and it reminds you before the due date. A cost for a vehicle sets the rego date or the insurance date of that vehicle.
+
+![Recurring costs](docs/screenshots/13-recurring.png)
+
+Tuis keeps each price, so you can see how much a renewal went up.
+
+![The price history of an insurance](docs/screenshots/13-recurring-cost.png)
+
+**Property** has the equity, loan payments, rates, valuations and income.
+
+<details>
+<summary>The property page, with the equity charts</summary>
+
+![Property](docs/screenshots/13-property.png)
+</details>
+
+**Expenses** has the costs that come once, by category and month.
+
+![Expenses](docs/screenshots/13-expenses.png)
+
 ### Stats
-The charts of the house on one screen: home equity, loan to value, mortgage payments, recurring costs, fuel economy and household expenses. Each section opens the screen with its records.
+The charts of the house on one screen. Each section opens the screen with its records.
+
+- **Property**: equity, home value, loan to value, payments, income and repayments.
+- **Recurring costs**: the cost per month and per year, for each type.
+- **Fuel, for each vehicle**: economy, spending, price and distance.
+- **Household expenses**: the last 12 months, by category.
 
 ![Stats](docs/screenshots/10-stats.png)
+
+<details>
+<summary>The full stats page</summary>
+
+![The full stats page](docs/screenshots/10-stats-full.png)
+</details>
+
+<details>
+<summary>Phone</summary>
+
+![Stats on a phone](docs/screenshots/10-stats-mobile.png)
+</details>
 
 ### Settings
 People, households, device pairing, access tokens, Google Calendar, the calendar feed, reminders and the theme.
 
 ![Settings](docs/screenshots/11-settings.png)
-
-<details>
-<summary>More, on a phone</summary>
-
-![More on a phone](docs/screenshots/14-more-mobile.png)
-</details>
 
 ## Getting Started
 

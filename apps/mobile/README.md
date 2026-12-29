@@ -113,3 +113,15 @@ TUIS_LIVE_SERVER=http://127.0.0.1:3001 npx vitest run tests/live.test.ts
 The app uses EAS. The bundle ID is `com.lukeboyle.tuis`.
 
 `store/RELEASE.md` gives the steps for both stores. `store/listing.md` has the text of the store pages and the notes for App Review. The privacy policy is `PRIVACY.md` in the root of the repo.
+
+## Screenshots for the README
+
+`scripts/docs-screenshots.mjs` saves all the images in `docs/screenshots`. It uses the web build with the demo and a fixed date. Run these commands in `apps/mobile` after you change a screen:
+
+```bash
+npm run build:web
+node scripts/docs-screenshots.mjs          # All the images
+node scripts/docs-screenshots.mjs stats    # Only the images with "stats" in the name
+```
+
+Look at the images before you commit them. `store/screenshots/README.md` describes the images for the app stores.

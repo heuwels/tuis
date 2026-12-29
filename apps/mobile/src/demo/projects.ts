@@ -50,7 +50,7 @@ const SITE_PLAN = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"
 <text x="390" y="18" text-anchor="end" fill="#4a453d">N ↑</text>
 </svg>`
 
-const CROSS_SECTION = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 170" font-family="sans-serif" font-size="11">
+const CROSS_SECTION = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 170" font-family="sans-serif" font-size="11">
 <rect x="20" y="30" width="300" height="20" fill="#b9b1a3" stroke="#6b6355"/>
 <text x="330" y="44" fill="#3d382f">Pavers 40 mm</text>
 <rect x="20" y="50" width="300" height="15" fill="#e9d9a6" stroke="#a8925a"/>
