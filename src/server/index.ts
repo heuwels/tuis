@@ -2,6 +2,7 @@ import path from "path";
 import * as Sentry from "@sentry/bun";
 import { getDbPath } from "@/lib/db";
 import { backupDatabase } from "@/lib/db/backup";
+import { maxUploadBytes } from "@/lib/storage";
 import { createApp } from "./app";
 
 // The Tuis server. Run it with Bun:
@@ -26,8 +27,8 @@ const app = await createApp({
 const server = Bun.serve({
   port: Number(process.env.PORT || 3000),
   hostname: process.env.TUIS_HOST || "0.0.0.0",
-  // Uploads can be up to MAX_UPLOAD_SIZE_MB (10 MB). Allow some room.
-  maxRequestBodySize: 64 * 1024 * 1024,
+  // A form with a file is a little larger than the file. Allow some room.
+  maxRequestBodySize: Math.max(64 * 1024 * 1024, maxUploadBytes() + 4 * 1024 * 1024),
   idleTimeout: 120,
   fetch: app.fetch,
 });

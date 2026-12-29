@@ -94,6 +94,8 @@ describe("routeAccess", () => {
   it("lets any token use MCP and uploads", () => {
     expect(routeAccess("/api/mcp", "POST")).toEqual({ kind: "any-token" });
     expect(routeAccess("/api/uploads/a/b.jpg", "GET")).toEqual({ kind: "any-token" });
+    expect(routeAccess("/api/files/abc", "GET")).toEqual({ kind: "public" });
+    expect(routeAccess("/api/households/1/appliances/2/files", "POST")).toEqual({ kind: "scope", scope: "appliances:write" });
   });
 });
 

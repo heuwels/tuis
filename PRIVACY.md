@@ -1,6 +1,6 @@
 # Privacy policy of the Tuis app
 
-Last change: 29 December 2026.
+Last change: 30 December 2026.
 
 This policy covers the Tuis app for iOS, Android and the web. Luke Boyle publishes the app.
 
@@ -35,8 +35,9 @@ That person can connect the server to other services, such as Google Calendar, T
 
 ## Permissions
 
-- **Camera:** the app reads the pairing QR code from your server, and keeps no picture of it. You can also take photos of the odometer and the pump at a fill-up. Your phone reads the numbers in the photos. The app sends the photos only to your server.
-- **Photos:** you can choose a photo for a recipe or for the site plan. The app sends only that photo to your server.
+- **Camera:** the app reads the pairing QR code from your server, and keeps no picture of it. You can also take photos of the odometer and the pump at a fill-up. Your phone reads the numbers in the photos. You can take a photo of a recipe or of a document too. The app sends the photos only to your server.
+- **Photos:** you can choose a photo for a recipe, for a document of an appliance, or for the site plan. The app sends only that photo to your server.
+- **Files:** you can choose a file, for example the manual of an appliance. The app sends only that file to your server.
 - **Notifications:** the app makes the reminders on your device. It uses no push service.
 - **Local network:** the app uses it to connect to a server in your home.
 

@@ -1,9 +1,7 @@
 import { NextResponse } from "@/lib/http";
-import { put } from "@/lib/storage";
+import { maxUploadBytes, put, validCategory } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
-
-const MAX_SIZE = (parseInt(process.env.MAX_UPLOAD_SIZE_MB || "10") || 10) * 1024 * 1024;
 
 const ALLOWED_TYPES = new Set([
   "image/jpeg",
@@ -19,6 +17,10 @@ export async function POST(request: Request) {
     const file = formData.get("file") as File | null;
     const category = (formData.get("category") as string) || "general";
 
+    if (!validCategory(category)) {
+      return NextResponse.json({ error: "Invalid category" }, { status: 400 });
+    }
+
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
@@ -30,9 +32,10 @@ export async function POST(request: Request) {
       );
     }
 
-    if (file.size > MAX_SIZE) {
+    const max = maxUploadBytes();
+    if (file.size > max) {
       return NextResponse.json(
-        { error: `File exceeds maximum size of ${MAX_SIZE / 1024 / 1024}MB` },
+        { error: `File exceeds maximum size of ${max / 1024 / 1024}MB` },
         { status: 400 }
       );
     }

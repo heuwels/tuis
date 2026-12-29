@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { appliances, tasks, completions } from "@/lib/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { validateApiRequest } from "@/lib/auth/validate";
+import { deleteFilesOf, listFiles } from "@/lib/files";
 import { parsePlace } from "@/lib/site/store";
 
 export const dynamic = "force-dynamic";
@@ -70,6 +71,7 @@ export async function GET(
       ...appliance,
       tasks: linkedTasks,
       serviceHistory,
+      files: await listFiles("appliance", applianceId),
     });
   } catch (error) {
     console.error("Error fetching appliance:", error);
@@ -178,6 +180,7 @@ export async function DELETE(
     await db
       .delete(appliances)
       .where(eq(appliances.id, applianceId));
+    await deleteFilesOf("appliance", applianceId);
 
     return NextResponse.json({ success: true });
   } catch (error) {

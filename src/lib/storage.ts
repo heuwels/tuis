@@ -12,6 +12,21 @@ const MIME_TYPES: Record<string, string> = {
   ".pdf": "application/pdf",
 };
 
+/** The extension that the server gives to a file of each type. */
+export const EXTENSIONS: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
+  "application/pdf": ".pdf",
+};
+
+/** The size limit of a file. MAX_UPLOAD_SIZE_MB sets it. src/server/index.ts allows this and some room. */
+export const maxUploadBytes = () => (parseInt(process.env.MAX_UPLOAD_SIZE_MB || "50") || 50) * 1024 * 1024;
+
+/** A category is one folder name, so that a file cannot go outside the uploads folder. */
+export const validCategory = (category: string) => /^[\w-]{1,50}$/.test(category);
+
 const ALLOWED_EXTENSIONS = new Set(Object.keys(MIME_TYPES));
 
 function getUploadRoot(): string {
@@ -26,6 +41,7 @@ function safePath(key: string): string | null {
 }
 
 export function put(category: string, filename: string, data: Buffer): string {
+  if (!validCategory(category)) throw new Error("Invalid category");
   const ext = path.extname(filename).toLowerCase();
   if (!ALLOWED_EXTENSIONS.has(ext)) {
     throw new Error(`Disallowed file extension: ${ext}`);

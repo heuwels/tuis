@@ -100,8 +100,10 @@ export function ApplianceFormSheet({ open, appliance, onClose, onSaved }: { open
       </Row>
       <DateField label="Purchase date" value={draft.purchaseDate} onChange={(v) => set('purchaseDate', v)} quick="past" />
       <DateField label="Warranty expiry" value={draft.warrantyExpiry} onChange={(v) => set('warrantyExpiry', v)} quick="future" testID="appliance-warranty" />
-      <Field label="Manual link" value={draft.manualUrl} onChangeText={(v) => set('manualUrl', v)} placeholder="https://" autoCapitalize="none" keyboardType="url" />
-      <Field label="Warranty document link" value={draft.warrantyDocUrl} onChangeText={(v) => set('warrantyDocUrl', v)} placeholder="https://" autoCapitalize="none" keyboardType="url" />
+      {/* Documents took the place of the links. A link that exists can still change. */}
+      {appliance?.manualUrl ? <Field label="Manual link" value={draft.manualUrl} onChangeText={(v) => set('manualUrl', v)} placeholder="https://" autoCapitalize="none" keyboardType="url" /> : null}
+      {appliance?.warrantyDocUrl ? <Field label="Warranty document link" value={draft.warrantyDocUrl} onChangeText={(v) => set('warrantyDocUrl', v)} placeholder="https://" autoCapitalize="none" keyboardType="url" /> : null}
+      {!appliance ? <Muted>Add the manual, the warranty and the receipt after you save the appliance.</Muted> : null}
       <Field label="Notes" value={draft.notes} onChangeText={(v) => set('notes', v)} multiline />
       {error && (
         <Muted style={{ color: c.error }} role="alert">

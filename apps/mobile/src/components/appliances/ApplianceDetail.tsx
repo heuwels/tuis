@@ -2,14 +2,16 @@ import { Ionicons } from '@expo/vector-icons'
 import { useRouter, type Href } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
-import { useAppliance, useDeleteAppliance, useVendors } from '@/api/house'
+import { houseKeys, useAppliance, useDeleteAppliance, useVendors } from '@/api/house'
 import { confirm } from '@/components/chores/ChoreSheets'
 import { Button, Card, Divider, ErrorState, Loading, Muted, Row, SectionHeader, Text } from '@/components/ui'
+import { FileSection } from '@/components/files/FileSection'
 import { placeOf, usePlaceName } from '@/components/site/PlacePicker'
 import { totalCost } from '@/components/vendors/contact'
 import { money } from '@/components/quotes/money'
 import { relativeDay } from '@/lib/dates'
 import { radius, space, useColors } from '@/lib/theme'
+import { useHouseholdId } from '@/lib/identity'
 import { WARRANTY_TONES, WarrantyPill } from './ApplianceCard'
 import { ApplianceFormSheet } from './ApplianceForm'
 import { LinkChoresSheet } from './LinkChoresSheet'
@@ -20,6 +22,7 @@ import { KEEP_MAIN } from '@/lib/nav'
 export function ApplianceDetail({ id, onDeleted }: { id: number; onDeleted?: () => void }) {
   const c = useColors()
   const router = useRouter()
+  const hid = useHouseholdId()
   const appliance = useAppliance(id)
   const vendors = useVendors()
   const remove = useDeleteAppliance()
@@ -38,7 +41,8 @@ export function ApplianceDetail({ id, onDeleted }: { id: number; onDeleted?: () 
 
   const onDelete = async () => {
     const linked = a.tasks.length ? ` Its ${a.tasks.length} linked ${a.tasks.length === 1 ? 'chore stays' : 'chores stay'}, with no appliance.` : ''
-    if (await confirm(`Delete "${a.name}"?`, `You cannot undo this.${linked}`, 'Delete')) remove.mutate(a.id, { onSuccess: onDeleted })
+    const docs = a.files?.length ? ' This also deletes its documents.' : ''
+    if (await confirm(`Delete "${a.name}"?`, `You cannot undo this.${docs}${linked}`, 'Delete')) remove.mutate(a.id, { onSuccess: onDeleted })
   }
 
   return (
@@ -82,12 +86,15 @@ export function ApplianceDetail({ id, onDeleted }: { id: number; onDeleted?: () 
         {place ? <Fact label="On the site plan" value={place} /> : null}
       </Facts>
 
+      {/* Links from before Tuis kept the documents. */}
       {(a.manualUrl || a.warrantyDocUrl) && (
         <Row style={{ flexWrap: 'wrap', alignItems: 'stretch' }}>
-          {a.manualUrl ? <ActionTile icon="document-text-outline" label="Manual" detail="Open the manual" onPress={() => openLink(a.manualUrl!)} testID="open-manual" /> : null}
-          {a.warrantyDocUrl ? <ActionTile icon="shield-checkmark-outline" label="Warranty" detail="Open the document" onPress={() => openLink(a.warrantyDocUrl!)} testID="open-warranty" /> : null}
+          {a.manualUrl ? <ActionTile icon="document-text-outline" label="Manual" detail="Open the link" onPress={() => openLink(a.manualUrl!)} testID="open-manual" /> : null}
+          {a.warrantyDocUrl ? <ActionTile icon="shield-checkmark-outline" label="Warranty" detail="Open the link" onPress={() => openLink(a.warrantyDocUrl!)} testID="open-warranty" /> : null}
         </Row>
       )}
+
+      {a.files ? <FileSection files={a.files} record={`/api/households/${hid}/appliances/${a.id}`} refresh={houseKeys.appliance(hid, a.id)} /> : null}
 
       {a.notes ? <NotesBox text={a.notes} /> : null}
 

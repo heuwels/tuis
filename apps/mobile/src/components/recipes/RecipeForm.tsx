@@ -1,6 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
 import { Image } from 'expo-image'
-import * as ImagePicker from 'expo-image-picker'
 import { useState } from 'react'
 import { View } from 'react-native'
 import { useImportRecipe, useSaveRecipe } from '@/api/hooks'
@@ -9,6 +8,7 @@ import { INGREDIENT_UNITS } from '@/api/types'
 import { storedImageSource, uploadFile, type PickedFile } from '@/api/uploads'
 import { Button, Chip, Field, IconButton, Muted, Row, Sheet, Text } from '@/components/ui'
 import { useConnection } from '@/lib/connection'
+import { canTakePhoto, choosePhoto, takePhoto } from '@/lib/photos'
 import { blankStep, dayLabel, PREP_DAY_CHOICES, stepsToSend, type StepDraft } from '@/lib/prepSteps'
 import { radius, space, useColors } from '@/lib/theme'
 
@@ -69,13 +69,12 @@ function PhotoPicker({ value, onChange }: { value: string; onChange: (value: str
   const [problem, setProblem] = useState<string | null>(null)
   const preview = storedImageSource(connection, value.trim())
 
-  const choose = async () => {
+  const demo = connection?.mode === 'demo'
+  const choose = (pick: () => Promise<PickedFile | null>) => async () => {
     setProblem(null)
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, base64: connection?.mode === 'demo' })
-      if (result.canceled || !result.assets[0]) return
-      const a = result.assets[0]
-      upload.mutate({ uri: a.uri, name: a.fileName, type: a.mimeType, file: a.file, base64: a.base64 }, { onSuccess: (r) => onChange(r.key) })
+      const file = await pick()
+      if (file) upload.mutate(file, { onSuccess: (r) => onChange(r.key) })
     } catch (e) {
       setProblem(e instanceof Error ? e.message : 'Tuis cannot open your photos.')
     }
@@ -91,7 +90,8 @@ function PhotoPicker({ value, onChange }: { value: string; onChange: (value: str
         <Image source={preview} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg, backgroundColor: c.surface2 }} contentFit="cover" accessibilityLabel="Recipe photo" />
       ) : null}
       <Row style={{ flexWrap: 'wrap' }}>
-        <Button label={value ? 'Choose a different photo' : 'Choose a photo'} kind="secondary" icon="image-outline" busy={upload.isPending} onPress={choose} testID="recipe-photo" />
+        <Button label={value ? 'Choose a different photo' : 'Choose a photo'} kind="secondary" icon="image-outline" busy={upload.isPending} onPress={choose(() => choosePhoto(demo))} testID="recipe-photo" />
+        {canTakePhoto ? <Button label="Take a photo" kind="secondary" icon="camera-outline" disabled={upload.isPending} onPress={choose(() => takePhoto(demo))} /> : null}
         {value ? <Button label="Remove the photo" kind="ghost" icon="trash-outline" onPress={() => onChange('')} /> : null}
       </Row>
       <Field
@@ -217,6 +217,7 @@ export function RecipeFormSheet({ open, recipe, onClose, onSaved }: { open: bool
         </View>
       )}
       <Field label="Name" value={draft.name} onChangeText={(v) => set('name', v)} testID="recipe-name" />
+      <PhotoPicker value={draft.imageUrl} onChange={(v) => set('imageUrl', v)} />
       <Field label="Description" value={draft.description} onChangeText={(v) => set('description', v)} multiline />
       <Row style={{ flexWrap: 'wrap' }}>
         {(['main', 'side', 'dessert'] as const).map((cat) => (
@@ -260,7 +261,6 @@ export function RecipeFormSheet({ open, recipe, onClose, onSaved }: { open: bool
       </View>
       <PrepSteps steps={draft.steps} onChange={(steps) => set('steps', steps)} />
       <Field label="Method (one step on each line)" value={draft.instructions} onChangeText={(v) => set('instructions', v)} multiline style={{ minHeight: 160 }} />
-      <PhotoPicker value={draft.imageUrl} onChange={(v) => set('imageUrl', v)} />
       {error && <Muted style={{ color: c.error }}>{error}</Muted>}
     </Sheet>
   )

@@ -250,6 +250,20 @@ export type RecipeIngredient = typeof recipeIngredients.$inferSelect;
 export type NewRecipeIngredient = typeof recipeIngredients.$inferInsert;
 export type MealPlan = typeof mealPlan.$inferSelect;
 export type NewMealPlan = typeof mealPlan.$inferInsert;
+/** A file that belongs to a record. The data is in the uploads folder. See src/lib/files.ts. */
+export const files = sqliteTable("files", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  ownerType: text("owner_type").notNull(), // appliance
+  ownerId: integer("owner_id").notNull(),
+  kind: text("kind").notNull().default("other"), // manual, warranty, receipt, other
+  name: text("name").notNull(),
+  key: text("key").notNull().unique(), // the path in the uploads folder
+  contentType: text("content_type").notNull(),
+  size: integer("size").notNull(),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+});
+
+export type StoredFile = typeof files.$inferSelect;
 export type Activity = typeof activities.$inferSelect;
 export type NewActivity = typeof activities.$inferInsert;
 export type Appliance = typeof appliances.$inferSelect;

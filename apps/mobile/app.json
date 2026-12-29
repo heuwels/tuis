@@ -15,7 +15,7 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "NSCameraUsageDescription": "Tuis uses the camera to scan the pairing QR code from your Tuis server, and to read the odometer and the pump at a fill-up.",
+        "NSCameraUsageDescription": "Tuis uses the camera to scan the pairing QR code from your Tuis server, to read the odometer and the pump at a fill-up, and to take photos of recipes and documents.",
         "UIApplicationShortcutItems": [
           {
             "UIApplicationShortcutItemType": "tuis://refuel",
@@ -95,14 +95,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Tuis uses your photo library to add a photo to a recipe or to the site plan.",
+          "photosPermission": "Tuis uses your photo library to add a photo to a recipe, to an appliance or to the site plan.",
           "microphonePermission": false
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Tuis uses the camera to scan the pairing QR code from your Tuis server, and to read the odometer and the pump at a fill-up.",
+          "cameraPermission": "Tuis uses the camera to scan the pairing QR code from your Tuis server, to read the odometer and the pump at a fill-up, and to take photos of recipes and documents.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

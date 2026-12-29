@@ -91,7 +91,7 @@ To review the app with no server:
 
 The demo has sample data for each area of the app. It sends no data to a server, and it keeps changes only until the app closes. The import of a recipe from a web page needs a server, so the demo shows a message for it.
 
-The camera reads the pairing QR code of a server. It also takes the photos of a fill-up: open Vehicles and tap "Quick refuel". The phone reads the numbers in the photos. The photos go only to the server of the household. The photo library is only for a photo of a recipe or of the site plan. The app asks for the local network because most of these servers are in the home of the user.
+The camera reads the pairing QR code of a server. It also takes the photos of a fill-up: open Vehicles and tap "Quick refuel". The phone reads the numbers in the photos. The photos go only to the server of the household. The camera can also take a photo of a recipe or of a document. The photo library is only for a photo of a recipe, of a document of an appliance, or of the site plan. The app asks for the local network because most of these servers are in the home of the user.
 ```
 
 ## Google Play

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useTransport } from '@/lib/connection'
 import { useHouseholdId } from '@/lib/identity'
+import type { FileInfo } from './files'
 import type { Transport } from './http'
 import type { CreatedBody, SuccessBody, Task } from './types'
 
@@ -44,6 +45,8 @@ export interface ServiceHistoryItem {
 export interface ApplianceWithDetails extends Appliance {
   tasks: Task[]
   serviceHistory: ServiceHistoryItem[]
+  /** The documents. An older server does not send them. */
+  files?: FileInfo[]
 }
 
 export interface ApplianceWriteRequest {

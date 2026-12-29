@@ -2,6 +2,7 @@
 // The routes follow the handlers in src/app/api/households/[householdId]/{appliances,vendors,quotes}
 // and src/app/api/quotes/budget of the Tuis server.
 import { ApiError } from '@/api/http'
+import type { FileInfo } from '@/api/files'
 import type { Appliance, Quote, QuoteBudget, ServiceHistoryItem, Vendor } from '@/api/house'
 import { addDays, todayIso } from '@/lib/dates'
 import { demoPlace } from './place'
@@ -19,7 +20,11 @@ interface Job {
   cost: string | null
 }
 
+/** A document of an appliance. `url` is the file on this device. The sample documents have none. */
+type DemoFile = FileInfo & { applianceId: number; url: string | null }
+
 export interface HouseState {
+  files: DemoFile[]
   appliances: Appliance[]
   vendors: Vendor[]
   quotes: QuoteRow[]
@@ -85,12 +90,20 @@ function seed(core: DemoDb): HouseState {
     updatedAt: at(updated),
   })
   const appliances = [
-    appliance(801, 'Dishwasher', 'Kitchen', 'Bosch', 'SMS6ZCI42A', -700, 30, 'https://www.bosch-home.com.au/support', null, 'Clean the filter each month.', -1),
-    appliance(802, 'Fridge', 'Kitchen', 'Fisher & Paykel', 'RF610ADX5', -1500, -400, 'https://www.fisherpaykel.com/au/help', null, null, -5),
-    appliance(803, 'Washing machine', 'Laundry', 'LG', 'WV9-1410W', -200, 1625, null, 'https://www.lg.com/au/support/warranty', 'Five year parts and labour warranty.', -8),
+    appliance(801, 'Dishwasher', 'Kitchen', 'Bosch', 'SMS6ZCI42A', -700, 30, null, null, 'Clean the filter each month.', -1),
+    appliance(802, 'Fridge', 'Kitchen', 'Fisher & Paykel', 'RF610ADX5', -1500, -400, null, null, null, -5),
+    appliance(803, 'Washing machine', 'Laundry', 'LG', 'WV9-1410W', -200, 1625, null, null, 'Five year parts and labour warranty.', -8),
     appliance(804, 'Split system air conditioner', 'Living Room', 'Daikin', 'FTXM50', -900, 900, 'https://www.daikin.com.au/support', null, 'Service each autumn.', -30),
     appliance(805, 'Lawn mower', 'Garage', 'Victa', 'Corvette 200', -1200, null, null, null, 'Use unleaded fuel.', -24),
     appliance(806, 'Oven', 'Kitchen', 'Westinghouse', 'WVE665S', -2000, -900, null, null, null, -60),
+  ]
+
+  const file = (id: number, applianceId: number, kind: string, name: string, size: number): DemoFile => ({ id, applianceId, kind, name, contentType: 'application/pdf', size, createdAt: stamp, url: null })
+  const files = [
+    file(8101, 801, 'manual', 'Bosch dishwasher manual.pdf', 4_821_000),
+    file(8102, 801, 'receipt', 'Receipt.pdf', 184_000),
+    file(8103, 802, 'manual', 'Fridge user guide.pdf', 7_340_000),
+    file(8104, 803, 'warranty', 'LG five year warranty.pdf', 512_000),
   ]
 
   // Link some of the core chores to the appliances, as the server does with tasks.appliance_id.
@@ -137,6 +150,7 @@ function seed(core: DemoDb): HouseState {
   ]
 
   return {
+    files,
     appliances,
     vendors,
     quotes,
@@ -159,6 +173,9 @@ function serviceHistory(state: HouseState, core: DemoDb, taskIds: Set<number>): 
   const fromJobs = state.jobs.filter((j) => taskIds.has(j.taskId)).map((j) => ({ ...j, taskName: name(j.taskId) }))
   return [...fromCore, ...fromJobs].sort((a, b) => b.completedAt.localeCompare(a.completedAt))
 }
+
+const fileInfo = ({ id, kind, name, contentType, size, createdAt }: DemoFile): FileInfo => ({ id, kind, name, contentType, size, createdAt })
+const filesOf = (state: HouseState, applianceId: number) => state.files.filter((f) => f.applianceId === applianceId).map(fileInfo)
 
 function handle(state: HouseState, req: DemoRequest, core: DemoDb): unknown {
   const { parts, params, body } = req
@@ -203,7 +220,7 @@ function handle(state: HouseState, req: DemoRequest, core: DemoDb): unknown {
     case 'GET households/:id/appliances/:id': {
       const appliance = state.appliances.find((a) => a.id === id && a.householdId === hid) ?? notFound('Appliance')
       const tasks = core.tasks.filter((t) => t.applianceId === id)
-      return { ...appliance, tasks, serviceHistory: serviceHistory(state, core, new Set(tasks.map((t) => t.id))) }
+      return { ...appliance, tasks, serviceHistory: serviceHistory(state, core, new Set(tasks.map((t) => t.id))), files: filesOf(state, id) }
     }
     case 'PUT households/:id/appliances/:id': {
       const appliance = state.appliances.find((a) => a.id === id && a.householdId === hid) ?? notFound('Appliance')
@@ -226,6 +243,28 @@ function handle(state: HouseState, req: DemoRequest, core: DemoDb): unknown {
       if (!state.appliances.some((a) => a.id === id && a.householdId === hid)) notFound('Appliance')
       for (const t of core.tasks) if (t.applianceId === id) t.applianceId = null
       state.appliances = state.appliances.filter((a) => a.id !== id)
+      state.files = state.files.filter((f) => f.applianceId !== id)
+      return ok
+    }
+
+    // The server gets form data here. The demo gets the facts of the file. See postFile in src/api/uploads.ts.
+    case 'POST households/:id/appliances/:id/files': {
+      if (!state.appliances.some((a) => a.id === id && a.householdId === hid)) notFound('Appliance')
+      const added: DemoFile = { id: req.id(), applianceId: id, kind: body.kind, name: body.name, contentType: body.contentType, size: body.size, createdAt: req.now(), url: body.url ?? null }
+      state.files.push(added)
+      return fileInfo(added)
+    }
+    case 'GET households/:id/appliances/:id/files':
+      return filesOf(state, id)
+    case 'GET households/:id/appliances/:id/files/:id/link': {
+      const found = state.files.find((f) => f.id === Number(parts[5]) && f.applianceId === id) ?? notFound('File')
+      if (!found.url) throw new ApiError(404, 'The sample documents have no file. Add your own to try it.')
+      return { url: found.url }
+    }
+    case 'DELETE households/:id/appliances/:id/files/:id': {
+      const fileId = Number(parts[5])
+      if (!state.files.some((f) => f.id === fileId && f.applianceId === id)) notFound('File')
+      state.files = state.files.filter((f) => f.id !== fileId)
       return ok
     }
 

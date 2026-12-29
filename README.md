@@ -119,7 +119,7 @@ Your tools and gear, and the room or the building that each thing is in.
 ![Inventory](docs/screenshots/17-inventory.png)
 
 ### Appliances, vendors and quotes
-Warranties, manuals, linked chores and the service history of each appliance. Vendors with call, email and website actions. Quotes with a cost breakdown and the Home Maintenance budget from Actual Budget.
+Warranties, documents, linked chores and the service history of each appliance. Add the manual, the warranty and the receipt as a PDF or a photo. Vendors with call, email and website actions. Quotes with a cost breakdown and the Home Maintenance budget from Actual Budget.
 
 ![Appliances](docs/screenshots/06-appliances.png)
 ![Vendors](docs/screenshots/07-vendors.png)
@@ -212,6 +212,12 @@ All the data is in the data folder: the database `chore-calendar.db` and the `up
 ### Time zone
 
 The server decides which day is "today" for the due dates, the reminders and the stats. The Docker image uses `Australia/Sydney`. Set `TZ` on the container to your time zone, for example `TZ=Europe/London`.
+
+### Uploads
+
+The photos and the documents are in the `uploads` folder in the data folder. A copy of the database alone does not include them, so make a backup of the full data folder.
+
+A file can have 50 MB. `MAX_UPLOAD_SIZE_MB` sets a different limit. Tuis accepts PDF, JPEG, PNG, WebP and GIF files.
 
 ### Database copies
 

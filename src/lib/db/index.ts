@@ -675,6 +675,22 @@ function initDb(): Db {
     sqlite.exec(`ALTER TABLE activities ADD COLUMN media TEXT`);
   } catch { /* column already exists */ }
 
+  // The files that belong to a record, for example the manual of an appliance.
+  sqlite.exec(`
+    CREATE TABLE IF NOT EXISTS files (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      owner_type TEXT NOT NULL,
+      owner_id INTEGER NOT NULL,
+      kind TEXT NOT NULL DEFAULT 'other',
+      name TEXT NOT NULL,
+      key TEXT NOT NULL UNIQUE,
+      content_type TEXT NOT NULL,
+      size INTEGER NOT NULL,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS files_owner ON files(owner_type, owner_id);
+  `);
+
   // A paired device has full access. Give the device tokens the scopes of
   // the areas that came after the pairing. Safe to run again.
   grantDeviceScopes(sqlite, ["projects:read", "projects:write", "sites:read", "sites:write", "inventory:read", "inventory:write"]);

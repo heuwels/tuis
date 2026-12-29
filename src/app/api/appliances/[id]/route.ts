@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { appliances, tasks, completions } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { validateApiRequest } from "@/lib/auth/validate";
+import { deleteFilesOf } from "@/lib/files";
 import { parsePlace } from "@/lib/site/store";
 
 export const dynamic = "force-dynamic";
@@ -172,6 +173,8 @@ export async function DELETE(
         { status: 404 }
       );
     }
+
+    await deleteFilesOf("appliance", applianceId);
 
     return NextResponse.json({ success: true });
   } catch (error) {

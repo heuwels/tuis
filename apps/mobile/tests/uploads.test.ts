@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { convertFormDataAsync } from 'expo/src/winter/fetch/convertFormData'
 import { installFormDataPatch } from 'expo/src/winter/FormData'
 import { ApiError } from '@/api/http'
-import { demoUpload, fileName, fileType, isLocalUri, storedImageSource, uploadFile, uploadProblem } from '@/api/uploads'
+import { demoUpload, fileName, fileType, isLocalUri, postFile, storedImageSource, uploadFile, uploadProblem } from '@/api/uploads'
 
 vi.mock('@/lib/fileBytes', () => ({ fileBytes: async (uri: string) => (uri.includes('gone') ? Promise.reject(new Error('No file')) : new TextEncoder().encode('photo data')) }))
 
@@ -131,5 +131,28 @@ describe('uploadFile', () => {
       throw new TypeError('Failed to fetch')
     })
     await expect(uploadFile(server, { uri: 'x.jpg', file: new Blob(['x']) }, { fetchImpl })).rejects.toThrow(/cannot connect/)
+  })
+})
+
+describe('postFile', () => {
+  const pdf = { uri: 'blob:x', name: 'manual.pdf', type: 'application/pdf', file: new Blob(['x'], { type: 'application/pdf' }) }
+
+  it('posts a PDF with its fields to the record', async () => {
+    const fetchImpl = vi.fn(async () => json(201, { id: 1 }))
+    expect(await postFile(server, vi.fn(), '/api/r/files', pdf, { kind: 'manual' }, { fetchImpl })).toEqual({ id: 1 })
+    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit]
+    expect(url).toBe('https://tuis.example.com/api/r/files')
+    expect((init.body as FormData).get('kind')).toBe('manual')
+    expect(((init.body as FormData).get('file') as File).name).toBe('manual.pdf')
+  })
+
+  it('gives the demo the facts and not the file', async () => {
+    const transport = vi.fn(async () => ({ id: 2 }))
+    await postFile({ mode: 'demo' }, transport as never, '/api/r/files', pdf, { kind: 'manual' })
+    expect(transport).toHaveBeenCalledWith('POST', '/api/r/files', { kind: 'manual', name: 'manual.pdf', contentType: 'application/pdf', size: 1, url: 'blob:x' })
+  })
+
+  it('refuses a type that the server does not accept', async () => {
+    await expect(postFile(server, vi.fn(), '/x', { uri: 'a.docx' }, {}, { fetchImpl: vi.fn() })).rejects.toThrow(/Choose a PDF/)
   })
 })

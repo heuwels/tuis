@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { sizeText } from '@/components/files/logic'
 import type { Appliance, ApplianceWithDetails, Quote, QuoteBudget, Vendor, VendorWithDetails } from '@/api/house'
 import type { Task } from '@/api/types'
 import { addMonths, validDate, validUrl, warrantyDistance, warrantyStatus } from '@/components/appliances/warranty'
@@ -241,5 +242,30 @@ describe('quote money logic', () => {
     expect(budgetAfterPending(-10, 0)).toEqual({ after: -10, overBudget: true, pendingExceeds: false })
     expect(statusLabel('accepted')).toBe('Accepted')
     expect(statusLabel('odd')).toBe('Odd')
+  })
+})
+
+describe('documents of an appliance', () => {
+  const path = '/api/households/1/appliances/801'
+  const files = (db: ReturnType<typeof seed>) => (handle(db, 'GET', path, undefined) as { files: { id: number; name: string }[] }).files
+
+  it('adds, opens and deletes a document in the demo', () => {
+    const db = seed()
+    const before = files(db).length
+    const added = handle(db, 'POST', `${path}/files`, { kind: 'warranty', name: 'a.pdf', contentType: 'application/pdf', size: 5, url: 'blob:x' }) as { id: number }
+    expect(added).not.toHaveProperty('url')
+    expect(files(db)).toHaveLength(before + 1)
+    expect(handle(db, 'GET', `${path}/files/${added.id}/link`, undefined)).toEqual({ url: 'blob:x' })
+    expect(() => handle(db, 'GET', `${path.replace('801', '802')}/files/${added.id}/link`, undefined)).toThrow('File not found')
+    handle(db, 'DELETE', `${path}/files/${added.id}`, undefined)
+    expect(files(db)).toHaveLength(before)
+  })
+
+  it('explains that a sample document has no file', () => {
+    expect(() => handle(seed(), 'GET', `${path}/files/8101/link`, undefined)).toThrow(/sample documents/)
+  })
+
+  it('writes the size', () => {
+    expect([sizeText(10), sizeText(184_000), sizeText(2_400_000), sizeText(30 * 1024 * 1024)]).toEqual(['1 KB', '180 KB', '2.3 MB', '30 MB'])
   })
 })

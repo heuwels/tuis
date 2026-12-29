@@ -94,6 +94,8 @@ function pick(scopes: { read: string; write: string }, method: string) {
 
 export function routeAccess(pathname: string, method: string): RouteAccess {
   if (PUBLIC_ROUTES.includes(pathname)) return { kind: "public" };
+  // The random code in the address is the permission. See src/lib/files.ts.
+  if (pathname.startsWith("/api/files/")) return { kind: "public" };
 
   if (ANY_TOKEN_PREFIXES.some((p) => matchesPrefix(pathname, p))) {
     return { kind: "any-token" };

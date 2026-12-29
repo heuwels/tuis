@@ -6,7 +6,7 @@
 import type { Connection } from '@/lib/connection'
 import { fileBytes } from '@/lib/fileBytes'
 import { imageSource } from '@/lib/recipes'
-import { ApiError } from './http'
+import { ApiError, type Transport } from './http'
 
 /** A file from the image picker, or from any other source. */
 export interface PickedFile {
@@ -120,28 +120,28 @@ async function filePart(file: PickedFile, fetchImpl: typeof fetch): Promise<{ bl
   return { native: { name: fileName(file), type: fileType(file) ?? 'image/jpeg', bytes: async () => data } }
 }
 
-/** Upload a file. In the demo, the file stays on the device. */
-export async function uploadFile(connection: Connection | null, file: PickedFile, { category = 'general', fetchImpl = fetch }: UploadOptions = {}): Promise<UploadResult> {
-  const problem = uploadProblem(file)
-  if (problem) throw new ApiError(400, problem)
-  if (!connection) throw new ApiError(0, 'Tuis is not connected to a server.')
-  if (connection.mode === 'demo') return demoUpload(file)
+export interface PostOptions {
+  fetchImpl?: typeof fetch
+  timeoutMs?: number
+}
 
+/** Post a file and some text fields as form data. Returns the JSON of the server. */
+async function sendForm<T>(connection: Extract<Connection, { mode: 'server' }>, path: string, file: PickedFile, fields: Record<string, string>, { fetchImpl = fetch, timeoutMs = UPLOAD_TIMEOUT_MS }: PostOptions): Promise<T> {
   const form = new FormData()
   const part = await filePart(file, fetchImpl)
   if ('blob' in part) form.append('file', part.blob, fileName(file))
   else form.append('file', part.native as unknown as Blob)
-  form.append('category', category)
+  for (const [name, value] of Object.entries(fields)) form.append(name, value)
 
   // No Content-Type header: fetch adds it with the multipart boundary.
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (connection.token) headers.Authorization = `Bearer ${connection.token}`
 
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), UPLOAD_TIMEOUT_MS)
+  const timer = setTimeout(() => controller.abort(), timeoutMs)
   let res: Response
   try {
-    res = await fetchImpl(`${connection.server}/api/uploads`, {
+    res = await fetchImpl(`${connection.server}${path}`, {
       method: 'POST',
       headers,
       body: form,
@@ -155,7 +155,25 @@ export async function uploadFile(connection: Connection | null, file: PickedFile
     clearTimeout(timer)
   }
   if (!res.ok) throw new ApiError(res.status, await errorMessage(res))
-  const data = (await res.json()) as Partial<UploadResult>
+  return (await res.json()) as T
+}
+
+/** Upload a photo. In the demo, the file stays on the device. */
+export async function uploadFile(connection: Connection | null, file: PickedFile, { category = 'general', fetchImpl }: UploadOptions = {}): Promise<UploadResult> {
+  const problem = uploadProblem(file)
+  if (problem) throw new ApiError(400, problem)
+  if (!connection) throw new ApiError(0, 'Tuis is not connected to a server.')
+  if (connection.mode === 'demo') return demoUpload(file)
+  const data = await sendForm<Partial<UploadResult>>(connection, '/api/uploads', file, { category }, { fetchImpl })
   if (!data?.key) throw new ApiError(0, 'The server did not send the address of the file.')
   return { key: data.key, url: data.url ?? `/api/uploads/${data.key}` }
+}
+
+/** Add a file to a record. The demo gets the facts of the file as JSON, and the file stays on the device. */
+export async function postFile<T>(connection: Connection | null, transport: Transport, path: string, file: PickedFile, fields: Record<string, string>, options: PostOptions = {}): Promise<T> {
+  const type = fileType(file)
+  if (!type || !ACCEPTED.has(type)) throw new ApiError(400, 'Choose a PDF, or a JPEG, PNG, WebP or GIF image.')
+  if (!connection) throw new ApiError(0, 'Tuis is not connected to a server.')
+  if (connection.mode === 'demo') return transport<T>('POST', path, { ...fields, name: fileName(file), contentType: type, size: file.file?.size ?? 0, url: file.uri })
+  return sendForm<T>(connection, path, file, fields, options)
 }
