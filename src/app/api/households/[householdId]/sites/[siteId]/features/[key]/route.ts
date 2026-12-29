@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ householdId: string; siteId: string; key: string }> };
 
-/** A change from the app: { name?, notes?, accuracy? }. The shape is Claude's to change. */
+/** A change from the app: { name?, notes?, accuracy?, move? }. `move` is [dx, dy] in mm. The shape is Claude's to change. */
 export async function PATCH(request: Request, { params }: Ctx) {
   return handle(request, "change the feature", async () => {
     const { householdId, siteId, key } = await ids(params);

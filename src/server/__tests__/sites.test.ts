@@ -97,6 +97,24 @@ describe("site plan", () => {
     expect(named).toMatchObject({ name: "Garden tap", accuracy: "traced" });
   });
 
+  it("moves a feature from the app, with a copy first", async () => {
+    const patch = (key: string, body: unknown) => send("PATCH", `${base()}/features/${key}`, body);
+    const tap = await json(patch("tap", { move: [500, -200] }));
+    expect(tap).toMatchObject({ name: "Garden tap", geometry: { type: "point", at: [14000, 21800] } });
+    const [last] = await json(get(`${base()}/history`));
+    expect(last.reason).toBe("Move tap in the app");
+    // The gate slides along its fence.
+    expect((await json(patch("gate", { move: [-1000, 3000] }))).geometry).toMatchObject({ host: "back-fence", offset: 5000 });
+
+    for (const move of ["left", [1], [1, "2"], [1, null]]) expect((await patch("tap", { move })).status).toBe(400);
+    expect((await patch("tap", { move: [2_000_000, 0] })).status).toBe(400);
+    expect((await json(patch("block", { move: [10, 0] }))).error).toMatch(/boundary cannot move/);
+
+    // Put the site back, for the tests below.
+    await patch("gate", { move: [1000, 0] });
+    expect((await json(patch("tap", { move: [-500, 200] }))).geometry.at).toEqual([13500, 22000]);
+  });
+
   it("measures distances, sizes and the gap to the boundary", async () => {
     const d = await json(send("POST", `${base()}/measure`, { from: "house", to: "shed" }));
     expect(d.distanceMm).toBe(16000);

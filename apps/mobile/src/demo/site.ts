@@ -6,7 +6,7 @@ import { ApiError } from '@/api/http'
 import type { InventoryItem } from '@/api/inventory'
 import type { Task } from '@/api/types'
 import { addDays } from '@/lib/dates'
-import { ACCURACIES, metricsOf, parseFeature, type Feature } from '@/lib/site/geometry'
+import { ACCURACIES, metricsOf, moveFeature, parseFeature, type Feature } from '@/lib/site/geometry'
 import { renderSite, type Proposal } from '@/lib/site/render'
 import { defineArea, NO_ROUTE, type DemoRequest } from './areas'
 import type { DemoDb } from './server'
@@ -205,7 +205,11 @@ function handleSites(state: SiteState, req: DemoRequest, core: DemoDb, hid: numb
       const s = find()
       const feature = s.features.find((x) => x.key === parts[5]) ?? notFound('Feature')
       if (body?.accuracy !== undefined && !(ACCURACIES as readonly string[]).includes(body.accuracy)) throw new ApiError(400, 'accuracy must be measured, traced or guessed')
-      snapshot(state, s, `Change ${feature.key} in the app`, req.now(), req.id())
+      if (body?.move !== undefined && feature.kind === 'boundary') throw new ApiError(400, 'The boundary cannot move')
+      const moved = Array.isArray(body?.move) ? moveFeature(s.features, feature.key, Number(body.move[0]), Number(body.move[1])) : []
+      const only = moved.length > 0 && Object.keys(body ?? {}).length === 1
+      snapshot(state, s, `${only ? 'Move' : 'Change'} ${feature.key} in the app`, req.now(), req.id())
+      for (const m of moved) s.features.find((x) => x.key === m.key)!.geometry = m.geometry
       if (body?.name !== undefined) feature.name = body.name ? String(body.name).trim() || null : null
       if (body?.notes !== undefined) feature.notes = body.notes ? String(body.notes).trim() || null : null
       if (body?.accuracy !== undefined) feature.accuracy = body.accuracy

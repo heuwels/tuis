@@ -14,7 +14,7 @@ import { KEEP_MAIN } from '@/lib/nav'
 
 /**
  * One feature of the site plan. The household can change the name, the notes
- * and how sure the sizes are. Claude changes the shapes.
+ * and how sure the sizes are. SiteMap moves it. Claude changes the shapes.
  */
 export function FeatureSheet({ siteId, feature, onClose }: { siteId: number; feature: SiteFeature; onClose: () => void }) {
   const c = useColors()

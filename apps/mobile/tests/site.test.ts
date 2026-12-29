@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { metricsOf, parseFeature, polygonArea } from '@/lib/site/geometry'
 import { byPlace, featureTitle, groupFeatures, metricsText } from '@/lib/site/labels'
 import { renderSite } from '@/lib/site/render'
+import { dependentsOf, featureAt, moveText, textUnit } from '@/lib/site/select'
 import { DEMO_FEATURES, DEMO_PROPOSAL } from '@/demo/site'
 
 describe('site labels', () => {
@@ -36,6 +37,42 @@ describe('site labels', () => {
       ['Shed', ['Axe', 'Spade']],
       ['No place yet', ['Tent']],
     ])
+  })
+})
+
+describe('selecting on the drawing', () => {
+  const at = (x: number, y: number, u = 0) => featureAt(DEMO_FEATURES, [x, y], 300, u)?.key ?? null
+
+  it('selects the smallest thing under the finger', () => {
+    expect(at(9000, 9000)).toBe('garage')
+    expect(at(9000, 15000)).toBe('house')
+    expect(at(12500, 35500)).toBe('gum')
+    expect(at(14000, 36500)).toBe('gum')
+    expect(at(5500, 31000)).toBe('lawn')
+    expect(at(11400, 21100)).toBe('tap')
+    expect(at(15100, 26000)).toBe('side-fence')
+    expect(at(15100, 16000)).toBe('side-gate')
+    expect(at(0, 10000)).toBe('block')
+    expect(at(-3000, 10000)).toBeNull()
+  })
+
+  it('selects a tree by its name, which is outside the tree', () => {
+    const u = textUnit(DEMO_FEATURES, 1)
+    expect(u).toBe(80)
+    expect(at(12500, 35500 - 2500 - 8 * u)).toBe('lawn')
+    expect(at(12500, 35500 - 2500 - 8 * u, u)).toBe('gum')
+  })
+
+  it('lists what goes with a feature', () => {
+    expect(dependentsOf(DEMO_FEATURES, 'house').map((f) => f.key)).toEqual(['garage', 'kitchen', 'back-door'])
+    expect(dependentsOf(DEMO_FEATURES, 'gum')).toEqual([])
+  })
+
+  it('says how far a thing moved', () => {
+    const p = (x: number, y: number) => ({ type: 'point' as const, at: [x, y] as [number, number] })
+    expect(moveText(p(0, 0), p(500, -1200))).toBe('0.50 m right, 1.20 m up')
+    expect(moveText(p(0, 0), p(0, 0))).toBeNull()
+    expect(moveText({ type: 'opening', host: 'a', offset: 0, width: 1 }, { type: 'opening', host: 'a', offset: 300, width: 1 })).toBe('0.30 m along')
   })
 })
 

@@ -332,6 +332,57 @@ export function scaleGeometry(g: Geometry, factor: number): Geometry {
   }
 }
 
+/** The distance along a path to its nearest place to a point. */
+export function offsetOnPath(pts: Point[], closed: boolean, p: Point): number {
+  const path = closed ? [...pts, pts[0]] : pts;
+  let best = { gap: Infinity, offset: 0 };
+  let done = 0;
+  for (let i = 1; i < path.length; i++) {
+    const [a, b] = [path[i - 1], path[i]];
+    const len = dist(a, b);
+    const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (len * len)));
+    const gap = dist(p, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+    if (gap < best.gap) best = { gap, offset: done + len * t };
+    done += len;
+  }
+  return best.offset;
+}
+
+/**
+ * Move a feature by dx and dy, with the features inside it (its children and
+ * their children). An opening slides along its host instead. Openings follow
+ * their host, because they have no position of their own. Returns the new
+ * versions of the features that change.
+ */
+export function moveFeature(features: Feature[], key: string, dx: number, dy: number): Feature[] {
+  const feature = features.find((f) => f.key === key);
+  if (!feature || (dx === 0 && dy === 0)) return [];
+  const g = feature.geometry;
+  if (g.type === "opening") {
+    const host = features.find((f) => f.key === g.host)?.geometry;
+    if (!host || (host.type !== "line" && host.type !== "polygon")) return [];
+    const closed = host.type === "polygon";
+    const middle = alongPath(host.points, closed, g.offset + g.width / 2);
+    if (!middle) return [];
+    const along = offsetOnPath(host.points, closed, [middle.at[0] + dx, middle.at[1] + dy]);
+    const last = Math.max(0, Math.floor(pathLength(host.points, closed) - g.width));
+    const offset = Math.max(0, Math.min(last, Math.round(along - g.width / 2)));
+    return offset === g.offset ? [] : [{ ...feature, geometry: { ...g, offset } }];
+  }
+  const keys = new Set([key]);
+  for (let size = 0; size !== keys.size; ) {
+    size = keys.size;
+    for (const f of features) if (f.parent && keys.has(f.parent)) keys.add(f.key);
+  }
+  const shift = ([x, y]: Point): Point => [Math.round(x + dx), Math.round(y + dy)];
+  return features.flatMap((f): Feature[] => {
+    const shape = f.geometry;
+    if (!keys.has(f.key) || shape.type === "opening") return [];
+    if (shape.type === "point") return [{ ...f, geometry: { ...shape, at: shift(shape.at) } }];
+    return [{ ...f, geometry: { ...shape, points: shape.points.map(shift) } }];
+  });
+}
+
 /** The corners of the box around some geometries. Openings are on their hosts, so they add nothing. */
 export function bounds(geometries: Geometry[]): { minX: number; minY: number; maxX: number; maxY: number } | null {
   let box: { minX: number; minY: number; maxX: number; maxY: number } | null = null;

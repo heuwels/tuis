@@ -3,6 +3,7 @@ import {
   Invalid,
   bounds,
   metricsOf,
+  moveFeature,
   openingSegment,
   parseFeature,
   polygonArea,
@@ -145,6 +146,42 @@ describe("site drawing", () => {
   it("makes a PNG from the SVG", async () => {
     const png = await svgToPng(renderSite(features, { name: "Home" }).svg, 600);
     expect(imageSize(png)).toMatchObject({ width: 600, type: "png" });
+  });
+});
+
+describe("moveFeature", () => {
+  const f = (raw: Record<string, unknown>) => parseFeature(raw, "f");
+  const list = [
+    f({ key: "house", kind: "building", geometry: square(0, 0, 10_000, 8000) }),
+    f({ key: "room", kind: "room", parent: "house", geometry: square(0, 0, 4000, 4000) }),
+    f({ key: "sink", kind: "fixture", parent: "room", geometry: { at: [500, 500] } }),
+    f({ key: "door", kind: "door", parent: "house", geometry: { host: "house", offset: 1000, width: 900 } }),
+    f({ key: "gum", kind: "tree", geometry: { at: [20_000, 0], radius: 2000 } }),
+  ];
+
+  it("takes the features inside it, and leaves the openings on their host", () => {
+    const moved = moveFeature(list, "house", 100, -50);
+    expect(moved.map((m) => m.key)).toEqual(["house", "room", "sink"]);
+    expect(moved[1].geometry).toEqual(square(100, -50, 4000, 4000));
+    expect(moved[2].geometry).toEqual({ type: "point", at: [600, 450] });
+    expect(list[2].geometry).toEqual({ type: "point", at: [500, 500] });
+  });
+
+  it("keeps the size of a tree", () => {
+    expect(moveFeature(list, "gum", 10.4, 5)).toMatchObject([{ geometry: { at: [20_010, 5], radius: 2000 } }]);
+  });
+
+  it("slides an opening along its host, around a corner too, and stops at the end", () => {
+    const offset = (dx: number, dy: number) => (moveFeature(list, "door", dx, dy)[0]?.geometry as { offset: number } | undefined)?.offset;
+    expect(offset(700, 300)).toBe(1700);
+    expect(offset(8550, 2000)).toBe(11_550);
+    expect(offset(-3000, -100)).toBe(0);
+    expect(offset(0, 50)).toBeUndefined();
+  });
+
+  it("does nothing with no move or no feature", () => {
+    expect(moveFeature(list, "gum", 0, 0)).toEqual([]);
+    expect(moveFeature(list, "gone", 1, 1)).toEqual([]);
   });
 });
 

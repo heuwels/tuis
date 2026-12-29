@@ -6,7 +6,7 @@ import { Pill } from '@/components/appliances/shared'
 import { FeatureSheet } from '@/components/site/FeatureSheet'
 import { HistorySheet } from '@/components/site/HistorySheet'
 import { PhotoButton } from '@/components/site/PhotoButton'
-import { SiteDrawing } from '@/components/site/SiteDrawing'
+import { SiteMap } from '@/components/site/SiteMap'
 import { Button, Card, Chip, ChipRow, EmptyState, ErrorState, Field, Loading, Muted, Row, Screen, SectionHeader, Sheet, Text } from '@/components/ui'
 import { ACCURACY_LABELS, featureTitle, groupFeatures, metricsText } from '@/lib/site/labels'
 import { space, useColors, useLayoutClass } from '@/lib/theme'
@@ -109,7 +109,7 @@ export default function SiteScreen() {
               <Muted>Add a photo of the block from above: a satellite screenshot, or the plan from the sale. Then use the draw-site prompt of the Tuis MCP server. Claude traces the photo and asks you for one real length.</Muted>
             </Card>
           ) : (
-            <SiteDrawing siteId={s.id} options={{ backdrop: photo && !!s.backdrop, outline: photo && !!s.backdrop }} label={`Drawing of ${s.name}`} />
+            <SiteMap key={s.id} site={s} options={{ backdrop: photo && !!s.backdrop, outline: photo && !!s.backdrop }} onDetails={setOpen} />
           )}
 
           <Row style={{ flexWrap: 'wrap' }}>

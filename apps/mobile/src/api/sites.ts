@@ -1,12 +1,12 @@
 // The site plan: the land and the house as shapes in millimetres. Claude
-// draws it with the MCP tools. The app shows it and changes the names and the
-// notes. The types follow src/lib/site of the Tuis server and the routes in
+// draws it with the MCP tools. The app shows it, and changes the names, the
+// notes and the places. The types follow src/lib/site of the Tuis server and the routes in
 // src/app/api/households/[householdId]/sites.
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { useTransport } from '@/lib/connection'
 import { useHouseholdId } from '@/lib/identity'
-import type { Accuracy, Feature, Metrics } from '@/lib/site/geometry'
+import type { Accuracy, Feature, Metrics, Point } from '@/lib/site/geometry'
 import type { Placement } from '@/lib/site/placement'
 import type { Transport } from './http'
 import type { SuccessBody } from './types'
@@ -62,6 +62,8 @@ export interface FeatureEdit {
   name?: string | null
   notes?: string | null
   accuracy?: Accuracy
+  /** Move it by [dx, dy] in millimetres, with the features inside it. */
+  move?: Point
 }
 
 /** A new photo, or a new place for the photo. The server keeps the fields that are left out. */

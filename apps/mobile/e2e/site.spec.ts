@@ -48,6 +48,78 @@ test('the site plan shows the drawing, and a change can be undone', async ({ pag
   await expect(page.getByTestId('feature-shed')).not.toContainText('Garden shed')
 })
 
+/** The middle of a shape of the drawing on the screen. The page must not scroll after this. */
+async function middle(page: Page, selector: string) {
+  const shape = page.getByTestId('site-drawing').locator(selector).first()
+  await page.getByTestId('site-map').scrollIntoViewIfNeeded()
+  const b = (await shape.boundingBox())!
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2, width: b.width }
+}
+const GUM = 'circle[r="2500"]'
+
+test('a tree on the drawing can be moved, renamed and deleted', async ({ page }) => {
+  await startDemo(page)
+  await openArea(page, 'Site plan')
+  const card = page.getByTestId('site-selected')
+  let gum = await middle(page, GUM)
+  await page.mouse.click(gum.x, gum.y)
+  await expect(card.getByTestId('map-name')).toHaveValue('Gum tree')
+
+  // The buttons show with the drawing, with no scroll.
+  await expect(card.getByTestId('map-save')).toBeInViewport({ ratio: 1 })
+
+  // The tree is 5 m wide. Drag it left by half of that.
+  gum = await middle(page, GUM)
+  await page.mouse.move(gum.x, gum.y)
+  await page.mouse.down()
+  await page.mouse.move(gum.x - gum.width / 2, gum.y, { steps: 6 })
+  await page.mouse.up()
+  await expect(card.getByTestId('map-move')).toHaveText(/^Moved 2\.[45]\d m left$/)
+  await card.getByRole('button', { name: 'Move down' }).click()
+  await expect(card.getByTestId('map-move')).toHaveText(/^Moved 2\.[45]\d m left, 0\.10 m down$/)
+  await card.getByTestId('map-name').fill('Old gum')
+  await card.getByTestId('map-save').click()
+  await expect(card).toBeHidden()
+  await expect(page.getByTestId('feature-gum')).toContainText('Old gum')
+  const after = await middle(page, GUM)
+  expect(after.width).toBeCloseTo(gum.width, 0)
+
+  // Select it at the new place, by the name on the drawing, and delete it.
+  const name = await middle(page, 'text:text-is("Old gum")')
+  await page.mouse.click(name.x, name.y)
+  await expect(card.getByTestId('map-name')).toHaveValue('Old gum')
+  await card.getByRole('button', { name: 'Delete Old gum' }).click()
+  await expect(card).toBeHidden()
+  await expect(page.getByTestId('feature-gum')).toHaveCount(0)
+
+  await page.getByTestId('site-history').click()
+  const history = page.getByRole('dialog', { name: 'History of the site' })
+  await expect(history.getByText('Before: Delete gum')).toBeVisible()
+  await history.getByRole('button', { name: 'Put back' }).first().click()
+  await expect(page.getByTestId('feature-gum')).toContainText('Old gum')
+})
+
+test('Cancel puts a dragged thing back, and the boundary does not move', async ({ page }) => {
+  await startDemo(page)
+  await openArea(page, 'Site plan')
+  const card = page.getByTestId('site-selected')
+  const gum = await middle(page, GUM)
+  await page.mouse.click(gum.x, gum.y)
+  await card.getByRole('button', { name: 'Move right' }).click()
+  await expect(card.getByTestId('map-move')).toHaveText('Moved 0.10 m right')
+  await card.getByTestId('map-cancel').click()
+  await expect(card.getByTestId('map-move')).toHaveText('Drag it to move it.')
+  await card.getByTestId('map-cancel').click()
+  await expect(card).toBeHidden()
+
+  const block = page.getByTestId('site-drawing').locator('polygon').filter({ visible: true })
+  await page.getByTestId('site-map').scrollIntoViewIfNeeded()
+  const edges = await block.evaluateAll((all) => all.map((p) => p.getBoundingClientRect()).sort((a, b) => b.height - a.height)[0].toJSON())
+  await page.mouse.click(edges.x, edges.y + edges.height * 0.2)
+  await expect(card.getByTestId('map-name')).toHaveValue('Block')
+  await expect(card.getByText('The boundary stays in place.')).toBeVisible()
+})
+
 test('the inventory is grouped by place, and a new thing shows in its room', async ({ page }) => {
   await startDemo(page)
   await openArea(page, 'Inventory')

@@ -361,6 +361,10 @@ Each feature shows how sure its sizes are: measured, traced from a photo, or gue
 
 The server keeps a copy of the site before each change. To undo a change, open History on the Site plan screen and tap "Put back".
 
+You can make small changes in the app. Tap a tree, a room or a fence on the drawing. Then change its name, delete it, or drag it to a new place. Tap "Save" to keep the new name and the new place.
+
+A building takes its rooms with it. A door or a gate slides along its wall or fence. The boundary does not move.
+
 The inventory is a list of the things in the house and where they are. Claude uses it to answer "Where is the drill?" and to mark project equipment that you own. A paired device gets the `sites` and `inventory` scopes when the server starts.
 
 ### Browser apps on a different address

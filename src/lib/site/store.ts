@@ -5,9 +5,12 @@ import * as storage from "@/lib/storage";
 import {
   ACCURACIES,
   Invalid,
+  LIMIT_MM,
   MAX_FEATURES,
+  bounds,
   isKey,
   metricsOf,
+  moveFeature,
   parseFeature,
   pathLength,
   scaleGeometry,
@@ -295,7 +298,10 @@ export function deleteFeatures(householdId: number, siteId: number, keys: string
   return { ok: { deleted: [...remove] } };
 }
 
-/** A change from the app: the name, the notes or the accuracy of one feature. */
+/**
+ * A change from the app: the name, the notes or the accuracy of one feature,
+ * or `move: [dx, dy]` in millimetres. A move takes the features inside it too.
+ */
 export function patchFeature(householdId: number, siteId: number, key: string, body: Record<string, unknown>): Result<Feature> {
   const site = findSite(householdId, siteId);
   if (!site) return { error: "Site not found", status: 404 };
@@ -313,9 +319,24 @@ export function patchFeature(householdId: number, siteId: number, key: string, b
     if (!(ACCURACIES as readonly unknown[]).includes(body.accuracy)) return { error: "accuracy must be measured, traced or guessed" };
     set.accuracy = body.accuracy as string;
   }
+  let moved: Feature[] = [];
+  if (body.move !== undefined) {
+    const move = body.move;
+    if (!Array.isArray(move) || move.length !== 2 || !move.every((v) => typeof v === "number" && Number.isFinite(v))) return { error: "move must be [dx, dy] in millimetres" };
+    if (row.kind === "boundary") return { error: "The boundary cannot move" };
+    moved = moveFeature(loadFeatures(siteId), key, move[0], move[1]);
+    const box = bounds(moved.map((f) => f.geometry));
+    if (box && Math.max(-box.minX, -box.minY, box.maxX, box.maxY) > LIMIT_MM) return { error: "The new place is more than 1 km from the origin" };
+    const own = moved.find((f) => f.key === key);
+    if (own) set.geometry = JSON.stringify(own.geometry);
+  }
   db.transaction((tx) => {
-    snapshot(tx, site, `Change ${key} in the app`);
-    tx.update(siteFeatures).set({ ...set, updatedAt: new Date().toISOString() }).where(eq(siteFeatures.id, row.id)).run();
+    snapshot(tx, site, `${moved.length && Object.keys(set).length === 1 ? "Move" : "Change"} ${key} in the app`);
+    const updatedAt = new Date().toISOString();
+    for (const f of moved) {
+      tx.update(siteFeatures).set({ geometry: JSON.stringify(f.geometry), updatedAt }).where(and(eq(siteFeatures.siteId, siteId), eq(siteFeatures.key, f.key))).run();
+    }
+    tx.update(siteFeatures).set({ ...set, updatedAt }).where(eq(siteFeatures.id, row.id)).run();
   });
   return { ok: toFeature({ ...row, ...set }) };
 }
