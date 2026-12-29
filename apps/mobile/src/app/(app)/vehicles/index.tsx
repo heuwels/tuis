@@ -8,6 +8,7 @@ import { VehicleCard } from '@/components/vehicles/VehicleCard'
 import { VehicleDetail } from '@/components/vehicles/VehicleDetail'
 import { VehicleFormSheet } from '@/components/vehicles/VehicleForm'
 import { space, useLayoutClass } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 export default function VehiclesScreen() {
   const router = useRouter()
@@ -26,7 +27,7 @@ export default function VehiclesScreen() {
   const split = layout === 'expanded'
   const selected = picked !== null && list.some((v) => v.id === picked) ? picked : split ? (list[0]?.id ?? null) : null
 
-  const open = (id: number) => (split ? setPicked(id) : router.push({ pathname: '/vehicles/[id]', params: { id: String(id) } }))
+  const open = (id: number) => (split ? setPicked(id) : router.push({ pathname: '/vehicles/[id]', params: { id: String(id) } }, KEEP_MAIN))
 
   const listView = (
     <>

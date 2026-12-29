@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
+import { useRouter, type Href } from 'expo-router'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -19,9 +20,12 @@ export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets()
   const layout = useLayoutClass()
   const { user, household } = useIdentity()
+  const router = useRouter()
   const current = state.routes[state.index]?.name
 
   const go = (name: string) => {
+    // An area with its own pages opens on its main page, not on the last page.
+    if (AREAS.some((a) => a.name === name && a.stack)) return router.dismissTo(`/${name}` as Href)
     const route = state.routes.find((r) => r.name === name)
     if (route) navigateToTab(route.key)
   }

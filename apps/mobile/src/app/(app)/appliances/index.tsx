@@ -9,6 +9,7 @@ import { Pill, SearchField, SplitView } from '@/components/appliances/shared'
 import { warrantyStatus } from '@/components/appliances/warranty'
 import { Button, Chip, ChipRow, EmptyState, ErrorState, Loading, Muted, Row, Screen } from '@/components/ui'
 import { space, useLayoutClass } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 /** The same fields as the server search: name, brand and model. */
 function matches(a: Appliance, text: string) {
@@ -32,7 +33,7 @@ export default function AppliancesScreen() {
 
   const split = layout === 'expanded'
   const selected = picked && list.some((a) => a.id === picked) ? picked : split ? (list[0]?.id ?? null) : null
-  const open = (id: number) => (split ? setPicked(id) : router.push(`/appliances/${id}` as Href))
+  const open = (id: number) => (split ? setPicked(id) : router.push(`/appliances/${id}` as Href, KEEP_MAIN))
   const filtered = !!search.trim() || !!location
 
   const listView = (

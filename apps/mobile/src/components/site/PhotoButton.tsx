@@ -5,6 +5,7 @@ import { useClearBackdrop, useSetBackdrop, type SiteDetail } from '@/api/sites'
 import { confirm } from '@/components/chores/ChoreSheets'
 import { Button, Muted } from '@/components/ui'
 import { useColors } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 /**
  * Choose the photo from above that Claude traces: a satellite screenshot of
@@ -38,7 +39,7 @@ export function PhotoButton({ site }: { site: SiteDetail }) {
   return (
     <>
       <Button label={site.backdrop ? 'New photo' : 'Add a photo'} kind="secondary" icon="image-outline" onPress={choose} busy={set.isPending} testID="site-photo" />
-      {site.backdrop && <Button label="Move the photo" kind="secondary" icon="move-outline" onPress={() => router.push(`/site/photo?id=${site.id}` as Href)} testID="site-move-photo" />}
+      {site.backdrop && <Button label="Move the photo" kind="secondary" icon="move-outline" onPress={() => router.push(`/site/photo?id=${site.id}` as Href, KEEP_MAIN)} testID="site-move-photo" />}
       {site.backdrop && <Button label="Remove the photo" kind="ghost" icon="close-outline" onPress={onRemove} busy={clear.isPending} />}
       {error ? (
         <Muted role="alert" style={{ color: c.error }}>

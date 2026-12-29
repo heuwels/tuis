@@ -16,6 +16,7 @@ import { addFill, serverKey, type QueuedFill } from '@/lib/refuel/queue'
 import { readFill } from '@/lib/refuel/read'
 import { useFuelSync } from '@/lib/refuel/useRefuel'
 import { radius, space, useColors } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 /**
  * Quick refuel: a photo of the dash, a photo of the pump, then a form with the
@@ -178,7 +179,7 @@ function Saved({ saved, waiting, onClose }: { saved: { clientId: string; car: Ca
         icon={waiting ? 'phone-portrait-outline' : 'checkmark-circle-outline'}
         title={waiting ? 'Saved on this device' : 'Fill-up saved'}
         body={waiting ? (waiting.error ?? 'Tuis sends it when it can reach the server. You can close the app.') : `${saved.car.name} is up to date.`}
-        action={<Button label="Open the fuel log" kind="ghost" onPress={() => router.replace({ pathname: '/vehicles/[id]', params: { id: String(saved.car.id) } })} />}
+        action={<Button label="Open the fuel log" kind="ghost" onPress={() => router.replace({ pathname: '/vehicles/[id]', params: { id: String(saved.car.id) } }, KEEP_MAIN)} />}
       />
       {economy ? (
         <View style={{ alignItems: 'center' }}>

@@ -11,6 +11,7 @@ import { space, useColors } from '@/lib/theme'
 import { StatusPill } from './QuoteCard'
 import { QuoteFormSheet } from './QuoteForm'
 import { money, QUOTE_STATUSES, STATUS_LABELS } from './money'
+import { KEEP_MAIN } from '@/lib/nav'
 
 export function QuoteDetail({ id, onDeleted }: { id: number; onDeleted?: () => void }) {
   const c = useColors()
@@ -46,7 +47,7 @@ export function QuoteDetail({ id, onDeleted }: { id: number; onDeleted?: () => v
           <Row style={{ flexWrap: 'wrap', gap: space.xs }}>
             <StatusPill status={q.status} />
             {q.vendorId && q.vendorName ? (
-              <Chip label={q.vendorName} icon="construct-outline" onPress={() => router.push(`/vendors/${q.vendorId}` as Href)} />
+              <Chip label={q.vendorName} icon="construct-outline" onPress={() => router.push(`/vendors/${q.vendorId}` as Href, KEEP_MAIN)} />
             ) : (
               <Muted>No vendor</Muted>
             )}

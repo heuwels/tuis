@@ -11,6 +11,7 @@ import { space, useColors } from '@/lib/theme'
 import { useProperties } from '@/api/finance'
 import { money } from './calc'
 import { changeText, dueText, KIND_ICONS, KIND_LABELS, needAttention, periodLabel, totalsByKind, yearlyTotal } from './recurringLogic'
+import { KEEP_MAIN } from '@/lib/nav'
 
 export const costHref = (id: number) => `/finance/recurring/${id}` as Href
 
@@ -32,7 +33,7 @@ export function CostRow({ cost, owner }: { cost: RecurringCost; owner?: string |
   const about = [owner, cost.provider !== cost.name && cost.provider].filter(Boolean).join(' · ')
   return (
     <Pressable
-      onPress={() => router.push(costHref(cost.id))}
+      onPress={() => router.push(costHref(cost.id), KEEP_MAIN)}
       accessibilityRole="button"
       accessibilityLabel={cost.name}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, backgroundColor: pressed ? c.surface2 : undefined })}>
@@ -127,7 +128,7 @@ export function CostsDueCard() {
         <Text variant="bodyStrong">Coming up to pay or renew</Text>
       </Row>
       {due.slice(0, 5).map((cost) => (
-        <Pressable key={cost.id} accessibilityRole="button" accessibilityLabel={cost.name} onPress={() => router.push(costHref(cost.id))}>
+        <Pressable key={cost.id} accessibilityRole="button" accessibilityLabel={cost.name} onPress={() => router.push(costHref(cost.id), KEEP_MAIN)}>
           <Row style={{ justifyContent: 'space-between' }}>
             <View style={{ flex: 1 }}>
               <Text>{cost.name}</Text>

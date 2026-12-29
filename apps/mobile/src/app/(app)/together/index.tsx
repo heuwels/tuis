@@ -10,6 +10,7 @@ import { CATEGORY_ICONS } from '@/components/together/meta'
 import { ActivityCard } from '@/components/together/parts'
 import { Button, Card, Chip, ChipRow, EmptyState, ErrorState, Field, IconButton, Loading, Muted, Row, Screen, SectionHeader, Text } from '@/components/ui'
 import { space, useColors, useLayoutClass } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 const SECTION_TITLES: Record<string, string> = { planned: 'Planned', wishlist: 'Wishlist', completed: 'Done together' }
 
@@ -43,7 +44,7 @@ export default function TogetherScreen() {
   const split = layout === 'expanded'
   const selected = picked !== null && list.some((a) => a.id === picked) ? picked : split ? (list[0]?.id ?? null) : null
 
-  const open = (id: number) => (split ? setPicked(id) : router.push(`/together/${id}` as Href))
+  const open = (id: number) => (split ? setPicked(id) : router.push(`/together/${id}` as Href, KEEP_MAIN))
 
   const cards = (items: Activity[]) => (
     <View style={layout === 'medium' ? { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm } : { gap: space.sm }}>

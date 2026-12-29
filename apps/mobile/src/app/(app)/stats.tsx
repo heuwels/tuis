@@ -14,6 +14,7 @@ import { Card, EmptyState, ErrorState, IconButton, Loading, Row, Screen, Text } 
 import { todayIso } from '@/lib/dates'
 import { useHouseholdId } from '@/lib/identity'
 import { space, useLayoutClass } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 /**
  * The charts of the house in one place: the mortgage, the recurring costs,
@@ -42,7 +43,7 @@ export default function StatsScreen() {
   const from = windowStart(today, 12)
   const spent = (expenses.data ?? []).filter((e) => e.date >= from && e.date <= today)
 
-  const open = (label: string, href: string) => <IconButton icon="chevron-forward" label={`Open ${label}`} onPress={() => router.push(href as Href)} />
+  const open = (label: string, href: string) => <IconButton icon="chevron-forward" label={`Open ${label}`} onPress={() => router.push(href as Href, KEEP_MAIN)} />
 
   const mortgage = homes.flatMap((p, i) => {
     const equity = equities[i]?.data

@@ -60,5 +60,6 @@ test('a vehicle shows its costs, and its insurance date comes from them', async 
   await page.goto('/vehicles/1')
   await expect(page.getByText(/a year, on top of fuel and services/)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Family car insurance' })).toBeVisible()
-  await expect(page.getByTestId('add-rego-cost')).toHaveCount(0)
+  // The list of vehicles is behind this page, and it shows a different vehicle.
+  await expect(page.getByTestId('add-rego-cost').filter({ visible: true })).toHaveCount(0)
 })

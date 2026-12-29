@@ -22,6 +22,7 @@ import { CostSheet, type CostPreset } from '@/components/finance/RecurringSheets
 import { useHouseholdId } from '@/lib/identity'
 import { ServiceSheet } from './ServiceSheet'
 import { VehicleFormSheet } from './VehicleForm'
+import { KEEP_MAIN } from '@/lib/nav'
 
 const FUEL_PAGE = 8
 
@@ -47,7 +48,7 @@ function VehicleCosts({ v }: { v: VehicleWithDetails }) {
         {!v.regoCostId && <Button label="Add rego" kind="secondary" icon="add" onPress={() => add({ name: `${v.name} rego`, kind: 'bill', isRego: true, nextDue: v.regoExpiry })} testID="add-rego-cost" />}
         {!v.insuranceCostId && <Button label="Add insurance" kind="secondary" icon="add" onPress={() => add({ name: `${v.name} insurance`, kind: 'insurance', provider: v.insuranceProvider, nextDue: v.insuranceExpiry })} />}
       </Row>
-      <CostSheet key={adding?.key ?? 'closed'} hid={hid} open={!!adding} preset={adding?.preset} onClose={() => setAdding(null)} onSaved={(id) => router.push(costHref(id))} />
+      <CostSheet key={adding?.key ?? 'closed'} hid={hid} open={!!adding} preset={adding?.preset} onClose={() => setAdding(null)} onSaved={(id) => router.push(costHref(id), KEEP_MAIN)} />
     </View>
   )
 }

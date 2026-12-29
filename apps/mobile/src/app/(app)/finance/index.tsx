@@ -10,6 +10,7 @@ import { Card, ErrorState, Muted, Row, Screen, Text, type IconName } from '@/com
 import { todayIso } from '@/lib/dates'
 import { useHouseholdId } from '@/lib/identity'
 import { space, useColors, useLayoutClass } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 function AreaCard({ title, body, icon, value, detail, onPress, testID }: { title: string; body: string; icon: IconName; value: string; detail: string; onPress: () => void; testID: string }) {
   const c = useColors()
@@ -58,7 +59,7 @@ export default function FinanceScreen() {
   const queries = [recurring, properties, expenses, ...equities]
   const failed = queries.find((q) => q.isError)
   const refresh = () => queries.forEach((q) => void q.refetch())
-  const open = (href: string) => () => router.push(href as Href)
+  const open = (href: string) => () => router.push(href as Href, KEEP_MAIN)
 
   return (
     <Screen wide={layout !== 'compact'} refreshing={queries.some((q) => q.isRefetching)} onRefresh={refresh}>

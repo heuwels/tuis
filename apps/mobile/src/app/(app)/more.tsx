@@ -19,7 +19,7 @@ export default function MoreScreen() {
           </Text>
           <Card style={{ paddingVertical: space.xs, gap: 0 }}>
             {MORE_AREAS.filter((a) => a.group === group).map((a, i) => (
-              <Pressable key={a.name} role="link" accessibilityLabel={a.label} onPress={() => router.navigate(`/${a.name}` as Href)} style={i > 0 ? { borderTopWidth: 1, borderTopColor: c.line } : undefined}>
+              <Pressable key={a.name} role="link" accessibilityLabel={a.label} onPress={() => router.dismissTo(`/${a.name}` as Href)} style={i > 0 ? { borderTopWidth: 1, borderTopColor: c.line } : undefined}>
                 <Row gap={space.md} style={{ paddingVertical: space.md }}>
                   <Ionicons name={a.icon} size={22} color={c.accent} />
                   <Text variant="bodyStrong" style={{ flex: 1 }}>

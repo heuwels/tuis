@@ -12,6 +12,7 @@ import { todayIso } from '@/lib/dates'
 import { buildSchedule, projectCost, projectsBefore, type Schedule, type ScheduledProject } from '@/lib/schedule'
 import { ganttLayout } from '@/lib/gantt'
 import { fonts, radius, space, useColors } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 const range = (p: { start: string; end: string }) => (p.start === p.end ? mediumDate(p.start) : `${mediumDate(p.start)} to ${mediumDate(p.end)}`)
@@ -178,7 +179,7 @@ export function PlaceCard({ id }: { id: number }) {
       <View style={{ gap: space.xs }}>
         <Muted>{title}</Muted>
         {list.map((x) => (
-          <Text key={x.id} color={c.accent} accessibilityRole="link" onPress={() => router.push(`/projects/${x.id}` as Href)}>
+          <Text key={x.id} color={c.accent} accessibilityRole="link" onPress={() => router.push(`/projects/${x.id}` as Href, KEEP_MAIN)}>
             {`${x.title} · ${detail(x)}`}
           </Text>
         ))}

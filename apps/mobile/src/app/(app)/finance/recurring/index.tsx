@@ -10,6 +10,7 @@ import { Button, EmptyState, ErrorState, Loading, Row, Screen } from '@/componen
 import { todayIso } from '@/lib/dates'
 import { useHouseholdId } from '@/lib/identity'
 import { space, useLayoutClass } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 /** Insurance, bills, subscriptions and memberships, with the true cost of them all. */
 export default function RecurringScreen() {
@@ -75,7 +76,7 @@ export default function RecurringScreen() {
           )}
         </>
       )}
-      <CostSheet key={adding || 'closed'} hid={hid} open={adding > 0} onClose={() => setAdding(0)} onSaved={(id) => router.push(costHref(id))} />
+      <CostSheet key={adding || 'closed'} hid={hid} open={adding > 0} onClose={() => setAdding(0)} onSaved={(id) => router.push(costHref(id), KEEP_MAIN)} />
     </Screen>
   )
 }

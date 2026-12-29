@@ -13,6 +13,7 @@ import { space } from '@/lib/theme'
 import { mailUrl, telUrl, totalCost, webHost, webUrl } from './contact'
 import { Stars } from './Stars'
 import { VendorFormSheet } from './VendorForm'
+import { KEEP_MAIN } from '@/lib/nav'
 
 export function VendorDetail({ id, onDeleted }: { id: number; onDeleted?: () => void }) {
   const router = useRouter()
@@ -72,7 +73,7 @@ export function VendorDetail({ id, onDeleted }: { id: number; onDeleted?: () => 
             {theirQuotes.map((q, i) => (
               <View key={q.id}>
                 {i > 0 && <Divider />}
-                <QuoteRow quote={q} onPress={() => router.push(`/quotes/${q.id}` as Href)} />
+                <QuoteRow quote={q} onPress={() => router.push(`/quotes/${q.id}` as Href, KEEP_MAIN)} />
               </View>
             ))}
           </Card>

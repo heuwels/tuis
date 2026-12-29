@@ -10,6 +10,7 @@ import { QuoteFormSheet } from '@/components/quotes/QuoteForm'
 import { QUOTE_STATUSES, STATUS_LABELS, statusTotals, type QuoteStatusName } from '@/components/quotes/money'
 import { Button, Chip, ChipRow, EmptyState, ErrorState, Loading, Muted, Row, Screen } from '@/components/ui'
 import { space, useLayoutClass } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 function matches(q: Quote, text: string) {
   const t = text.trim().toLowerCase()
@@ -32,7 +33,7 @@ export default function QuotesScreen() {
 
   const split = layout === 'expanded'
   const selected = picked && list.some((q) => q.id === picked) ? picked : split ? (list[0]?.id ?? null) : null
-  const open = (id: number) => (split ? setPicked(id) : router.push(`/quotes/${id}` as Href))
+  const open = (id: number) => (split ? setPicked(id) : router.push(`/quotes/${id}` as Href, KEEP_MAIN))
   const filtered = !!search.trim() || !!status
   const refresh = () => {
     quotes.refetch()

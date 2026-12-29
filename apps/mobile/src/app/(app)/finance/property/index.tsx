@@ -10,6 +10,7 @@ import { useFinanceTones } from '@/components/finance/PropertyView'
 import { Button, Card, EmptyState, ErrorState, Loading, Muted, ProgressBar, Row, Screen, Text } from '@/components/ui'
 import { useHouseholdId } from '@/lib/identity'
 import { useColors, useLayoutClass } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 function PropertyCard({ property, equity, onPress }: { property: Property; equity: EquitySummary | undefined; onPress: () => void }) {
   const c = useColors()
@@ -87,7 +88,7 @@ export default function PropertiesScreen() {
           />
         </Card>
       ) : (
-        list.map((p, i) => <PropertyCard key={p.id} property={p} equity={equities[i]?.data} onPress={() => router.push(`/finance/property/${p.id}` as Href)} />)
+        list.map((p, i) => <PropertyCard key={p.id} property={p} equity={equities[i]?.data} onPress={() => router.push(`/finance/property/${p.id}` as Href, KEEP_MAIN)} />)
       )}
     </Section>
   )
@@ -100,7 +101,7 @@ export default function PropertiesScreen() {
         <Metric label="Loans" value={ready ? money(totals.loans) : '–'} detail={ready && totals.lvr !== null ? `Loan to value ${percent(totals.lvr)}` : undefined} />
       </MetricGrid>
       {propertiesView}
-      <PropertySheet key={addingProperty || 'closed'} hid={hid} open={addingProperty > 0} onClose={() => setAddingProperty(0)} onSaved={(id) => router.push(`/finance/property/${id}` as Href)} />
+      <PropertySheet key={addingProperty || 'closed'} hid={hid} open={addingProperty > 0} onClose={() => setAddingProperty(0)} onSaved={(id) => router.push(`/finance/property/${id}` as Href, KEEP_MAIN)} />
     </Screen>
   )
 }

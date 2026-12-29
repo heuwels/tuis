@@ -11,6 +11,7 @@ import { Avatar, Button, Chip, Divider, Field, Loading, Muted, Row, Sheet, Text 
 import { SNOOZES } from './ChoreRow'
 import { OptionPicker } from './OptionPicker'
 import { completionDateProblem } from './options'
+import { KEEP_MAIN } from '@/lib/nav'
 
 const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v)
 
@@ -227,7 +228,7 @@ export function ChoreDetailSheet({ task, users, userId, onClose, onComplete, onU
             id={task.applianceId}
             onOpen={(id) => {
               onClose()
-              router.push(`/appliances/${id}` as Href)
+              router.push(`/appliances/${id}` as Href, KEEP_MAIN)
             }}
           />
         ) : null}

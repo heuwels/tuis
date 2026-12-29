@@ -15,6 +15,7 @@ import { ApplianceFormSheet } from './ApplianceForm'
 import { LinkChoresSheet } from './LinkChoresSheet'
 import { ActionTile, Fact, Facts, IconTile, NotesBox, openLink, Pill, toneColors } from './shared'
 import { longDate, mediumDate, WARRANTY_LABELS, warrantyDistance, warrantyStatus } from './warranty'
+import { KEEP_MAIN } from '@/lib/nav'
 
 export function ApplianceDetail({ id, onDeleted }: { id: number; onDeleted?: () => void }) {
   const c = useColors()
@@ -128,7 +129,7 @@ export function ApplianceDetail({ id, onDeleted }: { id: number; onDeleted?: () 
                       <Text variant="bodyStrong">{s.taskName}</Text>
                       <Muted>{mediumDate(s.completedAt)}</Muted>
                       {who ? (
-                        <Pressable onPress={() => router.push(`/vendors/${s.vendorId}` as Href)} accessibilityRole="link" accessibilityLabel={`Open ${who}`} hitSlop={6}>
+                        <Pressable onPress={() => router.push(`/vendors/${s.vendorId}` as Href, KEEP_MAIN)} accessibilityRole="link" accessibilityLabel={`Open ${who}`} hitSlop={6}>
                           <Text variant="small" color={c.accent}>
                             {who}
                           </Text>

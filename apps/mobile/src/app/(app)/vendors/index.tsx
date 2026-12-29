@@ -8,6 +8,7 @@ import { VendorCard } from '@/components/vendors/VendorCard'
 import { VendorDetail } from '@/components/vendors/VendorDetail'
 import { VendorFormSheet } from '@/components/vendors/VendorForm'
 import { space, useLayoutClass } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 /** The server searches the name and the notes. The app also searches the category and the phone number. */
 function matches(v: Vendor, text: string) {
@@ -30,7 +31,7 @@ export default function VendorsScreen() {
 
   const split = layout === 'expanded'
   const selected = picked && list.some((v) => v.id === picked) ? picked : split ? (list[0]?.id ?? null) : null
-  const open = (id: number) => (split ? setPicked(id) : router.push(`/vendors/${id}` as Href))
+  const open = (id: number) => (split ? setPicked(id) : router.push(`/vendors/${id}` as Href, KEEP_MAIN))
   const filtered = !!search.trim() || !!category
 
   const listView = (

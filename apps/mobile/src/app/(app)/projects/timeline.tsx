@@ -10,6 +10,7 @@ import { Card, EmptyState, ErrorState, Loading, Muted, Screen, SectionHeader } f
 import { todayIso } from '@/lib/dates'
 import { buildSchedule } from '@/lib/schedule'
 import { space, useColors } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 export default function TimelineScreen() {
   const c = useColors()
@@ -18,7 +19,7 @@ export default function TimelineScreen() {
   const today = todayIso()
   const s = useMemo(() => buildSchedule(projects.data ?? [], today), [projects.data, today])
   const titles = useMemo(() => new Map(s.projects.map((p) => [p.id, p.title])), [s])
-  const open = (id: number) => router.push(`/projects/${id}` as Href)
+  const open = (id: number) => router.push(`/projects/${id}` as Href, KEEP_MAIN)
 
   if (projects.isPending) return <Loading />
   return (

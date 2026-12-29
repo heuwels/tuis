@@ -15,6 +15,7 @@ import { todayIso } from '@/lib/dates'
 import { useHouseholdId } from '@/lib/identity'
 import { sortPrices } from '@/lib/recurring'
 import { space, useColors, useLayoutClass } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 export default function RecurringCostScreen() {
   const c = useColors()
@@ -74,7 +75,7 @@ export default function RecurringCostScreen() {
         </Card>
       )}
       {cost.vehicleId && (cost.isRego || cost.kind === 'insurance') ? (
-        <Button label={`Open ${ownerOf(cost) ?? 'the vehicle'}`} kind="ghost" icon="car-outline" onPress={() => router.push(`/vehicles/${cost.vehicleId}` as Href)} style={{ alignSelf: 'flex-start' }} />
+        <Button label={`Open ${ownerOf(cost) ?? 'the vehicle'}`} kind="ghost" icon="car-outline" onPress={() => router.push(`/vehicles/${cost.vehicleId}` as Href, KEEP_MAIN)} style={{ alignSelf: 'flex-start' }} />
       ) : null}
       {cost.notes ? (
         <Card>
@@ -137,7 +138,7 @@ export default function RecurringCostScreen() {
           icon="trash-outline"
           busy={remove.isPending}
           onPress={async () => {
-            if (await confirm(`Delete "${cost.name}"?`, 'This also deletes its price history. If you cancelled it, choose "I cancelled this" to keep the history.', 'Delete')) remove.mutate(id, { onSuccess: () => router.replace('/finance/recurring' as Href) })
+            if (await confirm(`Delete "${cost.name}"?`, 'This also deletes its price history. If you cancelled it, choose "I cancelled this" to keep the history.', 'Delete')) remove.mutate(id, { onSuccess: () => router.replace('/finance/recurring' as Href, KEEP_MAIN) })
           }}
         />
       </Row>

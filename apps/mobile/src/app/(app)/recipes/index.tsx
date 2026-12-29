@@ -10,6 +10,7 @@ import { Button, Chip, ChipRow, EmptyState, ErrorState, Field, Loading, Muted, R
 import { useConnection } from '@/lib/connection'
 import { imageSource, totalTime } from '@/lib/recipes'
 import { radius, space, useColors, useLayoutClass } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 function RecipeCard({ recipe, selected, onPress }: { recipe: Recipe; selected?: boolean; onPress: () => void }) {
   const c = useColors()
@@ -57,7 +58,7 @@ export default function RecipesScreen() {
   const split = layout === 'expanded'
   const selected = picked ?? (split ? (list[0]?.id ?? null) : null)
 
-  const open = (id: number) => (split ? setSelected(id) : router.push({ pathname: '/recipes/[id]', params: { id: String(id) } }))
+  const open = (id: number) => (split ? setSelected(id) : router.push({ pathname: '/recipes/[id]', params: { id: String(id) } }, KEEP_MAIN))
 
   const listView = (
     <>

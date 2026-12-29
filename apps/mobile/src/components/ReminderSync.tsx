@@ -8,6 +8,7 @@ import { startBackgroundSync, stopBackgroundSync } from '@/lib/reminders/backgro
 import { onReminderOpened, remindersSupported } from '@/lib/reminders/device'
 import { useReminderPrefs } from '@/lib/reminders/prefs'
 import { syncReminders } from '@/lib/reminders/sync'
+import { KEEP_MAIN } from '@/lib/nav'
 
 /**
  * Keeps the reminders on this device up to date. It makes the plan again
@@ -56,7 +57,7 @@ export function ReminderSync() {
     void (prefs.enabled ? startBackgroundSync() : stopBackgroundSync())
   }, [prefs.enabled])
 
-  useEffect(() => onReminderOpened((url) => router.push(url as Href)), [router])
+  useEffect(() => onReminderOpened((url) => router.push(url as Href, KEEP_MAIN)), [router])
 
   return null
 }

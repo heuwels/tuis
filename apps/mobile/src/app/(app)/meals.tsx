@@ -9,6 +9,7 @@ import { Button, Card, Checkbox, Chip, ErrorState, Field, IconButton, Loading, M
 import { addDays, shortDate, todayIso, weekFrom, weekdayName } from '@/lib/dates'
 import { haptics } from '@/lib/haptics'
 import { radius, space, useColors, useLayoutClass } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 const SLOT_LABEL: Record<string, string> = { side: 'Side', main: 'Main', dessert: 'Dessert' }
 
@@ -50,7 +51,7 @@ function MealPicker({ editing, onClose }: { editing: Editing | null; onClose: ()
                 style={{ flex: 1 }}
                 onPress={() => {
                   onClose()
-                  router.navigate({ pathname: '/recipes/[id]', params: { id: String(editing.meal!.recipeId) } })
+                  router.navigate({ pathname: '/recipes/[id]', params: { id: String(editing.meal!.recipeId) } }, KEEP_MAIN)
                 }}
               />
             )}

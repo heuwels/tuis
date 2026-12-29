@@ -10,6 +10,7 @@ import { Button, Chip, ChipRow, Field, Muted, Row, SectionHeader, Sheet, Text } 
 import { ACCURACIES } from '@/lib/site/geometry'
 import { ACCURACY_LABELS, KIND_LABELS, featureTitle, metricsText } from '@/lib/site/labels'
 import { space, useColors } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 /**
  * One feature of the site plan. The household can change the name, the notes
@@ -34,7 +35,7 @@ export function FeatureSheet({ siteId, feature, onClose }: { siteId: number; fea
   ]
   const go = (href: string) => {
     onClose()
-    router.push(href as Href)
+    router.push(href as Href, KEEP_MAIN)
   }
   const sizes = metricsText(feature.metrics, feature.kind)
   const sides = feature.metrics.sides && feature.metrics.sides.length > 1 && feature.metrics.sides.length <= 12 ? feature.metrics.sides : null

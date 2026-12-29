@@ -11,6 +11,7 @@ import { useIdentity } from '@/lib/identity'
 import { remindersSupported } from '@/lib/reminders/device'
 import { useReminderPrefs } from '@/lib/reminders/prefs'
 import { radius, space, useColors, useLayoutClass, useThemePreference } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 function useSummaries(): Record<SectionKey, string> {
   const id = useIdentity()
@@ -116,7 +117,7 @@ export default function SettingsScreen() {
     return (
       <Screen>
         <YouCard />
-        <SectionList onOpen={(key) => router.push(`/settings/${key}` as Href)} />
+        <SectionList onOpen={(key) => router.push(`/settings/${key}` as Href, KEEP_MAIN)} />
       </Screen>
     )
   }

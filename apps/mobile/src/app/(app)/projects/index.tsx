@@ -10,6 +10,7 @@ import { NewProjectSheet } from '@/components/projects/ProjectForm'
 import { Button, Chip, ChipRow, EmptyState, ErrorState, Loading, Muted, Row, Screen } from '@/components/ui'
 import { isOpen } from '@/lib/schedule'
 import { space, useLayoutClass } from '@/lib/theme'
+import { KEEP_MAIN } from '@/lib/nav'
 
 type Filter = 'active' | 'done' | 'all'
 
@@ -30,7 +31,7 @@ export default function ProjectsScreen() {
   )
   const split = layout === 'expanded'
   const selected = picked && list.some((p) => p.id === picked) ? picked : split ? (list[0]?.id ?? null) : null
-  const open = (id: number) => (split ? setPicked(id) : router.push(`/projects/${id}` as Href))
+  const open = (id: number) => (split ? setPicked(id) : router.push(`/projects/${id}` as Href, KEEP_MAIN))
   const filtered = !!text || filter !== 'all'
   const counts = { active: all.filter((p) => isOpen(p.status)).length, done: all.filter((p) => !isOpen(p.status)).length }
 
@@ -45,7 +46,7 @@ export default function ProjectsScreen() {
         <Chip label={`Finished · ${counts.done}`} selected={filter === 'done'} onPress={() => setFilter('done')} />
         <Chip label={`All · ${all.length}`} selected={filter === 'all'} onPress={() => setFilter('all')} />
       </ChipRow>
-      <TimelineTile projects={all} onPress={() => router.push('/projects/timeline' as Href)} />
+      <TimelineTile projects={all} onPress={() => router.push('/projects/timeline' as Href, KEEP_MAIN)} />
       {projects.isPending ? (
         <Loading />
       ) : projects.isError ? (
