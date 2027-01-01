@@ -1,13 +1,13 @@
 import { Ionicons } from '@expo/vector-icons'
 import type { QueryKey } from '@tanstack/react-query'
-import * as WebBrowser from 'expo-web-browser'
 import { useState } from 'react'
-import { Platform, Pressable, View } from 'react-native'
+import { Pressable, View } from 'react-native'
 import { FILE_KINDS, useFiles, type FileInfo, type FileKind } from '@/api/files'
 import { UPLOAD_TYPES, type PickedFile } from '@/api/uploads'
 import { confirm } from '@/components/chores/ChoreSheets'
 import { Button, Card, Chip, Divider, IconButton, Muted, Row, SectionHeader, Sheet, Text } from '@/components/ui'
 import { haptics } from '@/lib/haptics'
+import { openLink } from '@/lib/openLink'
 import { canTakePhoto, choosePhoto, takePhoto } from '@/lib/photos'
 import { pickFile } from '@/lib/pickFile'
 import { space, useColors } from '@/lib/theme'
@@ -24,16 +24,10 @@ export function FileSection({ files, record, refresh }: { files: FileInfo[]; rec
   const [problem, setProblem] = useState<string | null>(null)
 
   const open = async (file: FileInfo) => {
-    // A browser blocks a window that opens after a wait, so open it first.
-    const tab = Platform.OS === 'web' ? window.open('', '_blank') : null
     try {
-      const url = await link.mutateAsync(file.id)
-      if (Platform.OS !== 'web') await WebBrowser.openBrowserAsync(url)
-      else if (tab) tab.location.href = url
-      else window.location.assign(url)
+      await openLink(() => link.mutateAsync(file.id))
     } catch {
       // The screen shows the error of the link.
-      tab?.close()
     }
   }
 

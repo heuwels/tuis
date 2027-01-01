@@ -4,6 +4,7 @@ import path from "path";
 import { Database } from "bun:sqlite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { checkSvg, itemCost, parsePush, slug } from "@/lib/projects";
+import { printable } from "@/lib/projectPdf";
 import { planProjectPrompt } from "@/lib/mcp/server";
 
 // Projects end to end through the real server on a temporary data folder:
@@ -327,6 +328,84 @@ describe("access", () => {
     const rows = db.query("SELECT name, scopes FROM personal_access_tokens ORDER BY id").all() as { name: string; scopes: string }[];
     expect(JSON.parse(rows[0].scopes)).toEqual(["tasks:read", "projects:read", "projects:write"]);
     expect(JSON.parse(rows[1].scopes)).toEqual(["tasks:read"]);
+  });
+});
+
+describe("the PDF of a project", () => {
+  const pdfOf = async (id: number, headers?: Record<string, string>) => {
+    const res = await get(`/api/households/${hid}/projects/${id}/pdf`, headers);
+    expect(res.status).toBe(200);
+    const link = (await res.json()) as { url: string; name: string };
+    const file = await get(link.url);
+    return { link, file, text: Buffer.from(await file.arrayBuffer()).toString("latin1") };
+  };
+  const pages = (text: string) => text.match(/\/Type \/Page\b/g)?.length ?? 0;
+  // Each drawing has one mask, which is an image too. So count the links to the masks.
+  const images = (text: string) => text.match(/\/SMask \d+ 0 R/g)?.length ?? 0;
+
+  it("gives a link to a PDF that the browser shows, with the drawings in it", async () => {
+    const { id } = await create();
+    const { link, file, text } = await pdfOf(id);
+    expect(link.name).toBe("Move the shed and lay a patio.pdf");
+    expect(file.headers.get("content-type")).toBe("application/pdf");
+    expect(file.headers.get("content-disposition")).toMatch(/^inline/);
+    expect(text.startsWith("%PDF-")).toBe(true);
+    expect(pages(text)).toBeGreaterThan(0);
+    expect(images(text)).toBe(1);
+  });
+
+  it("makes a PDF of an empty project, and of a title with a slash", async () => {
+    const { id } = await create({ title: "Deck/patio" });
+    const { link, text } = await pdfOf(id);
+    expect(link.name).toBe("Deck patio.pdf");
+    expect(pages(text)).toBe(1);
+  });
+
+  it("continues on more pages for a long plan", async () => {
+    const { id } = await create({
+      title: "Long",
+      materials: Array.from({ length: 120 }, (_, i) => ({ name: `Bracket ${i}`, quantity: 1, unitPrice: 2 })),
+      steps: [{ title: "Read", body: "A long sentence about the work. ".repeat(500) }],
+    });
+    expect(pages((await pdfOf(id)).text)).toBeGreaterThan(5);
+  });
+
+  it("still makes the PDF when a drawing is broken or too tall", async () => {
+    const { id } = await create({
+      title: "Broken",
+      diagrams: [
+        { key: "broken", title: "Broken", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><g></svg>' },
+        { key: "tall", title: "Tall", svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 9000"><rect width="1" height="9000"/></svg>' },
+        { key: "good", title: "Good", svg: SVG },
+      ],
+    });
+    expect(images((await pdfOf(id)).text)).toBe(1);
+  });
+
+  it("leaves the site plan out for a token that cannot read sites", async () => {
+    const site = await json(send("POST", `/api/households/${hid}/sites`, { name: "Block" }));
+    const shape = { points: [[0, 0], [4000, 0], [4000, 3000], [0, 3000]] };
+    const { id } = await create({ title: "Patio", site: { siteId: site.id, add: [{ key: "patio", kind: "surface", geometry: shape }], remove: [] } });
+    const token = async (scopes: string[]) => ({ authorization: `Bearer ${(await json(send("POST", "/api/tokens", { name: scopes.join(), scopes }))).token}` });
+    expect(images((await pdfOf(id)).text)).toBe(1);
+    expect(images((await pdfOf(id, await token(["projects:read", "sites:read"]))).text)).toBe(1);
+    expect(images((await pdfOf(id, await token(["projects:read"]))).text)).toBe(0);
+  });
+
+  it("refuses a project of another household and a token with no scope", async () => {
+    const { id } = await create();
+    expect((await get(`/api/households/${otherHid}/projects/${id}/pdf`)).status).toBe(404);
+    const { token } = await json(send("POST", "/api/tokens", { name: "recipes", scopes: ["recipes:read"] }));
+    expect((await get(`/api/households/${hid}/projects/${id}/pdf`, { authorization: `Bearer ${token}` })).status).toBe(403);
+  });
+
+  it("removes emoji, which the font cannot print", () => {
+    expect(printable("Dig ⚠️, then rest 🎉 and   drink 👍🏽")).toBe("Dig, then rest and drink");
+    expect(printable("4 × 3 m² → 90° ✓ ©")).toBe("4 × 3 m² → 90° ✓ ©");
+  });
+
+  it("uses the same words as the app", () => {
+    expect(fs.readFileSync(path.join(root, "apps/mobile/src/lib/projectText.ts"), "utf8")).toBe(fs.readFileSync(path.join(root, "src/lib/projectText.ts"), "utf8"));
   });
 });
 

@@ -129,3 +129,10 @@ test('a project can wait for another project', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Clean and patch the gutters · done by/ })).toBeVisible()
   await expect(page.getByText('5 days', { exact: true })).toBeVisible()
 })
+
+test('the demo says that the PDF needs a server', async ({ page }) => {
+  await startDemo(page)
+  await openSample(page)
+  await page.getByTestId('project-pdf').click()
+  await expect(page.getByRole('alert')).toContainText('The demo can’t make a PDF')
+})

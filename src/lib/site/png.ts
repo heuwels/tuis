@@ -8,12 +8,15 @@ import { initWasm, Resvg } from "@resvg/resvg-wasm";
 // arm64 alike. It has no system fonts: the drawing uses Inter from fonts/.
 
 let ready: Promise<void> | null = null;
-let font: Uint8Array | null = null;
+let fonts: Uint8Array[] = [];
+
+/** The path of a font in fonts/. */
+export const fontPath = (name: "Inter-Regular.ttf" | "Inter-SemiBold.ttf") => path.join(path.dirname(fileURLToPath(import.meta.url)), "fonts", name);
 
 function init(): Promise<void> {
   if (!ready) {
     const wasm = fs.readFileSync(require.resolve("@resvg/resvg-wasm/index_bg.wasm"));
-    font = new Uint8Array(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "fonts", "Inter-Regular.ttf")));
+    fonts = [fontPath("Inter-Regular.ttf"), fontPath("Inter-SemiBold.ttf")].map((file) => new Uint8Array(fs.readFileSync(file)));
     ready = initWasm(wasm).catch((e) => {
       ready = null;
       throw e;
@@ -26,7 +29,7 @@ export async function svgToPng(svg: string, width = 1200): Promise<Uint8Array> {
   await init();
   const resvg = new Resvg(svg, {
     fitTo: { mode: "width", value: Math.max(200, Math.min(3000, Math.round(width))) },
-    font: { fontBuffers: [font!], defaultFontFamily: "Inter", loadSystemFonts: false },
+    font: { fontBuffers: fonts, defaultFontFamily: "Inter", loadSystemFonts: false },
     background: "#ffffff",
   });
   return resvg.render().asPng();

@@ -246,6 +246,10 @@ function handle(state: ProjectsState, req: DemoRequest) {
     }
     case 'GET projects/:id':
       return detail(state, find())
+    case 'GET projects/:id/pdf':
+      // The server makes the PDF, and the demo has no server.
+      find()
+      throw new ApiError(400, 'The demo can’t make a PDF. Connect Tuis to your server to export a project.')
     case 'PATCH projects/:id': {
       const p = find()
       if (body?.status !== undefined && !(PROJECT_STATUSES as readonly string[]).includes(body.status)) throw new ApiError(400, 'status is not valid')

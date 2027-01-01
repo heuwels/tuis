@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useShoppingLists, useAddItems } from '@/api/hooks'
-import { useDeleteProject, useProject, useTickProjectItem, type ItemKind, type ProjectDetail as Project, type ProjectItem } from '@/api/projects'
+import { useDeleteProject, useProject, useProjectPdf, useTickProjectItem, type ItemKind, type ProjectDetail as Project, type ProjectItem } from '@/api/projects'
 import { longDate } from '@/components/appliances/warranty'
 import { Pill, toneColors, type Tone } from '@/components/appliances/shared'
 import { PieChart } from '@/components/charts'
@@ -252,6 +252,7 @@ export function ProjectDetail({ id, onDeleted }: { id: number; onDeleted?: () =>
   const project = useProject(id)
   const tick = useTickProjectItem(id)
   const remove = useDeleteProject()
+  const pdf = useProjectPdf(id)
   const [tab, setTab] = useState<Tab>('overview')
   const [editing, setEditing] = useState(false)
   const [shopping, setShopping] = useState(false)
@@ -299,6 +300,7 @@ export function ProjectDetail({ id, onDeleted }: { id: number; onDeleted?: () =>
       <Row style={{ flexWrap: 'wrap' }}>
         <Button label="Edit" kind="secondary" icon="create-outline" onPress={() => setEditing(true)} testID="project-edit" />
         <Button label="Add to shopping" kind="secondary" icon="cart-outline" onPress={() => setShopping(true)} disabled={count(p.materials) + count(p.equipment) === 0} testID="project-shopping" />
+        <Button label="Export to PDF" kind="secondary" icon="document-text-outline" onPress={() => pdf.mutate()} busy={pdf.isPending} testID="project-pdf" />
         <Button
           label="Delete"
           kind="ghost"
@@ -308,6 +310,11 @@ export function ProjectDetail({ id, onDeleted }: { id: number; onDeleted?: () =>
           }}
         />
       </Row>
+      {pdf.error ? (
+        <Muted role="alert" style={{ color: c.error }}>
+          {pdf.error.message}
+        </Muted>
+      ) : null}
 
       <CostCard project={p} />
       <PlaceCard id={p.id} />

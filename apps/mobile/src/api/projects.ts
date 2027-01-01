@@ -3,8 +3,9 @@
 // src/app/api/households/[householdId]/projects of the Tuis server.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { useTransport } from '@/lib/connection'
+import { useConnection, useTransport } from '@/lib/connection'
 import { useHouseholdId, useIdentity } from '@/lib/identity'
+import { openLink } from '@/lib/openLink'
 import type { Transport } from './http'
 import type { SuccessBody } from './types'
 
@@ -202,6 +203,8 @@ export function projectsApi(t: Transport) {
     updateItem: (hid: number, id: number, itemId: number, body: ItemEdit) => t<ProjectDetail>('PATCH', `${base(hid)}/${id}/items/${itemId}`, body),
     removeItem: (hid: number, id: number, itemId: number) => t<ProjectDetail>('DELETE', `${base(hid)}/${id}/items/${itemId}`),
     applySite: (hid: number, id: number) => t<{ siteId: number; added: string[]; removed: string[] }>('POST', `${base(hid)}/${id}/site`),
+    /** The address works for 5 minutes, with no token. */
+    pdf: (hid: number, id: number) => t<{ url: string; name: string }>('GET', `${base(hid)}/${id}/pdf`),
     chores: (hid: number, id: number, body: ChoresRequest) => t<ChoresOutcome>('POST', `${base(hid)}/${id}/chores`, body),
   }
 }
@@ -323,6 +326,20 @@ export function useApplyProjectSite(id: number) {
       client.invalidateQueries({ queryKey: ['projects', hid] })
       client.invalidateQueries({ queryKey: ['sites', hid] })
     },
+  })
+}
+
+/** Make the PDF of the project on the server and open it. The person prints it or saves it from there. */
+export function useProjectPdf(id: number) {
+  const api = useProjectsApi()
+  const hid = useHouseholdId()
+  const { connection } = useConnection()
+  return useMutation({
+    mutationFn: () =>
+      openLink(async () => {
+        const { url } = await api.pdf(hid, id)
+        return connection?.mode === 'server' && url.startsWith('/') ? `${connection.server}${url}` : url
+      }),
   })
 }
 

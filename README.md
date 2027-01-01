@@ -90,6 +90,8 @@ Jobs around the house, planned with Claude. Each project has a price list, the e
 
 ![A project](docs/screenshots/15-projects.png)
 
+**Export to PDF** makes a document to print, with the materials, the equipment, the method and the diagrams. Each item and each step has a box to tick with a pen. It also has the summary, the cost, the questions, your notes and the site plan. Items that are not in the plan are left out.
+
 A project can wait for other projects. The timeline shows the dates, the order, the finish date and the cost in each month. See "Put the projects in order" below.
 
 ![The timeline and the cost of the projects](docs/screenshots/15-timeline.png)
