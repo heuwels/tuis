@@ -120,7 +120,7 @@ function HouseholdCard({ household, onRename }: { household: Household; onRename
   }
 
   const onDelete = async () => {
-    const ok = await confirm(`Delete ${household.name}?`, 'Tuis deletes the household with its chores, chore history, vendors, appliances and quotes. You cannot undo this.', 'Delete')
+    const ok = await confirm(`Delete ${household.name}?`, 'Tuis deletes the household with its chores, chore history, contacts, vendors, appliances and quotes. You cannot undo this.', 'Delete')
     if (!ok) return
     try {
       await del.mutateAsync(household.id)
@@ -175,7 +175,7 @@ export function HouseholdsSection() {
   const [sheet, setSheet] = useState<Household | 'new' | null>(null)
   return (
     <View style={{ gap: space.lg }}>
-      <SectionTitle title="Households" body="A household has its own chores, vendors, appliances and quotes. The shopping lists and recipes are for all households." action={<Button label="New" icon="add" onPress={() => setSheet('new')} disabled={!id.user} testID="new-household" />} />
+      <SectionTitle title="Households" body="A household has its own chores, contacts, vendors, appliances and quotes. The shopping lists and recipes are for all households." action={<Button label="New" icon="add" onPress={() => setSheet('new')} disabled={!id.user} testID="new-household" />} />
       {id.households.length === 0 ? <Muted>You are not in a household.</Muted> : id.households.map((h) => <HouseholdCard key={h.id} household={h} onRename={() => setSheet(h)} />)}
       <HouseholdNameSheet
         key={sheet === null ? 'closed' : sheet === 'new' ? 'new' : sheet.id}

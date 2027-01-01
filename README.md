@@ -118,6 +118,11 @@ Your tools and gear, and the room or the building that each thing is in.
 
 ![Inventory](docs/screenshots/17-inventory.png)
 
+### Contacts
+The address book of the household: family, friends, neighbours, the school and the doctor. Each contact can have phone numbers, email addresses, an address, a birthday and notes. **Export to iOS** and **Export to Android** make a contact file that the phone can add to its own contacts. You can export everyone, one group or one contact.
+
+![Contacts](docs/screenshots/18-contacts.png)
+
 ### Appliances, vendors and quotes
 Warranties, documents, linked chores and the service history of each appliance. Add the manual, the warranty and the receipt as a PDF or a photo. Vendors with call, email and website actions. Quotes with a cost breakdown and the Home Maintenance budget from Actual Budget.
 

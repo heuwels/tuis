@@ -100,6 +100,7 @@ const SHOTS = {
   '15-timeline-mobile': { steps: [area('Projects'), id('open-timeline')], phone: true },
   '16-site': { steps: [area('Site plan')], full: true },
   '17-inventory': { steps: [area('Inventory')], full: true },
+  '18-contacts': { steps: [area('Contacts'), button('Nina Patel')] },
 }
 
 async function openDemo(page) {

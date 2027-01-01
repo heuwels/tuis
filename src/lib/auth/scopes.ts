@@ -18,6 +18,7 @@ export const SCOPE_GROUPS = {
   projects: { label: "Projects", scopes: ["projects:read", "projects:write"] },
   sites: { label: "Site plan", scopes: ["sites:read", "sites:write"] },
   inventory: { label: "Inventory", scopes: ["inventory:read", "inventory:write"] },
+  contacts: { label: "Contacts", scopes: ["contacts:read", "contacts:write"] },
   users: { label: "Users", scopes: ["users:read", "users:write"] },
   stats: { label: "Stats", scopes: ["stats:read"] },
 } as const;
@@ -80,6 +81,7 @@ const HOUSEHOLD_AREA_SCOPES: Record<string, { read: string; write: string }> = {
   projects: { read: "projects:read", write: "projects:write" },
   sites: { read: "sites:read", write: "sites:write" },
   inventory: { read: "inventory:read", write: "inventory:write" },
+  contacts: { read: "contacts:read", write: "contacts:write" },
 };
 
 const HOUSEHOLD_MIXED_AREAS = ["reminders", "calendar.ics"];

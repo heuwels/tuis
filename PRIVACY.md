@@ -1,6 +1,6 @@
 # Privacy policy of the Tuis app
 
-Last change: 30 December 2026.
+Last change: 1 January 2027.
 
 This policy covers the Tuis app for iOS, Android and the web. Luke Boyle publishes the app.
 
@@ -29,9 +29,15 @@ To remove the token and the server address, open **Settings** and tap **Disconne
 
 ## Data on your Tuis server
 
-The app shows and changes the records of your household. Examples are chores, meals, recipes, vehicles and expenses. The records are on your Tuis server. The person who runs the server controls them, and can copy or delete them.
+The app shows and changes the records of your household. Examples are chores, meals, recipes, contacts, vehicles and expenses. The records are on your Tuis server. The person who runs the server controls them, and can copy or delete them.
 
 That person can connect the server to other services, such as Google Calendar, TMDB for film data, or an error tracker. The server then sends data to those services. The privacy policy of each service applies.
+
+## Contacts
+
+Tuis has an address book for your household. It is on your Tuis server. The app does not read the contacts of your phone.
+
+When you export contacts, your server makes a contact file and the browser of your phone opens it. The link to the file works for 5 minutes. You choose whether your phone adds the contacts. If your phone syncs its contacts, for example with iCloud or Google, that service then gets them.
 
 ## Permissions
 

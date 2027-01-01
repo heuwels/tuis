@@ -18,6 +18,7 @@ export const SCOPE_GROUPS = [
   { key: 'projects', label: 'Projects', scopes: ['projects:read', 'projects:write'] },
   { key: 'sites', label: 'Site plan', scopes: ['sites:read', 'sites:write'] },
   { key: 'inventory', label: 'Inventory', scopes: ['inventory:read', 'inventory:write'] },
+  { key: 'contacts', label: 'Contacts', scopes: ['contacts:read', 'contacts:write'] },
   { key: 'users', label: 'Users', scopes: ['users:read', 'users:write'] },
   { key: 'stats', label: 'Stats', scopes: ['stats:read'] },
 ] as const

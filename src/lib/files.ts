@@ -109,16 +109,28 @@ export async function deleteFilesOf(owner: FileOwner, ownerId: number): Promise<
 // links are in memory: after a restart, the app asks for a new one.
 
 export const LINK_MS = 5 * 60_000;
-const links = new Map<string, { file: StoredFile; expires: number }>();
+/** A file that is only in memory, for example the contacts for a phone. */
+export interface DataFile {
+  name: string;
+  contentType: string;
+  data: Uint8Array;
+  /** The browser saves the file and does not show it. */
+  download: boolean;
+}
 
-export function makeLink(file: StoredFile, now = Date.now()): string {
+const links = new Map<string, { file: StoredFile | DataFile; expires: number }>();
+
+export const makeLink = (file: StoredFile, now?: number) => addLink(file, now);
+export const makeDataLink = (file: DataFile, now?: number) => addLink(file, now);
+
+function addLink(file: StoredFile | DataFile, now = Date.now()): string {
   for (const [code, link] of links) if (link.expires <= now) links.delete(code);
   const code = randomBytes(24).toString("base64url");
   links.set(code, { file, expires: now + LINK_MS });
   return `/api/files/${code}`;
 }
 
-export function readLink(code: string, now = Date.now()): StoredFile | null {
+export function readLink(code: string, now = Date.now()): StoredFile | DataFile | null {
   const link = links.get(code);
   return link && link.expires > now ? link.file : null;
 }

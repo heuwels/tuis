@@ -28,6 +28,7 @@ export const AREAS: Area[] = [
   { name: 'together', label: 'Activities', icon: 'heart-outline', activeIcon: 'heart', group: 'daily', stack: true },
   { name: 'vehicles', label: 'Vehicles', icon: 'car-outline', activeIcon: 'car', group: 'house', stack: true },
   { name: 'appliances', label: 'Appliances', icon: 'tv-outline', activeIcon: 'tv', group: 'house', stack: true },
+  { name: 'contacts', label: 'Contacts', icon: 'people-outline', activeIcon: 'people', group: 'house', stack: true },
   { name: 'vendors', label: 'Vendors', icon: 'construct-outline', activeIcon: 'construct', group: 'house', stack: true },
   { name: 'projects', label: 'Projects', icon: 'hammer-outline', activeIcon: 'hammer', group: 'house', stack: true },
   { name: 'site', label: 'Site plan', icon: 'map-outline', activeIcon: 'map', group: 'house', stack: true },

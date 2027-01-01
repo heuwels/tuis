@@ -3,7 +3,7 @@
 **IMPORTANT: Before you make changes, read `CONTRIBUTING.md` for the test requirements. The unit tests, the type check, the lint and the e2e tests must pass locally.**
 
 ## Overview
-Tuis (Afrikaans for "at home") is a self-hosted household app. It has chores, meal planning, shopping lists, recipes, appliances, vendors, quotes, vehicles, finance, couple activities, stats, projects, a site plan and an inventory.
+Tuis (Afrikaans for "at home") is a self-hosted household app. It has chores, meal planning, shopping lists, recipes, appliances, contacts, vendors, quotes, vehicles, finance, couple activities, stats, projects, a site plan and an inventory.
 
 It has two parts:
 
@@ -31,6 +31,7 @@ src/
     calendar/       # Google Calendar sync and the Google sign-in (oauth.ts)
     mcp/            # The MCP tools at /api/mcp
     files.ts        # Files that belong to a record (the documents of an appliance), and the links that open them
+    contacts.ts     # The address book. vcard.ts makes the contact files for iOS and Android
     storage.ts      # The uploads folder
     tmdb.ts         # Film and show data for Activities. media.ts has the shape, media-refresh.ts gets new copies
     site/           # The site plan: geometry, the SVG drawing, the PNG, the store
@@ -61,7 +62,7 @@ cli/                # The command-line client
 - A push of a project plan must keep the work of the household (`src/lib/projects.ts`). Keep the ticks, the fields in `edited`, and the items with `origin = 'user'`. Delete an item that leaves the plan only if the household did not use it.
 - Each change to a site plan keeps a copy of the site first (`site_history` in `src/lib/site/store.ts`). Keep this for each new write to a site.
 - Appliances have documents in the `files` table. The old `manualUrl` and `warrantyDocUrl` links stay. The app shows a link that exists. It has no field for a new link.
-- `/api/files/<code>` is public. The code is random, is for one file and works for 5 minutes (`makeLink` in `src/lib/files.ts`).
+- `/api/files/<code>` is public. The code is random, is for one file and works for 5 minutes (`makeLink` in `src/lib/files.ts`). The export of the contacts uses it too (`makeDataLink`). That file is only in memory.
 - The PUT route of Activities (`/api/together`) changes `media` (the film data from TMDB) only when the body has it. An older client does not send it, so the data stays.
 - The PUT routes of appliances (both route trees) and vehicles change `siteId` and `featureKey` only when the body has them. An older client does not send them, so the place stays.
 - A PUT route that replaces a whole record must get every field from the client. The app sends the whole record for recipes, vehicles and activities for this reason.
@@ -79,7 +80,7 @@ cli/                # The command-line client
 - It has its own `package.json`, lint config and tests. The root type check, lint and tests ignore `apps/`. Run the app checks in `apps/mobile`: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build:web && npm run test:e2e:web`.
 - `src/api/` in the app records the API contracts as types. When you change an API route that the app uses, change the type and the demo server (`src/demo/`).
 - `src/lib/nextDue.ts` and `src/lib/ingredients.ts` in the app are copies of server files. `src/lib/upcoming.ts` in the app is a copy of the rules in `src/lib/reminders.ts` on the server. `itemCost` and `totalsOf` in `src/lib/projects.ts` of the app are copies of the same functions on the server. Change both copies together.
-- `src/lib/fuel.ts` and `src/lib/schedule.ts` in the app are exact copies of the server files. A server test fails when they differ. `schedule.ts` makes the timeline of the projects.
+- `src/lib/fuel.ts`, `src/lib/schedule.ts` and `src/lib/vcard.ts` in the app are exact copies of the server files. A server test fails when they differ. `schedule.ts` makes the timeline of the projects.
 - `modules/tuis-native`, `plugins/` and `src/widgets/` in the app are native code or go into a native target. The VM cannot compile them. The "Native build" workflow does.
 - `src/lib/site/geometry.ts` and `src/lib/site/render.ts` in the app are exact copies of the server files. The demo uses them to draw the site. A server test fails when they differ. Copy the files after each change.
 - `bun run build:web` exports the app into `web/`. The server serves `web/` and gives `index.html` for each path that is not a file.

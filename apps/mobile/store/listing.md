@@ -58,6 +58,7 @@ THE HOUSE
 • Plan a project with its costs, its materials and its steps
 • See your home on a site plan with real sizes
 • Record your appliances, their warranties and the vendors that service them
+• Keep an address book for the household, and export it to your phone
 • Compare quotes with your budget
 • Know where you keep each item in the house
 • Take a photo of the odometer and the pump, and Tuis fills in the numbers

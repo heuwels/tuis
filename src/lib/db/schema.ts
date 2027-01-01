@@ -264,6 +264,29 @@ export const files = sqliteTable("files", {
 });
 
 export type StoredFile = typeof files.$inferSelect;
+
+// The address book. phones and emails are JSON text: [{ label, value }]. See src/lib/contacts.ts.
+export const contacts = sqliteTable("contacts", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  householdId: integer("household_id").notNull().references(() => households.id, { onDelete: "cascade" }),
+  firstName: text("first_name"),
+  lastName: text("last_name"),
+  organisation: text("organisation"),
+  group: text("group_name"),
+  phones: text("phones").notNull().default("[]"),
+  emails: text("emails").notNull().default("[]"),
+  street: text("street"),
+  suburb: text("suburb"),
+  state: text("state"),
+  postcode: text("postcode"),
+  country: text("country"),
+  birthday: text("birthday"), // yyyy-MM-dd, or --MM-dd with no year
+  notes: text("notes"),
+  createdAt: text("created_at").default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: text("updated_at").default(sql`CURRENT_TIMESTAMP`),
+});
+
+export type ContactRow = typeof contacts.$inferSelect;
 export type Activity = typeof activities.$inferSelect;
 export type NewActivity = typeof activities.$inferInsert;
 export type Appliance = typeof appliances.$inferSelect;

@@ -691,9 +691,33 @@ function initDb(): Db {
     CREATE INDEX IF NOT EXISTS files_owner ON files(owner_type, owner_id);
   `);
 
+  // The address book. The phones and the emails are JSON: [{ label, value }].
+  sqlite.exec(`
+    CREATE TABLE IF NOT EXISTS contacts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      household_id INTEGER NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+      first_name TEXT,
+      last_name TEXT,
+      organisation TEXT,
+      group_name TEXT,
+      phones TEXT NOT NULL DEFAULT '[]',
+      emails TEXT NOT NULL DEFAULT '[]',
+      street TEXT,
+      suburb TEXT,
+      state TEXT,
+      postcode TEXT,
+      country TEXT,
+      birthday TEXT,
+      notes TEXT,
+      created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS contacts_household ON contacts(household_id);
+  `);
+
   // A paired device has full access. Give the device tokens the scopes of
   // the areas that came after the pairing. Safe to run again.
-  grantDeviceScopes(sqlite, ["projects:read", "projects:write", "sites:read", "sites:write", "inventory:read", "inventory:write"]);
+  grantDeviceScopes(sqlite, ["projects:read", "projects:write", "sites:read", "sites:write", "inventory:read", "inventory:write", "contacts:read", "contacts:write"]);
 
   clearFalseTimestamps(sqlite);
 
