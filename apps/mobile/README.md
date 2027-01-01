@@ -2,7 +2,7 @@
 
 The Tuis app for iOS, Android and the web. It is one Expo app. The app is a client for your own Tuis server. It keeps no data of its own.
 
-The areas for each day are Home, Chores, Shopping, Meals, Recipes and Activities. The areas for the house are Vehicles, Appliances, Contacts, Vendors, Projects, Site plan, Inventory, Quotes, Finance and Stats. `src/lib/areas.ts` has the list. The navigation comes from it.
+The areas are in four groups. **Every day** has Home, Chores, Shopping, Meals, Recipes and Activities. **The house** has Site plan, Appliances, Inventory and Vehicles. **Jobs** has Projects, Quotes and Vendors. **Records** has Contacts, Finance and Stats. `src/lib/areas.ts` has the list. The navigation comes from it.
 
 ## Run the app
 

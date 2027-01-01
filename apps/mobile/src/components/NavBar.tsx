@@ -1,12 +1,16 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter, type Href } from 'expo-router'
 import type { BottomTabBarProps } from 'expo-router/js-tabs'
+import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { AREAS, GROUP_TITLES, PHONE_TABS, type Area } from '@/lib/areas'
+import { AREAS, GROUP_TITLES, parseClosed, PHONE_TABS, shownAreas, SIDE_GROUPS, type Area, type AreaGroup } from '@/lib/areas'
 import { useIdentity } from '@/lib/identity'
+import { getItem, setItem } from '@/lib/storage'
 import { fonts, radius, space, useColors, useLayoutClass } from '@/lib/theme'
 import { Avatar, Text } from './ui'
+
+const KEY_CLOSED = 'tuis:navClosed'
 
 const MORE: Area = { name: 'more', label: 'More', icon: 'grid-outline', activeIcon: 'grid', group: 'app' }
 
@@ -22,6 +26,13 @@ export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
   const { user, household } = useIdentity()
   const router = useRouter()
   const current = state.routes[state.index]?.name
+  const [closed, setClosed] = useState(() => parseClosed(getItem(KEY_CLOSED)))
+
+  const toggle = (group: AreaGroup) => {
+    const next = closed.includes(group) ? closed.filter((g) => g !== group) : [...closed, group]
+    setClosed(next)
+    setItem(KEY_CLOSED, next.join(',') || null)
+  }
 
   const go = (name: string) => {
     // An area with its own pages opens on its main page, not on the last page.
@@ -87,16 +98,14 @@ export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
         )}
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 2 }} showsVerticalScrollIndicator={false}>
-        {(['daily', 'house'] as const).map((group) => (
-          <View key={group} style={{ gap: 2, marginBottom: space.md }}>
+        {SIDE_GROUPS.map((group) => (
+          <View key={group} style={{ gap: 2, marginBottom: space.sm }}>
             {expanded ? (
-              <Text variant="label" color={c.muted} style={{ paddingHorizontal: space.md, paddingBottom: space.xs, textTransform: 'uppercase' }}>
-                {GROUP_TITLES[group]}
-              </Text>
+              <GroupHeading title={GROUP_TITLES[group]} open={!closed.includes(group)} onPress={() => toggle(group)} />
             ) : (
               group !== 'daily' && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.line, marginHorizontal: space.sm, marginBottom: space.sm }} />
             )}
-            {AREAS.filter((a) => a.group === group).map((item) => (
+            {shownAreas(group, expanded && closed.includes(group), current).map((item) => (
               <NavLink key={item.name} item={item} active={current === item.name} expanded={expanded} onPress={() => go(item.name)} />
             ))}
           </View>
@@ -117,6 +126,27 @@ export function NavBar({ state, navigateToTab }: BottomTabBarProps) {
   )
 }
 
+/** The name of a group in the side bar. Press it to close or open the group. */
+function GroupHeading({ title, open, onPress }: { title: string; open: boolean; onPress: () => void }) {
+  const c = useColors()
+  return (
+    <Pressable
+      role="button"
+      aria-expanded={open}
+      accessibilityLabel={title}
+      onPress={onPress}
+      style={({ hovered }: { hovered?: boolean }) => [
+        { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.md },
+        hovered && { backgroundColor: c.surface2 },
+      ]}>
+      <Text variant="label" color={c.muted} style={{ textTransform: 'uppercase' }}>
+        {title}
+      </Text>
+      <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={14} color={c.muted} />
+    </Pressable>
+  )
+}
+
 function NavLink({ item, active, expanded, onPress }: { item: Area; active: boolean; expanded: boolean; onPress: () => void }) {
   const c = useColors()
   return (
@@ -130,7 +160,7 @@ function NavLink({ item, active, expanded, onPress }: { item: Area; active: bool
           flexDirection: expanded ? 'row' : 'column',
           alignItems: 'center',
           gap: expanded ? space.md : 2,
-          paddingVertical: expanded ? space.sm : space.sm,
+          paddingVertical: expanded ? 6 : space.sm,
           paddingHorizontal: expanded ? space.md : 0,
           borderRadius: radius.md,
         },

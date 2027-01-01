@@ -59,3 +59,18 @@ test('the address of a page opens it with a way back', async ({ page }) => {
   await back(page, 'Finance').click()
   await expect(page).toHaveURL(/\/finance(\?.*)?$/)
 })
+
+test('a group in the side bar closes, and stays closed after a reload', async ({ page }) => {
+  test.skip(test.info().project.name === 'phone', 'A phone has tiles on the More screen.')
+  await startDemo(page)
+  const nav = page.getByRole('navigation')
+  await nav.getByRole('link', { name: 'Quotes', exact: true }).click()
+  await nav.getByRole('button', { name: 'Jobs' }).click()
+  // The area that is open now stays.
+  await expect(nav.getByRole('link', { name: 'Quotes', exact: true })).toBeVisible()
+  await expect(nav.getByRole('link', { name: 'Vendors', exact: true })).toHaveCount(0)
+  await page.reload()
+  await expect(nav.getByRole('button', { name: 'Jobs' })).toHaveAttribute('aria-expanded', 'false')
+  await nav.getByRole('button', { name: 'Jobs' }).click()
+  await expect(nav.getByRole('link', { name: 'Vendors', exact: true })).toBeVisible()
+})
