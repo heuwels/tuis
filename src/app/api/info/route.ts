@@ -1,6 +1,7 @@
 import { NextResponse } from "@/lib/http";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
+import { databaseDamage } from "@/lib/db/backup";
 import { authPassword } from "@/lib/auth/session";
 import { API_VERSION } from "@/lib/api-version";
 
@@ -18,6 +19,7 @@ export async function GET() {
       apiVersion: API_VERSION,
       needsSetup: firstUser.length === 0,
       passwordRequired: authPassword() !== null,
+      databaseDamaged: databaseDamage().length > 0,
     });
   } catch (error) {
     console.error("Error reading server info:", error);

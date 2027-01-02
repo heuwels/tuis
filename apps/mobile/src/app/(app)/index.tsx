@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useMemo, type ReactNode } from 'react'
 import { View } from 'react-native'
-import { useMeals, useRecentCompletions, useShoppingLists, useStats, useTasks, useUsers } from '@/api/hooks'
+import { useMeals, useRecentCompletions, useServerInfo, useShoppingLists, useStats, useTasks, useUsers } from '@/api/hooks'
 import type { MealPlanEntry, Task } from '@/api/types'
 import { closeOpenRow, ChoreGroup, ChoreRow, RowDivider } from '@/components/chores/ChoreRow'
 import { useChoreActions } from '@/components/chores/useChoreActions'
@@ -125,6 +125,23 @@ function RecentCard({ hid }: { hid: number }) {
   )
 }
 
+function DatabaseWarning() {
+  const c = useColors()
+  const info = useServerInfo()
+  if (!info.data?.databaseDamaged) return null
+  return (
+    <Card style={{ borderColor: c.error }}>
+      <Row style={{ alignItems: 'flex-start' }}>
+        <Ionicons name="warning-outline" size={20} color={c.error} />
+        <View style={{ flex: 1, gap: space.xs }} role="alert">
+          <Text variant="bodyStrong">Your Tuis database is damaged</Text>
+          <Text>Some things might not save. Tuis won’t delete any backups until this is fixed. The Tuis README explains how to repair it.</Text>
+        </View>
+      </Row>
+    </Card>
+  )
+}
+
 export default function HomeScreen() {
   const c = useColors()
   const router = useRouter()
@@ -210,6 +227,7 @@ export default function HomeScreen() {
         <Text variant="heading">{`${greeting(new Date().getHours())}, ${user?.name ?? 'there'}`}</Text>
         <Muted variant="body">{shortDate(today)}</Muted>
       </View>
+      <DatabaseWarning />
       <Row style={{ flexWrap: 'wrap' }}>
         <Stat label="Late" value={stats.data?.overdueTasks} tone={stats.data?.overdueTasks ? c.late : c.done} />
         <Stat label="Due this week" value={stats.data?.tasksDueSoon} />

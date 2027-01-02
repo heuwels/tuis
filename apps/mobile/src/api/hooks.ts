@@ -14,6 +14,7 @@ export function useApi(): Api {
 }
 
 export const keys = {
+  info: ['info'] as const,
   users: ['users'] as const,
   households: (userId?: number) => ['households', userId ?? 'all'] as const,
   tasks: (hid: number) => ['tasks', hid] as const,
@@ -31,6 +32,13 @@ export const keys = {
 function useInvalidate() {
   const client = useQueryClient()
   return (...prefixes: QueryKey[]) => Promise.all(prefixes.map((queryKey) => client.invalidateQueries({ queryKey })))
+}
+
+// ---------------------------------------------------------------- Server
+
+export function useServerInfo() {
+  const api = useApi()
+  return useQuery({ queryKey: keys.info, queryFn: api.info })
 }
 
 // ---------------------------------------------------------------- People

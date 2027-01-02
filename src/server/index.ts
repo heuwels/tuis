@@ -1,7 +1,7 @@
 import path from "path";
 import * as Sentry from "@sentry/bun";
 import { getDbPath } from "@/lib/db";
-import { backupDatabase } from "@/lib/db/backup";
+import { backupDatabase, checkDatabase } from "@/lib/db/backup";
 import { maxUploadBytes } from "@/lib/storage";
 import { createApp } from "./app";
 
@@ -14,8 +14,14 @@ const root = path.resolve(import.meta.dir, "..", "..");
 const dsn = process.env.SENTRY_DSN || process.env.NEXT_PUBLIC_SENTRY_DSN;
 if (dsn) Sentry.init({ dsn, tracesSampleRate: 0.1 });
 
-const backup = backupDatabase(getDbPath());
-if (backup) console.log(`Database copy: ${backup}`);
+const damage = checkDatabase(getDbPath());
+if (damage.length > 0) {
+  console.error(`The database is damaged. Tuis made no copy and deleted no copies. See "Repair a damaged database" in the README.\n${damage.join("\n")}`);
+  if (dsn) Sentry.captureMessage("The database is damaged", { level: "fatal", extra: { damage } });
+} else {
+  const backup = backupDatabase(getDbPath());
+  if (backup) console.log(`Database copy: ${backup}`);
+}
 
 const app = await createApp({
   root,

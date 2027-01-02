@@ -59,7 +59,7 @@ cli/                # The command-line client
 ### Data safety
 - Never change or drop a column or a table in a way that loses data. Add columns with `ALTER TABLE ... ADD COLUMN` in a `try` block, as the other migrations do.
 - A migration that moves data must run in a transaction and must be safe to run again.
-- The server copies the database into `<data folder>/backups` at each start, before the migrations (`src/lib/db/backup.ts`). Keep this before `initDb`.
+- The server copies the database into `<data folder>/backups` at each start, before the migrations (`src/lib/db/backup.ts`). Keep this before `initDb`. It checks the database first. If the database is damaged, it makes no copy and deletes none, and `/api/info` sends `databaseDamaged: true`.
 - A push of a project plan must keep the work of the household (`src/lib/projects.ts`). Keep the ticks, the fields in `edited`, and the items with `origin = 'user'`. Delete an item that leaves the plan only if the household did not use it.
 - Each change to a site plan keeps a copy of the site first (`site_history` in `src/lib/site/store.ts`). Keep this for each new write to a site.
 - Appliances have documents in the `files` table. The old `manualUrl` and `warrantyDocUrl` links stay. The app shows a link that exists. It has no field for a new link.

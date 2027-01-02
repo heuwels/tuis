@@ -10,6 +10,7 @@ import type {
   CreateTaskRequest,
   Household,
   HouseholdMember,
+  InfoResponse,
   MealIngredientsResponse,
   MealPlanEntry,
   MealSlot,
@@ -42,6 +43,7 @@ const q = (params: Record<string, string | number | undefined>) => {
 export function endpoints(t: Transport) {
   const h = (householdId: number) => `/api/households/${householdId}`
   return {
+    info: () => t<InfoResponse>('GET', '/api/info'),
     users: {
       list: () => t<User[]>('GET', '/api/users'),
       create: (body: { name: string; color?: string }) => t<CreatedBody>('POST', '/api/users', body),

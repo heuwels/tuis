@@ -158,7 +158,7 @@ describe("GET /api/info", () => {
   it("reports a fresh open server", async () => {
     vi.stubEnv("TUIS_PASSWORD", "");
     const body = await (await info()).json();
-    expect(body).toEqual({ name: "Tuis", apiVersion: 1, needsSetup: true, passwordRequired: false });
+    expect(body).toEqual({ name: "Tuis", apiVersion: 1, needsSetup: true, passwordRequired: false, databaseDamaged: false });
   });
 
   it("reports password protection and existing users", async () => {

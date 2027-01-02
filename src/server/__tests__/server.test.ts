@@ -266,6 +266,33 @@ describe("backups", () => {
     expect(count.n).toBeGreaterThan(0);
   });
 
+  it("finds a damaged table, and tells the app", async () => {
+    const { checkDatabase } = await import("@/lib/db/backup");
+    const damaged = path.join(dataDir, "damaged.db");
+    const db = new Database(damaged);
+    db.exec("CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT); INSERT INTO t VALUES (1, 'a'), (2, 'b'), (3, 'c')");
+    const page = db.query("SELECT rootpage FROM sqlite_master WHERE name = 't'").get() as { rootpage: number };
+    const size = db.query("PRAGMA page_size").get() as { page_size: number };
+    db.close();
+    expect(checkDatabase(damaged)).toEqual([]);
+
+    // Exchange the first two rows of the page, so that the row IDs are out of order.
+    const bytes = fs.readFileSync(damaged);
+    const cells = (page.rootpage - 1) * size.page_size + 8;
+    const first = bytes.readUInt16BE(cells);
+    bytes.writeUInt16BE(bytes.readUInt16BE(cells + 2), cells);
+    bytes.writeUInt16BE(first, cells + 2);
+    fs.writeFileSync(damaged, bytes);
+    expect(checkDatabase(damaged).join()).toContain("out of order");
+    expect((await (await get("/api/info")).json()).databaseDamaged).toBe(true);
+
+    fs.writeFileSync(damaged, "this is not a database, and it is long enough to have a header ".repeat(20));
+    expect(checkDatabase(damaged)).toHaveLength(1);
+
+    expect(checkDatabase(path.join(dataDir, "chore-calendar.db"))).toEqual([]);
+    expect((await (await get("/api/info")).json()).databaseDamaged).toBe(false);
+  });
+
   it("makes no copy when TUIS_BACKUPS is 0 or there is no database", async () => {
     const { backupDatabase } = await import("@/lib/db/backup");
     expect(backupDatabase(path.join(dataDir, "chore-calendar.db"), 0)).toBeNull();

@@ -232,6 +232,18 @@ Each time the server starts, it copies the database into `backups/` in the data 
 
 To restore a copy, stop the server. Then replace `chore-calendar.db` with the copy and delete `chore-calendar.db-wal` and `chore-calendar.db-shm`.
 
+### Repair a damaged database
+
+Each time the server starts, it checks the database for damage. If it finds damage, it makes no copy and deletes no copies. The home screen shows a warning, and the server log shows the problems.
+
+1. Stop the server.
+2. Make a copy of the full data folder.
+3. Find the newest copy in `backups/` that has no damage. For each copy, run `sqlite3 <copy> "PRAGMA integrity_check"`. A good copy gives `ok`.
+4. Restore that copy, as the section above tells you. You lose the changes that are newer than the copy.
+5. Start the server.
+
+To keep the newer changes, try `sqlite3 chore-calendar.db ".recover" | sqlite3 repaired.db` on the copy from step 2. Then compare the result with the good copy before you use it.
+
 ### Upgrade from the Next.js version
 
 The Bun server uses the same database file, the same tables and the same data folder as the Next.js version. You do not have to move or convert data.

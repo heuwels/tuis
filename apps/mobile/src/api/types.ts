@@ -65,6 +65,7 @@ export interface InfoResponse {
   apiVersion: number; // currently 1 (src/lib/api-version.ts)
   needsSetup: boolean; // true when the users table is empty
   passwordRequired: boolean; // TUIS_PASSWORD is set
+  databaseDamaged?: boolean; // the check at the start of the server found damage. Older servers do not send it
 }
 export interface SessionStatusResponse { passwordRequired: boolean; signedIn: boolean }
 export interface SessionLoginRequest { password: string }
